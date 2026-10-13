@@ -53,7 +53,7 @@
       "input": "unusual",
       "title": "Biggest movers first",
       "key": true,
-      "params": { "by": [{ "col": "pct_move", "dir": "desc" }], "limit": 10 }
+      "params": { "by": [{ "col": "pct_move", "dir": "desc" }], "limit": { "param": "top_n" } }
     },
     {
       "id": "mover_count",

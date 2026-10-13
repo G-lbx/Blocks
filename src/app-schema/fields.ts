@@ -62,6 +62,20 @@ export type Identifier = z.infer<typeof Identifier>;
 /** A column name as written in the data. Looser than Identifier: real data has mixed case. */
 export const ColumnName = noAddress(z.string().min(1).max(128));
 
+/**
+ * A whole number, or the name of a parameter that supplies it at run time.
+ *
+ * Without this, a control wired to "how many rows to show" would move and change
+ * nothing, which is the silently dead control the specification sets out to avoid.
+ * The value is substituted when the run starts, so changing it regenerates nothing.
+ */
+export function intOrParam(min: number, max: number) {
+  return z.union([
+    z.number().int().min(min).max(max),
+    z.strictObject({ param: Identifier }),
+  ]);
+}
+
 /** A one-line formula, for example `(close - open) / open`. Parsed by jsep at validation time. */
 export const Expr = z.string().min(1).max(2000);
 export type Expr = z.infer<typeof Expr>;

@@ -22,7 +22,7 @@ const Column = z.strictObject({
   format: z.enum(['text', 'number', 'money', 'percent', 'date', 'integer']).optional(),
 });
 
-export const UiElement = z.discriminatedUnion('type', [
+const ELEMENTS = [
   /** 1. the only container */
   z.strictObject({
     ...base,
@@ -136,7 +136,23 @@ export const UiElement = z.discriminatedUnion('type', [
 
   /** 12. re-run with the current settings */
   z.strictObject({ ...base, type: z.literal('RunButton'), label: z.string().min(1).max(40).default('Run') }),
-]);
+] as const;
+
+/**
+ * One schema per element type. The validator reports against exactly one of these
+ * rather than against the union, so an element with a valid `type` and one bad
+ * property is not also told it should have been a different element.
+ */
+export const ELEMENT_SCHEMA = Object.fromEntries(
+  ELEMENTS.map((schema) => {
+    const shape = (schema as unknown as { _zod?: unknown; def?: { shape?: Record<string, unknown> } }).def?.shape
+      ?? (schema as unknown as { innerType?: () => { def: { shape: Record<string, unknown> } } }).innerType?.().def.shape;
+    const literal = (shape as { type?: { def?: { values?: string[] } } } | undefined)?.type?.def?.values?.[0];
+    return [literal as string, schema];
+  }),
+) as Record<string, (typeof ELEMENTS)[number]>;
+
+export const UiElement = z.discriminatedUnion('type', ELEMENTS as unknown as [z.ZodObject, z.ZodObject, ...z.ZodObject[]]);
 export type UiElement = z.infer<typeof UiElement>;
 
 /** A flat map of elements plus the id of the outermost one. A Section's children make it a tree. */

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { boundedRecord, ColumnName, Expr, Identifier, IsoDate } from './fields.ts';
+import { boundedRecord, ColumnName, Expr, Identifier, intOrParam, IsoDate } from './fields.ts';
 
 /** Summary functions available to `aggregate` and `resample`. */
 export const AggFn = z.enum([
@@ -68,8 +68,8 @@ export const OperationParams = {
   /** 5. sort, then take the top N */
   sort_limit: z.strictObject({
     by: OrderBy,
-    limit: z.number().int().positive().max(200000).optional(),
-    offset: z.number().int().nonnegative().max(200000).optional(),
+    limit: intOrParam(1, 200000).optional(),
+    offset: intOrParam(0, 200000).optional(),
   }),
 
   /** 6. a running or rolling calculation, e.g. a 5-day average price */
@@ -80,8 +80,8 @@ export const OperationParams = {
     order_by: OrderBy,
     frame: z.strictObject({
       kind: z.enum(['rows', 'range']),
-      preceding: z.number().int().nonnegative().max(100000),
-      following: z.number().int().nonnegative().max(100000),
+      preceding: intOrParam(0, 100000),
+      following: intOrParam(0, 100000),
     }),
     as: ColumnName,
   }),
@@ -89,7 +89,7 @@ export const OperationParams = {
   /** 7. compare a row with an earlier one — growth, momentum */
   lag_change: z.strictObject({
     of: ColumnName,
-    periods: z.number().int().min(1).max(10000),
+    periods: intOrParam(1, 10000),
     mode: z.enum(['diff', 'pct', 'log']),
     partition_by: z.array(ColumnName).max(4).optional(),
     order_by: OrderBy,
@@ -109,7 +109,7 @@ export const OperationParams = {
   zscore: z.strictObject({
     of: ColumnName,
     within: z.array(ColumnName).max(4).optional(),
-    window: z.number().int().min(2).max(100000).optional(),
+    window: intOrParam(2, 100000).optional(),
     as: ColumnName,
   }),
 
@@ -176,7 +176,7 @@ export const OperationParams = {
   ai: z.strictObject({
     mode: z.enum(['whole', 'per_row']),
     instructions: z.string().min(1).max(4000),
-    max_rows: z.number().int().min(1).max(200).default(50),
+    max_rows: intOrParam(1, 200).default(50),
     max_input_chars: z.number().int().min(100).max(60000).default(20000),
     output: z.discriminatedUnion('kind', [
       z.strictObject({ kind: z.literal('text') }),
