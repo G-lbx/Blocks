@@ -273,6 +273,32 @@ export async function getState(appId: string, profile: string): Promise<Record<s
 export async function setState(appId: string, profile: string, v: Record<string, unknown>): Promise<void>;
 ```
 
+### Persistent storage values and failures — added 2026-10-13 by Cilian
+
+- The eight storage signatures above remain unchanged. Applications, run records
+  and state persist across process restarts in a local SQLite database.
+- Stored values must be JSON-compatible: null, booleans, strings, finite numbers,
+  dense arrays and plain objects with enumerable string-keyed data properties.
+  Unsupported values are rejected with an English error before any write;
+  they are never silently converted or discarded. This includes explicit
+  `undefined` (omit optional properties instead), non-finite numbers, BigInt,
+  Date, Map, Set, functions, symbols, sparse arrays, accessors and cycles.
+- Application documents still use the shared schema and `appVersion`.
+  Data `window` and `filters` are stored unchanged and resolved only at run time.
+- Existing behavior is preserved: each `saveApp` creates a new ID; lists filter
+  by profile; missing apps return null and missing state returns an empty object;
+  state writes replace the previous value and require the owning profile;
+  run IDs replace existing records, and run history is newest-first (all records
+  when the limit is omitted). Deleting an app also deletes its runs and state.
+  Returned values are independent copies.
+- The default database is `data/blocks.sqlite`, relative to the repository root.
+  `BLOCKS_DB_PATH` can override it; relative overrides also use the repository
+  root. This configuration is read in `src/platform/config.ts`.
+- Storage initializes on first use. Unavailable, corrupt or unsupported
+  databases cause storage operations to fail with English errors; core server
+  startup does not require an available database. A busy database fails
+  immediately. Storage never falls back to memory or resets an existing file.
+
 ---
 
 ## 5. Adding a route without touching anyone else's file
