@@ -1,0 +1,19 @@
+{
+  "files": {
+    "SKILL.md": "f772126c4c00ebef1d3acdffb15af697aa8d44abe899bbb95e40c50ca62b4bab",
+    "application.schema.json": "ee0c79a629776bc56118594125aa15c7d57d466ba00ad1df92a5cfa0d92bdba0",
+    "examples/ex-01-daily-movers.json": "555ab54c1c19b5ad9344c589eb3ebe5b9eb152e6b378f9019394cd0d7e960233",
+    "references/blocks.md": "2b1307eb3552282bd4b10d29439271980d7d5c4a8543069d2fdea2cd22b5971c",
+    "references/data.md": "cb5a7ef9fb5e0c6c6f33f374d7fc6ae794f8a8dd97ca38c5d62b1bb98457481b",
+    "references/errors.md": "270c5b9b7adeac635b4add4c6eda9a8933d28829106a645854a1917c65c9f0ca",
+    "references/ops-finance.md": "da1c0e1b176502aeff360d5ae057f5e4b4689405b631056281a184232071ba59",
+    "references/ops-shaping.md": "280b4ed1f6d49a09438a03950ebf4c99553800ff4313f2bc9aedd15e21a2121c",
+    "references/ops-statistics.md": "a07074687c92373197bc6787a82fcfcc1570d1a7ecfeef6f9627a2cb70ab7d9d",
+    "references/ops-time-series.md": "81ec1e21a150187dee239a9cf3c5186c1a11270cafb42ca3cbdfa06ec6056655",
+    "references/screen-charts.md": "d15284354029bb842077160b28ff21ef0e78c8ca9d7984ef5bb14aa1c3e09ba4",
+    "references/screen-controls.md": "3eb087caf1e49be762bf2b68b5347a4093bc98d37a9a41c3fe18ffd24feb892c",
+    "references/screen-display.md": "a89150dc99db8eaa1a292c5629f1e6ce61c2f3c2f9ac732f87bf8e690e386f68",
+    "references/screen-layout.md": "e5c259a9b329395ef53bfd38889677cbd989f671c9835c9fa2eca7823d3eff35"
+  },
+  "spec_version": "1.0"
+}

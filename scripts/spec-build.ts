@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { z } from 'zod';
+import { json, schema, fenced } from '../src/spec/render.ts';
 import { CURRENT_SPEC_VERSION, ExportEnvelope } from '../src/app-schema/document.ts';
 import { BLOCK_INFO, COMPONENT_INFO, OPERATION_INFO } from '../src/app-schema/describe.ts';
 import { OperationParams, OPERATION_SHAPE, type OperationName } from '../src/app-schema/operations.ts';
@@ -9,18 +9,6 @@ import { ELEMENT_SCHEMA, ELEMENT_TYPES } from '../src/app-schema/ui.ts';
 import { FACTORS, SUPPORTED_FACTORS } from '../src/compute/ops/factor.ts';
 import { ERROR_CODES } from '../src/validate/errors.ts';
 
-/** Sort maps recursively, keeping arrays in their declared order. */
-function sorted(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sorted);
-  if (value !== null && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
-      .map(([key, item]) => [key, sorted(item)]));
-  }
-  return value;
-}
-
-const json = (value: unknown): string => JSON.stringify(sorted(value), null, 2) + '\n';
-const schema = (value: z.ZodType) => z.toJSONSchema(value, { target: 'draft-2020-12', io: 'input' });
 const application = schema(ExportEnvelope);
 const blocks = BLOCK_INFO;
 const operations = Object.fromEntries((Object.keys(OperationParams) as OperationName[]).sort().map((name) => [
@@ -48,7 +36,6 @@ const titles = {
   shaping: 'Shaping', time_series: 'Time series', statistics: 'Statistics', finance: 'Finance',
   display: 'Display', chart: 'Chart', control: 'Control', layout: 'Layout',
 };
-const fenced = (value: unknown): string => '```json\n' + json(value) + '```\n';
 const lines = [
   '# Blocks application specification',
   '',

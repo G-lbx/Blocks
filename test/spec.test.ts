@@ -84,7 +84,7 @@ test('published catalogues include parameter schemas, factor needs, component pr
 test('spec:check accepts a fresh build and rejects byte changes, missing files and extra files in a temporary copy', () => {
   const temporary = mkdtempSync(join(tmpdir(), 'blocks-spec-test-'));
   try {
-    for (const directory of ['src', 'scripts']) cpSync(join(root, directory), join(temporary, directory), { recursive: true });
+    for (const directory of ['src', 'scripts', 'skill-src', 'examples', 'fixtures']) cpSync(join(root, directory), join(temporary, directory), { recursive: true });
     cpSync(join(root, 'package.json'), join(temporary, 'package.json'));
     symlinkSync(join(root, 'node_modules'), join(temporary, 'node_modules'), 'dir');
     const npm = (script: string) => spawnSync('npm', ['run', script], { cwd: temporary, encoding: 'utf8' });
