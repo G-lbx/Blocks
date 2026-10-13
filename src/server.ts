@@ -1,6 +1,7 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { loadServerConfig } from './platform/config.ts';
+import { closeStorage } from './platform/database.ts';
 
 function main(): void {
   if (Number(process.versions.node.split('.')[0]) !== 24) {
@@ -64,7 +65,15 @@ function main(): void {
   });
 
   const shutdown = (): void => {
-    server.close(() => { process.exitCode = 0; });
+    server.close(() => {
+      try {
+        closeStorage();
+        process.exitCode = 0;
+      } catch {
+        console.error('Unable to close the storage database.');
+        process.exitCode = 1;
+      }
+    });
   };
   process.once('SIGINT', shutdown);
   process.once('SIGTERM', shutdown);

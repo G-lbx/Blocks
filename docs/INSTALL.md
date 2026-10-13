@@ -5,9 +5,10 @@
 - Node.js 24.11.0 or later within Node 24, and npm.
 - Access to the npm registry when dependencies need to be installed.
 
-The project declares Node 24 in `.node-version` and `package.json`. A version
-file does not change the active runtime by itself. The startup launcher uses an
-available Node 24 executable without changing the computer's default runtime.
+The project records Node 24 in `.node-version` and declares a minimum Node
+version in `package.json`. The startup and check launchers currently select
+Node 24.11.0 or later within Node 24. A version file does not change the active
+runtime by itself. The launchers do not change the computer's default runtime.
 
 ## Start the server
 
@@ -117,19 +118,67 @@ schema and `appVersion` from `src/app-schema/index.ts`. Unknown document keys
 are rejected. Optional data `window` and `filters` are preserved; this module
 does not resolve parameter names or fetch data.
 
-The storage adapter is an integration placeholder with `STUB = true`. It keeps
-state only in process memory, so restarting the process loses its records.
-SQLite persistence and restart acceptance testing remain pending.
+The storage adapter uses Node's built-in SQLite and has `STUB = false`.
+Applications, run records and state are saved on disk and survive a process
+restart. No additional database package or server is required.
+
+The default file is `data/blocks.sqlite`, relative to the repository root,
+regardless of the caller's working directory. To use a different file:
+
+```sh
+BLOCKS_DB_PATH=/path/to/blocks.sqlite npm run go
+```
+
+Relative overrides also resolve from the repository root. Empty paths, paths
+containing a null character, and `:memory:` are rejected. Configure the path
+before the first storage operation; changing it requires restarting the process.
+The database directory and first database are created on first storage use.
+Existing files are opened without clearing their contents. Unsupported versions
+and files belonging to another database are rejected. Runtime database files
+and journal files are ignored by Git.
+
+Stored values must be JSON-compatible: null, booleans, strings, finite numbers,
+dense arrays and plain objects with enumerable string-keyed data properties.
+Explicit `undefined`, Date, BigInt, Map, Set, non-finite numbers, functions,
+symbols, accessors, sparse arrays and cycles are rejected with English errors
+before writing. Omit optional properties instead of setting them to `undefined`.
+Values are never silently converted or discarded.
+
+Database opening, permissions, corruption or version errors fail storage
+operations. A busy database fails immediately without waiting or retrying.
+Storage never falls back to memory or recreates an existing database. The core
+home page and `/health` remain available because storage opens only on first use.
+The configuration/service check does not establish database availability.
 
 - `saveApp` creates a new application ID on each call.
 - Lists are separated by local profile. Run history is newest-first; an omitted
-  limit returns all records in this temporary adapter.
-- Saving an existing run ID replaces its in-memory record.
-- Deleting an application also removes its in-memory runs and state.
+  limit returns all records. Equal run timestamps preserve first-insertion order.
+- Saving an existing run ID replaces its record without changing insertion order.
+- Deleting an application also removes its runs and state in the same database
+  operation through foreign-key constraints.
 - `getApp` returns `null` for a missing application. Missing state returns `{}`.
 - `setState` replaces the previous state and requires the application's owning
   profile. Saving a run requires an existing application.
 - Returned values are copies; modifying them does not change stored records.
+
+### Storage acceptance check
+
+From the repository directory, with the existing dependencies installed, run:
+
+```sh
+npm run test:storage
+```
+
+The launcher selects Node 24 without installing dependencies. The check uses
+explicitly invented data and temporary database files, never the configured
+working database. It verifies independent-process persistence, restarts the
+actual server, checks all eight interfaces and exercises rejected values and
+database failures. It stops at the first failure and retains the temporary
+directory for inspection; it cleans up after success. Type checking and the
+team's existing schema tests are separate checks.
+
+Storage persistence does not implement application HTTP endpoints, My Apps,
+execution or scheduling. Those integration tasks remain pending.
 
 `src/api/routes-apps.ts` exports the placeholder `appRoutes` array. Its `STUB`
 flag is true and it provides no HTTP application endpoints yet. The shared route

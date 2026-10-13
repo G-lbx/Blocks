@@ -1,3 +1,6 @@
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 export type ServerConfig = {
   host: string;
   port: number;
@@ -7,6 +10,19 @@ export type ServiceCredentials = {
   tushareToken?: string;
   giteeApiKey?: string;
 };
+
+export type StorageConfig = {
+  path: string;
+};
+
+export function loadStorageConfig(): StorageConfig {
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const path = process.env.BLOCKS_DB_PATH ?? 'data/blocks.sqlite';
+  if (!path.trim() || path.includes('\0') || path === ':memory:') {
+    throw new Error('BLOCKS_DB_PATH must be a non-empty file path.');
+  }
+  return { path: resolve(root, path) };
+}
 
 export function loadServiceCredentials(): ServiceCredentials {
   return {
