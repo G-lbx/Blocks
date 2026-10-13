@@ -9,27 +9,29 @@
   },
   "scripts": {
     "go": "node scripts/go.mjs",
-    "start": "node src/server/index.ts",
+    "start": "node scripts/go.mjs",
     "check": "node scripts/check.mjs",
+    "verify": "npm run typecheck && npm test",
     "spec:build": "node scripts/spec-build.ts",
     "spec:check": "node scripts/spec-check.mjs",
     "validate": "node scripts/validate.ts",
     "test": "node --test \"test/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit",
-    "verify": "npm run typecheck && npm test"
+    "typecheck": "tsc --noEmit && npm run typecheck:web",
+    "typecheck:web": "tsc --noEmit -p scripts/tsconfig.web.json"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.68",
     "@duckdb/node-api": "1.5.6-r.1",
     "@json-render/core": "0.21.0",
     "ai": "7.0.138",
-    "hono": "4.13.13",
+    "express": "5.3.0",
     "jsep": "1.6.0",
     "quickjs-emscripten": "0.32.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@json-render/react": "0.21.0",
+    "@types/express": "5.0.6",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "echarts": "6.1.0",
