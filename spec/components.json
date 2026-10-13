@@ -1,0 +1,684 @@
+{
+  "Callout": {
+    "family": "display",
+    "props": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "tone": {
+          "enum": [
+            "default",
+            "positive",
+            "negative",
+            "warning",
+            "muted"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "Callout",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ],
+      "type": "object"
+    },
+    "summary": "Show a note with an optional title and semantic tone."
+  },
+  "Chart": {
+    "family": "chart",
+    "props": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "chart": {
+          "enum": [
+            "line",
+            "bar",
+            "candlestick",
+            "heatmap"
+          ],
+          "type": "string"
+        },
+        "from": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "type": "string"
+        },
+        "heat": {
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "y": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "y",
+            "value"
+          ],
+          "type": "object"
+        },
+        "ohlc": {
+          "additionalProperties": false,
+          "properties": {
+            "close": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "high": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "low": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "open": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "open",
+            "high",
+            "low",
+            "close"
+          ],
+          "type": "object"
+        },
+        "stacked": {
+          "type": "boolean"
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "tone": {
+          "enum": [
+            "default",
+            "positive",
+            "negative",
+            "warning",
+            "muted"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "Chart",
+          "type": "string"
+        },
+        "x": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "y": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "chart",
+        "from",
+        "x"
+      ],
+      "type": "object"
+    },
+    "summary": "Plot daily results as a line, bar, candlestick or heatmap chart."
+  },
+  "DateRangeInput": {
+    "family": "control",
+    "props": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "fromParam": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+        },
+        "toParam": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "type": "string"
+        },
+        "tone": {
+          "enum": [
+            "default",
+            "positive",
+            "negative",
+            "warning",
+            "muted"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "DateRangeInput",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "fromParam",
+        "toParam",
+        "label"
+      ],
+      "type": "object"
+    },
+    "summary": "Edit the two named parameters that define a date range."
+  },
+  "List": {
+    "family": "display",
+    "props": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "emptyHint": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "from": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "type": "string"
+        },
+        "groupBy": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "itemBody": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "itemLink": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "itemTitle": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "itemTone": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "tone": {
+          "enum": [
+            "default",
+            "positive",
+            "negative",
+            "warning",
+            "muted"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "List",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "from",
+        "itemTitle"
+      ],
+      "type": "object"
+    },
+    "summary": "Show result rows as items with titles and optional bodies, links, tones and groups."
+  },
+  "Metric": {
+    "family": "display",
+    "props": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "change": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "format": {
+          "default": "number",
+          "enum": [
+            "number",
+            "money",
+            "percent",
+            "integer"
+          ],
+          "type": "string"
+        },
+        "from": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+        },
+        "tone": {
+          "enum": [
+            "default",
+            "positive",
+            "negative",
+            "warning",
+            "muted"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "Metric",
+          "type": "string"
+        },
+        "unit": {
+          "maxLength": 16,
+          "minLength": 1,
+          "type": "string"
+        },
+        "value": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "label",
+        "from",
+        "value"
+      ],
+      "type": "object"
+    },
+    "summary": "Show one formatted result value with an optional change and unit."
+  },
+  "NumberInput": {
+    "family": "control",
+    "props": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+        },
+        "param": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "type": "string"
+        },
+        "tone": {
+          "enum": [
+            "default",
+            "positive",
+            "negative",
+            "warning",
+            "muted"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "NumberInput",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "param",
+        "label"
+      ],
+      "type": "object"
+    },
+    "summary": "Edit a named numeric parameter."
+  },
+  "RunButton": {
+    "family": "control",
+    "props": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "default": "Run",
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        },
+        "tone": {
+          "enum": [
+            "default",
+            "positive",
+            "negative",
+            "warning",
+            "muted"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "RunButton",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
+    "summary": "Run the application with its current settings."
+  },
+  "Section": {
+    "family": "layout",
+    "props": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "children": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "type": "array"
+        },
+        "columns": {
+          "anyOf": [
+            {
+              "const": 1,
+              "type": "number"
+            },
+            {
+              "const": 2,
+              "type": "number"
+            },
+            {
+              "const": 3,
+              "type": "number"
+            }
+          ],
+          "default": 1
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "tone": {
+          "enum": [
+            "default",
+            "positive",
+            "negative",
+            "warning",
+            "muted"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "Section",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "children"
+      ],
+      "type": "object"
+    },
+    "summary": "Arrange child elements in one, two or three columns with an optional title."
+  },
+  "SelectInput": {
+    "family": "control",
+    "props": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+        },
+        "param": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "type": "string"
+        },
+        "tone": {
+          "enum": [
+            "default",
+            "positive",
+            "negative",
+            "warning",
+            "muted"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "SelectInput",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "param",
+        "label"
+      ],
+      "type": "object"
+    },
+    "summary": "Choose among the declared options of a named text parameter."
+  },
+  "Table": {
+    "family": "display",
+    "props": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "col": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "format": {
+                "enum": [
+                  "text",
+                  "number",
+                  "money",
+                  "percent",
+                  "date",
+                  "integer"
+                ],
+                "type": "string"
+              },
+              "label": {
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "col"
+            ],
+            "type": "object"
+          },
+          "maxItems": 40,
+          "minItems": 1,
+          "type": "array"
+        },
+        "emptyHint": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "from": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "type": "string"
+        },
+        "pageSize": {
+          "default": 25,
+          "maximum": 200,
+          "minimum": 5,
+          "type": "integer"
+        },
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "tone": {
+          "enum": [
+            "default",
+            "positive",
+            "negative",
+            "warning",
+            "muted"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "Table",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "from",
+        "columns"
+      ],
+      "type": "object"
+    },
+    "summary": "Show result rows in named, formatted columns with pagination."
+  },
+  "Text": {
+    "family": "display",
+    "props": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "emphasis": {
+          "default": "body",
+          "enum": [
+            "heading",
+            "body",
+            "caption"
+          ],
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "tone": {
+          "enum": [
+            "default",
+            "positive",
+            "negative",
+            "warning",
+            "muted"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ],
+      "type": "object"
+    },
+    "summary": "Show prose as a heading, body or caption."
+  },
+  "TextInput": {
+    "family": "control",
+    "props": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+        },
+        "list": {
+          "default": false,
+          "type": "boolean"
+        },
+        "param": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "type": "string"
+        },
+        "placeholder": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "tone": {
+          "enum": [
+            "default",
+            "positive",
+            "negative",
+            "warning",
+            "muted"
+          ],
+          "type": "string"
+        },
+        "type": {
+          "const": "TextInput",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "param",
+        "label"
+      ],
+      "type": "object"
+    },
+    "summary": "Edit a named text parameter or list of text values."
+  }
+}

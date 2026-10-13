@@ -1,0 +1,201 @@
+{
+  "sections": {
+    "compute": {
+      "en": "Declare calculation steps whose ids name results available to later steps and the screen.",
+      "example": [
+        {
+          "id": "harbor_positive",
+          "input": "harbor_prices",
+          "kind": "operation",
+          "op": "filter",
+          "params": {
+            "where": "harbor_price > 0"
+          }
+        }
+      ],
+      "zh": "声明计算步骤，每个步骤的标识符也是其结果的名称。后续步骤和界面可以读取这些结果。"
+    },
+    "data": {
+      "en": "Declare required fields and optional windows or parameter filters without embedding data rows.",
+      "example": [
+        {
+          "fields": [
+            {
+              "name": "harbor_price",
+              "required": true,
+              "type": "number"
+            }
+          ],
+          "grain": "daily",
+          "key": "harbor_prices"
+        }
+      ],
+      "zh": "声明所需字段，以及可选的时间窗口和参数筛选条件。此部分不包含数据行。"
+    },
+    "meta": {
+      "en": "Name and describe the application and declare its specification version.",
+      "example": {
+        "description": "Review invented daily price changes.",
+        "name": "Harbor Prices",
+        "spec_version": "1.0"
+      },
+      "zh": "为应用命名并说明用途，同时声明所使用的规范版本。"
+    },
+    "params": {
+      "en": "Declare settings that controls and calculations can read when the application runs.",
+      "example": [
+        {
+          "default": 10,
+          "key": "harbor_limit",
+          "label": "Rows to show",
+          "max": 50,
+          "min": 1,
+          "type": "number"
+        }
+      ],
+      "zh": "声明运行时可供控件和计算读取的设置。修改设置后可重新运行应用。"
+    },
+    "triggers": {
+      "en": "Declare when the application runs, by hand, by schedule or around trading hours.",
+      "example": [
+        {
+          "kind": "manual"
+        }
+      ],
+      "zh": "声明应用的运行时机，可选择手动运行、定时运行或在交易开收盘前后运行。"
+    },
+    "ui": {
+      "en": "Declare a flat map of screen elements and the root section whose children form the screen.",
+      "example": {
+        "elements": {
+          "harbor_intro": {
+            "text": "Invented price overview.",
+            "type": "Text"
+          },
+          "harbor_page": {
+            "children": [
+              "harbor_intro"
+            ],
+            "type": "Section"
+          }
+        },
+        "root": "harbor_page"
+      },
+      "zh": "声明界面元素映射和根容器。容器通过子元素标识符组成界面结构。"
+    }
+  },
+  "steps": {
+    "ai": {
+      "en": "Ask the configured model about input rows and declare the shape of its response.",
+      "example": {
+        "id": "harbor_summary",
+        "input": "harbor_prices",
+        "kind": "ai",
+        "params": {
+          "instructions": "Summarize harbor_price.",
+          "max_input_chars": 2000,
+          "max_rows": 10,
+          "mode": "whole",
+          "on_error": "null",
+          "output": {
+            "kind": "text"
+          }
+        }
+      },
+      "zh": "让已配置的模型分析输入行，并声明响应的数据结构。"
+    },
+    "code": {
+      "en": "Run sandboxed JavaScript with declared inputs and output columns, optionally carrying state across successful runs.",
+      "example": {
+        "body": "return [{ harbor_value: 1 }];",
+        "carry_state": false,
+        "id": "harbor_constant",
+        "input": [
+          "harbor_prices"
+        ],
+        "kind": "code",
+        "output": {
+          "columns": [
+            {
+              "name": "harbor_value",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "zh": "在沙箱中运行 JavaScript，并声明输入表和输出列。可选择在成功运行之间保留状态。"
+    },
+    "expression": {
+      "en": "Evaluate a one-line formula to produce a single value for later calculations.",
+      "example": {
+        "expr": "2 * 3",
+        "id": "harbor_assumption",
+        "kind": "expression"
+      },
+      "zh": "计算一个单行公式，得到可供后续计算使用的单个值。"
+    },
+    "operation": {
+      "en": "Run a named operation with its own parameter shape over an input relation.",
+      "example": {
+        "id": "harbor_positive",
+        "input": "harbor_prices",
+        "kind": "operation",
+        "op": "filter",
+        "params": {
+          "where": "harbor_price > 0"
+        }
+      },
+      "zh": "对输入表执行一个命名操作，并按该操作的参数结构填写参数。"
+    },
+    "sql": {
+      "en": "Run a single allowed SELECT or WITH query over declared input relations.",
+      "example": {
+        "id": "harbor_total",
+        "input": [
+          "harbor_prices"
+        ],
+        "kind": "sql",
+        "sql": "SELECT sum(harbor_price) AS harbor_total FROM harbor_prices"
+      },
+      "zh": "对声明的输入表执行一条允许的 SELECT 或 WITH 查询。"
+    }
+  },
+  "triggers": {
+    "alert": {
+      "en": "Run on a schedule and raise a notification only when the result condition holds.",
+      "example": {
+        "condition": "harbor_assumption > 5",
+        "cron": "0 16 * * 1-5",
+        "kind": "alert",
+        "tz": "Asia/Shanghai"
+      },
+      "zh": "按计划运行，仅在结果满足条件时发出通知。"
+    },
+    "manual": {
+      "en": "Allow a person to run the application with its current settings.",
+      "example": {
+        "kind": "manual"
+      },
+      "zh": "允许用户按当前设置手动运行应用。"
+    },
+    "market": {
+      "en": "Run before or after market opening or closing on actual trading days in the SSE calendar.",
+      "example": {
+        "at": "close",
+        "calendar": "SSE",
+        "kind": "market",
+        "offsetMinutes": 15
+      },
+      "zh": "按上交所交易日历，在实际交易日的开盘或收盘前后运行。"
+    },
+    "schedule": {
+      "en": "Run on a five-field cron schedule in the named time zone.",
+      "example": {
+        "cron": "0 8 * * 1-5",
+        "kind": "schedule",
+        "tz": "Asia/Shanghai"
+      },
+      "zh": "按五字段 cron 表达式定时运行，时间以指定时区为准。"
+    }
+  }
+}

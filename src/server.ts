@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { loadServerConfig } from './platform/config.ts';
 import { gate1Page } from './api/routes-gate1.ts';
 import { closeStorage } from './platform/database.ts';
+import { specRouter } from './api/routes-spec.ts';
 
 function main(): void {
   if (Number(process.versions.node.split('.')[0]) < 24) {
@@ -52,6 +53,8 @@ function main(): void {
   app.get('/health', (_request, response) => {
     response.json({ status: 'ok', node: process.version });
   });
+
+  app.use(specRouter);
 
   app.use((_request, response) => {
     response.status(404).json({

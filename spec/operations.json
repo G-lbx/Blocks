@@ -1,0 +1,1491 @@
+{
+  "adjust_price": {
+    "example": {
+      "base_date": "2026-01-30",
+      "date": [
+        "harbor_day",
+        "harbor_date"
+      ],
+      "factor_col": "harbor_multiplier",
+      "factor_table": "harbor_adjustments",
+      "key": [
+        "harbor_code",
+        "harbor_security"
+      ],
+      "mode": "forward",
+      "price_cols": [
+        "harbor_price"
+      ]
+    },
+    "family": "time_series",
+    "inputs": 1,
+    "output": "table",
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "base_date": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "date": {
+          "items": false,
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          ],
+          "type": "array"
+        },
+        "factor_col": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "factor_table": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "type": "string"
+        },
+        "key": {
+          "items": false,
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          ],
+          "type": "array"
+        },
+        "mode": {
+          "enum": [
+            "forward",
+            "backward"
+          ],
+          "type": "string"
+        },
+        "price_cols": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "price_cols",
+        "factor_table",
+        "key",
+        "date",
+        "factor_col",
+        "mode"
+      ],
+      "type": "object"
+    },
+    "summary": "Keep input columns and replace selected prices under their original names using cumulative split and dividend adjustment factors."
+  },
+  "aggregate": {
+    "example": {
+      "by": [
+        "harbor_sector"
+      ],
+      "metrics": [
+        {
+          "as": "harbor_average",
+          "fn": "mean",
+          "of": "harbor_price"
+        }
+      ]
+    },
+    "family": "shaping",
+    "inputs": 1,
+    "output": "table",
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "type": "array"
+        },
+        "metrics": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "as": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "fn": {
+                "enum": [
+                  "sum",
+                  "mean",
+                  "median",
+                  "min",
+                  "max",
+                  "count",
+                  "count_distinct",
+                  "stddev",
+                  "var",
+                  "quantile"
+                ],
+                "type": "string"
+              },
+              "of": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "p": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "fn",
+              "as"
+            ],
+            "type": "object"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "by",
+        "metrics"
+      ],
+      "type": "object"
+    },
+    "summary": "Return one row per group with the grouping columns and named summary columns."
+  },
+  "ai": {
+    "example": {
+      "instructions": "Summarize the pattern in harbor_price and harbor_volume.",
+      "max_input_chars": 20000,
+      "max_rows": 50,
+      "mode": "whole",
+      "on_error": "null",
+      "output": {
+        "fields": {
+          "harbor_summary": "string"
+        },
+        "kind": "object"
+      }
+    },
+    "family": "finance",
+    "inputs": 1,
+    "output": "table",
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "instructions": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "max_input_chars": {
+          "default": 20000,
+          "maximum": 60000,
+          "minimum": 100,
+          "type": "integer"
+        },
+        "max_rows": {
+          "anyOf": [
+            {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "param": {
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "param"
+              ],
+              "type": "object"
+            }
+          ],
+          "default": 50
+        },
+        "mode": {
+          "enum": [
+            "whole",
+            "per_row"
+          ],
+          "type": "string"
+        },
+        "on_error": {
+          "default": "null",
+          "enum": [
+            "null",
+            "fail"
+          ],
+          "type": "string"
+        },
+        "output": {
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "text",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "enum",
+                  "type": "string"
+                },
+                "values": {
+                  "items": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "maxItems": 32,
+                  "minItems": 2,
+                  "type": "array"
+                }
+              },
+              "required": [
+                "kind",
+                "values"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "fields": {
+                  "additionalProperties": {
+                    "enum": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ],
+                    "type": "string"
+                  },
+                  "propertyNames": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "kind": {
+                  "const": "object",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "fields"
+              ],
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "instructions",
+        "output"
+      ],
+      "type": "object"
+    },
+    "summary": "Return model responses as a typed table for the whole input or individual rows using the declared text, enum or object output shape."
+  },
+  "correlate": {
+    "example": {
+      "columns": [
+        "harbor_price",
+        "harbor_volume"
+      ],
+      "method": "pearson",
+      "min_periods": 5
+    },
+    "family": "statistics",
+    "inputs": 1,
+    "output": "table",
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 2,
+          "type": "array"
+        },
+        "method": {
+          "enum": [
+            "pearson",
+            "spearman"
+          ],
+          "type": "string"
+        },
+        "min_periods": {
+          "maximum": 100000,
+          "minimum": 2,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "columns",
+        "method"
+      ],
+      "type": "object"
+    },
+    "summary": "Return a long table with one row per distinct column pair and columns col_a, col_b, corr and n."
+  },
+  "derive": {
+    "example": {
+      "columns": {
+        "harbor_gain": "harbor_price - harbor_cost"
+      }
+    },
+    "family": "shaping",
+    "inputs": 1,
+    "output": "table",
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "additionalProperties": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "propertyNames": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "columns"
+      ],
+      "type": "object"
+    },
+    "summary": "Keep input columns and append the named calculated columns."
+  },
+  "describe": {
+    "example": {
+      "columns": [
+        "harbor_price",
+        "harbor_volume"
+      ]
+    },
+    "family": "statistics",
+    "inputs": 1,
+    "output": "table",
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 64,
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "summary": "Return a long table with one row per numeric column and columns column, count, mean, std, min, q25, median, q75 and max."
+  },
+  "factor": {
+    "example": {
+      "as_of": "2026-01-30",
+      "factor": "momentum_20d",
+      "universe": "harbor_universe"
+    },
+    "family": "finance",
+    "inputs": 1,
+    "notes": "The supported factor list, meanings and required columns are published in operations.json under factor.supported.",
+    "output": "table",
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "factor": {
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+        },
+        "universe": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "factor"
+      ],
+      "type": "object"
+    },
+    "summary": "Return one row per security on its latest eligible day with ts_code, trade_date and a column named after the chosen market factor.",
+    "supported": {
+      "avg_amount_20d": {
+        "meaning": "average daily traded value over the last 20 trading days",
+        "needs": [
+          "amount"
+        ]
+      },
+      "avg_volume_20d": {
+        "meaning": "average daily volume over the last 20 trading days",
+        "needs": [
+          "vol"
+        ]
+      },
+      "book_to_price": {
+        "meaning": "book value per unit of price (1 / P/B), blank when book value is negative",
+        "needs": [
+          "pb"
+        ]
+      },
+      "dividend_yield": {
+        "meaning": "dividends of the last 12 months per unit of price, as a fraction",
+        "needs": [
+          "dv_ttm"
+        ]
+      },
+      "earnings_yield": {
+        "meaning": "earnings per unit of price (1 / P/E), blank when earnings are negative",
+        "needs": [
+          "pe"
+        ]
+      },
+      "high_gap_250d": {
+        "meaning": "how far the price sits below its highest close of the last 250 trading days",
+        "needs": [
+          "close"
+        ]
+      },
+      "log_size": {
+        "meaning": "natural logarithm of total market value",
+        "needs": [
+          "total_mv"
+        ]
+      },
+      "ma_gap_20d": {
+        "meaning": "how far the price sits above its 20-day average",
+        "needs": [
+          "close"
+        ]
+      },
+      "ma_gap_60d": {
+        "meaning": "how far the price sits above its 60-day average",
+        "needs": [
+          "close"
+        ]
+      },
+      "momentum_120d": {
+        "meaning": "price change over the last 120 trading days",
+        "needs": [
+          "close"
+        ]
+      },
+      "momentum_20d": {
+        "meaning": "price change over the last 20 trading days",
+        "needs": [
+          "close"
+        ]
+      },
+      "momentum_250d": {
+        "meaning": "price change over the last 250 trading days",
+        "needs": [
+          "close"
+        ]
+      },
+      "momentum_5d": {
+        "meaning": "price change over the last 5 trading days",
+        "needs": [
+          "close"
+        ]
+      },
+      "momentum_60d": {
+        "meaning": "price change over the last 60 trading days",
+        "needs": [
+          "close"
+        ]
+      },
+      "turnover_20d": {
+        "meaning": "average daily turnover rate over the last 20 trading days",
+        "needs": [
+          "turnover_rate"
+        ]
+      },
+      "volatility_20d": {
+        "meaning": "yearly-scaled spread of daily returns over the last 20 trading days",
+        "needs": [
+          "close"
+        ]
+      },
+      "volatility_60d": {
+        "meaning": "yearly-scaled spread of daily returns over the last 60 trading days",
+        "needs": [
+          "close"
+        ]
+      },
+      "volume_ratio_5_20d": {
+        "meaning": "average volume of the last 5 days divided by that of the last 20",
+        "needs": [
+          "vol"
+        ]
+      }
+    }
+  },
+  "filter": {
+    "example": {
+      "where": "harbor_price > 20"
+    },
+    "family": "shaping",
+    "inputs": 1,
+    "output": "table",
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "where": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "where"
+      ],
+      "type": "object"
+    },
+    "summary": "Keep matching rows with all input columns unchanged."
+  },
+  "irr": {
+    "example": {
+      "amount_col": "harbor_payment",
+      "date_col": "harbor_day",
+      "guess": 0.1,
+      "max_iter": 100
+    },
+    "family": "finance",
+    "inputs": 1,
+    "output": "scalar",
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "amount_col": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "date_col": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "guess": {
+          "type": "number"
+        },
+        "max_iter": {
+          "default": 100,
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "amount_col",
+        "date_col"
+      ],
+      "type": "object"
+    },
+    "summary": "Return one annual break-even rate as a scalar value, read from the single irr column."
+  },
+  "join": {
+    "example": {
+      "how": "left",
+      "on": [
+        [
+          "harbor_code",
+          "harbor_code"
+        ]
+      ],
+      "right": "harbor_sectors"
+    },
+    "family": "shaping",
+    "inputs": 2,
+    "output": "table",
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "asof_on": {
+          "items": false,
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          ],
+          "type": "array"
+        },
+        "direction": {
+          "enum": [
+            "backward",
+            "forward",
+            "nearest"
+          ],
+          "type": "string"
+        },
+        "how": {
+          "enum": [
+            "inner",
+            "left",
+            "asof"
+          ],
+          "type": "string"
+        },
+        "on": {
+          "items": {
+            "items": false,
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              }
+            ],
+            "type": "array"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        },
+        "right": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "right",
+        "on",
+        "how"
+      ],
+      "type": "object"
+    },
+    "summary": "Combine matching rows, retaining left columns and non-key right columns, with right relation suffixes and numbered suffixes for name collisions."
+  },
+  "lag_change": {
+    "example": {
+      "as": "harbor_change",
+      "mode": "pct",
+      "of": "harbor_price",
+      "order_by": [
+        {
+          "col": "harbor_day",
+          "dir": "asc"
+        }
+      ],
+      "partition_by": [
+        "harbor_code"
+      ],
+      "periods": 1
+    },
+    "family": "time_series",
+    "inputs": 1,
+    "output": "table",
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "as": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "diff",
+            "pct",
+            "log"
+          ],
+          "type": "string"
+        },
+        "of": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "order_by": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "col": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "dir": {
+                "enum": [
+                  "asc",
+                  "desc"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "col",
+              "dir"
+            ],
+            "type": "object"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        },
+        "partition_by": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 4,
+          "type": "array"
+        },
+        "periods": {
+          "anyOf": [
+            {
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "param": {
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "param"
+              ],
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "required": [
+        "of",
+        "periods",
+        "mode",
+        "order_by",
+        "as"
+      ],
+      "type": "object"
+    },
+    "summary": "Keep input columns and append a named difference, fractional change or logarithmic change from an earlier row."
+  },
+  "pivot": {
+    "example": {
+      "agg": "mean",
+      "index": [
+        "harbor_day"
+      ],
+      "on": "harbor_sector",
+      "values": "harbor_price"
+    },
+    "family": "shaping",
+    "inputs": 1,
+    "output": "table",
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "agg": {
+          "enum": [
+            "sum",
+            "mean",
+            "median",
+            "min",
+            "max",
+            "count",
+            "count_distinct",
+            "stddev",
+            "var",
+            "quantile"
+          ],
+          "type": "string"
+        },
+        "index": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "type": "array"
+        },
+        "on": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "values": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "index",
+        "on",
+        "values",
+        "agg"
+      ],
+      "type": "object"
+    },
+    "summary": "Return index columns and one summary column per category in the pivot column."
+  },
+  "rank": {
+    "example": {
+      "as": "harbor_rank",
+      "by": "harbor_price",
+      "direction": "desc",
+      "method": "dense",
+      "within": [
+        "harbor_sector"
+      ]
+    },
+    "family": "statistics",
+    "inputs": 1,
+    "output": "table",
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "as": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "by": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "rank",
+            "dense",
+            "row_number",
+            "percentile"
+          ],
+          "type": "string"
+        },
+        "within": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 4,
+          "type": "array"
+        }
+      },
+      "required": [
+        "by",
+        "direction",
+        "method",
+        "as"
+      ],
+      "type": "object"
+    },
+    "summary": "Keep input columns and append a named rank, dense rank, row number or percentile within each group."
+  },
+  "regress": {
+    "example": {
+      "by": [
+        "harbor_sector"
+      ],
+      "x": [
+        "harbor_market",
+        "harbor_size"
+      ],
+      "y": "harbor_return"
+    },
+    "family": "statistics",
+    "inputs": 1,
+    "output": "table",
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 4,
+          "type": "array"
+        },
+        "x": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "type": "array"
+        },
+        "y": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "y",
+        "x"
+      ],
+      "type": "object"
+    },
+    "summary": "Return a long table of fitted intercept and predictor terms with grouping columns plus term, coefficient, r2 and n."
+  },
+  "resample": {
+    "example": {
+      "by": [
+        "harbor_code"
+      ],
+      "date_col": "harbor_day",
+      "metrics": [
+        {
+          "as": "harbor_average",
+          "fn": "mean",
+          "of": "harbor_price"
+        }
+      ],
+      "to": "month"
+    },
+    "family": "time_series",
+    "inputs": 1,
+    "output": "table",
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 4,
+          "type": "array"
+        },
+        "date_col": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "metrics": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "as": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "fn": {
+                "enum": [
+                  "sum",
+                  "mean",
+                  "median",
+                  "min",
+                  "max",
+                  "count",
+                  "count_distinct",
+                  "stddev",
+                  "var",
+                  "quantile"
+                ],
+                "type": "string"
+              },
+              "of": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "p": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "fn",
+              "as"
+            ],
+            "type": "object"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "type": "array"
+        },
+        "to": {
+          "enum": [
+            "week",
+            "month",
+            "quarter",
+            "year"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "date_col",
+        "to",
+        "metrics"
+      ],
+      "type": "object"
+    },
+    "summary": "Return grouping columns, the original date column set to each period start, and named summary columns."
+  },
+  "sort_limit": {
+    "example": {
+      "by": [
+        {
+          "col": "harbor_price",
+          "dir": "desc"
+        }
+      ],
+      "limit": 10,
+      "offset": 0
+    },
+    "family": "shaping",
+    "inputs": 1,
+    "output": "table",
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "col": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "dir": {
+                "enum": [
+                  "asc",
+                  "desc"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "col",
+              "dir"
+            ],
+            "type": "object"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        },
+        "limit": {
+          "anyOf": [
+            {
+              "maximum": 200000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "param": {
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "param"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "offset": {
+          "anyOf": [
+            {
+              "maximum": 200000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "param": {
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "param"
+              ],
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "required": [
+        "by"
+      ],
+      "type": "object"
+    },
+    "summary": "Sort rows and optionally skip or limit them while retaining all input columns."
+  },
+  "window": {
+    "example": {
+      "as": "harbor_rolling",
+      "fn": "mean",
+      "frame": {
+        "following": 0,
+        "kind": "rows",
+        "preceding": 4
+      },
+      "of": "harbor_price",
+      "order_by": [
+        {
+          "col": "harbor_day",
+          "dir": "asc"
+        }
+      ],
+      "partition_by": [
+        "harbor_code"
+      ]
+    },
+    "family": "time_series",
+    "inputs": 1,
+    "output": "table",
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "as": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "fn": {
+          "enum": [
+            "sum",
+            "mean",
+            "min",
+            "max",
+            "count",
+            "stddev",
+            "first",
+            "last"
+          ],
+          "type": "string"
+        },
+        "frame": {
+          "additionalProperties": false,
+          "properties": {
+            "following": {
+              "anyOf": [
+                {
+                  "maximum": 100000,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "param": {
+                      "pattern": "^[a-z][a-z0-9_]{0,39}$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "param"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "kind": {
+              "enum": [
+                "rows",
+                "range"
+              ],
+              "type": "string"
+            },
+            "preceding": {
+              "anyOf": [
+                {
+                  "maximum": 100000,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "param": {
+                      "pattern": "^[a-z][a-z0-9_]{0,39}$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "param"
+                  ],
+                  "type": "object"
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "preceding",
+            "following"
+          ],
+          "type": "object"
+        },
+        "of": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "order_by": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "col": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "dir": {
+                "enum": [
+                  "asc",
+                  "desc"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "col",
+              "dir"
+            ],
+            "type": "object"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        },
+        "partition_by": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 4,
+          "type": "array"
+        }
+      },
+      "required": [
+        "fn",
+        "of",
+        "order_by",
+        "frame",
+        "as"
+      ],
+      "type": "object"
+    },
+    "summary": "Keep input columns and append a named running or rolling summary over the ordered frame."
+  },
+  "zscore": {
+    "example": {
+      "as": "harbor_score",
+      "of": "harbor_price",
+      "order_by": [
+        {
+          "col": "harbor_day",
+          "dir": "asc"
+        }
+      ],
+      "window": 20,
+      "within": [
+        "harbor_code"
+      ]
+    },
+    "family": "statistics",
+    "inputs": 1,
+    "output": "table",
+    "params": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "as": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "of": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        "order_by": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "col": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "dir": {
+                "enum": [
+                  "asc",
+                  "desc"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "col",
+              "dir"
+            ],
+            "type": "object"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        },
+        "window": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "param": {
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "param"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "within": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 4,
+          "type": "array"
+        }
+      },
+      "required": [
+        "of",
+        "as"
+      ],
+      "type": "object"
+    },
+    "summary": "Keep input columns and append a named distance from the mean in sample standard deviations, optionally over a full rolling window."
+  }
+}

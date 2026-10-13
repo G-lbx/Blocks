@@ -1,0 +1,122 @@
+{
+  "E_BAD_CRON": {
+    "meaning": "A schedule is not a valid five-field cron expression."
+  },
+  "E_BAD_EXPRESSION": {
+    "meaning": "A formula could not be understood."
+  },
+  "E_BAD_SQL": {
+    "meaning": "A SQL step is not a single SELECT or WITH, or uses something not allowed."
+  },
+  "E_CYCLE": {
+    "meaning": "Two or more steps depend on each other, so no order can run them."
+  },
+  "E_ELEMENT_CYCLE": {
+    "meaning": "Sections contain each other in a loop."
+  },
+  "E_LIMIT_AI_STEPS": {
+    "meaning": "More than four AI steps in one application."
+  },
+  "E_LIMIT_CODE_STEPS": {
+    "meaning": "More than one custom-code step in one application."
+  },
+  "E_LIMIT_ELEMENTS": {
+    "meaning": "Too many screen elements."
+  },
+  "E_LIMIT_NESTING": {
+    "meaning": "Sections are nested too deeply."
+  },
+  "E_LIMIT_STEPS": {
+    "meaning": "Too many calculation steps."
+  },
+  "E_NO_TRIGGER": {
+    "meaning": "An application needs at least one trigger."
+  },
+  "E_PARSE_EMPTY": {
+    "meaning": "The file is empty."
+  },
+  "E_PARSE_JSON": {
+    "meaning": "The file is not valid JSON."
+  },
+  "E_PARSE_NOT_OBJECT": {
+    "meaning": "The top level of an application must be a JSON object."
+  },
+  "E_REF_DUPLICATE_NAME": {
+    "meaning": "Two things claim the same name. Data keys and step ids share one namespace."
+  },
+  "E_REF_UNKNOWN_ELEMENT": {
+    "meaning": "A section lists a child element that does not exist."
+  },
+  "E_REF_UNKNOWN_PARAM": {
+    "meaning": "Something names a parameter that was never declared."
+  },
+  "E_REF_UNKNOWN_RELATION": {
+    "meaning": "A step reads a table that no data requirement or earlier step produces."
+  },
+  "E_REF_UNKNOWN_ROOT": {
+    "meaning": "The screen names a root element that does not exist."
+  },
+  "E_SCHEMA_CUSTOM": {
+    "meaning": "A value broke a rule specific to this field."
+  },
+  "E_SCHEMA_ENUM": {
+    "meaning": "A value is not one of the allowed choices."
+  },
+  "E_SCHEMA_PATTERN": {
+    "meaning": "A value does not match the required form."
+  },
+  "E_SCHEMA_RANGE": {
+    "meaning": "A number or a length is outside the allowed range."
+  },
+  "E_SCHEMA_REQUIRED": {
+    "meaning": "A required field is missing."
+  },
+  "E_SCHEMA_SPEC_VERSION": {
+    "meaning": "The specification version is missing or unsupported."
+  },
+  "E_SCHEMA_TYPE": {
+    "meaning": "A value is the wrong type."
+  },
+  "E_SCHEMA_UNION": {
+    "meaning": "A value does not match any allowed shape."
+  },
+  "E_SCHEMA_UNKNOWN_KEY": {
+    "meaning": "A key is not part of the specification. Usually a typo."
+  },
+  "E_SELF_REFERENCE": {
+    "meaning": "A step reads its own output."
+  },
+  "W_CODE_COULD_BE_OPERATION": {
+    "meaning": "A custom-code step does something a named operation already does."
+  },
+  "W_DEAD_CONTROL": {
+    "meaning": "A parameter has a control on screen but nothing in the calculation reads it, so the control does nothing."
+  },
+  "W_NO_MANUAL_TRIGGER": {
+    "meaning": "The application cannot be run by hand."
+  },
+  "W_ORPHAN_ELEMENT": {
+    "meaning": "An element is declared but nothing on the screen shows it."
+  },
+  "W_SHORT_HISTORY": {
+    "meaning": "The data does not go back as far as this application asks for."
+  },
+  "W_SQL_COULD_BE_OPERATION": {
+    "meaning": "A SQL step does something a named operation already does."
+  },
+  "W_SURROUNDING_TEXT": {
+    "meaning": "The application was wrapped in a code fence or surrounded by prose. It was read anyway."
+  },
+  "W_UNKNOWN_ICON": {
+    "meaning": "The icon name is not one we ship. A default will be used."
+  },
+  "W_UNUSED_DATA": {
+    "meaning": "A data requirement is declared but no step reads it."
+  },
+  "W_UNUSED_PARAM": {
+    "meaning": "A parameter is declared but nothing uses it."
+  },
+  "W_UNUSED_STEP": {
+    "meaning": "A step produces a table that nothing reads."
+  }
+}
