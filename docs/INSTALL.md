@@ -2,13 +2,16 @@
 
 ## Prerequisites
 
-- Node.js 24.11.0 or later within Node 24, and npm.
+- Node.js 24.11.0 or later (stable releases), and npm.
 - Access to the npm registry when dependencies need to be installed.
 
-The project records Node 24 in `.node-version` and declares a minimum Node
-version in `package.json`. The startup and check launchers currently select
-Node 24.11.0 or later within Node 24. A version file does not change the active
-runtime by itself. The launchers do not change the computer's default runtime.
+The project records Node 24 in `.node-version` as a development default, not an
+upper version limit. The startup, check and storage-test launchers accept the
+minimum version declared in `package.json`, including Node 25 and newer stable
+releases. They prefer the current Node runtime when it meets the minimum, then
+look on PATH and in standard installation locations. A version file does not
+change the active runtime by itself. The launchers do not change the computer's
+default runtime.
 
 ## Start the server
 
@@ -23,12 +26,26 @@ When a runtime dependency is missing or differs from the lockfile, this command 
 your browser. Keep the terminal running while using the server. Press Ctrl+C
 to stop it.
 
-If Node 24 is not on the command path or in a standard installation location,
-set `BLOCKS_NODE_PATH` to its executable:
+For an already installed project, start only the server with:
 
 ```sh
-BLOCKS_NODE_PATH=/path/to/node24 npm run go
+npm start
 ```
+
+`npm start` selects a supported runtime and starts the server. It never installs
+dependencies or runs configuration/service checks. Missing dependencies cause
+startup to fail; install them manually or run `npm run go` to prepare them.
+Neither startup command requires service credentials or successful online checks.
+
+To select a specific runtime, set `BLOCKS_NODE_PATH` to its executable:
+
+```sh
+BLOCKS_NODE_PATH=/path/to/node npm start
+```
+
+An invalid or unsupported explicit path reports an error; it does not silently
+fall back to another runtime. The same override applies to `go`, `check` and
+`test:storage`.
 
 To select a different port:
 
@@ -53,14 +70,25 @@ server status and Node version. Unavailable endpoints return a JSON error.
 
 ## Development checks
 
-With Node 24.11.0 or later within Node 24 active, install dependencies after
-pulling team updates and run the type checker:
+With Node.js 24.11.0 or later active, install dependencies after pulling team
+updates and run the required pre-commit checks:
 
 ```sh
 npm install
-npm run typecheck
-npm test
+npm run verify
+npm run test:storage
 ```
+
+`npm run verify` runs source/frontend type checking, the team's tests, and the
+startup acceptance check in order, stopping if a command fails. Storage
+acceptance remains a separate command. These checks do not install dependencies
+or contact external services. Stop and inspect any failure before continuing.
+
+`npm run test:startup` can also run independently. It checks runtime selection,
+version boundaries, startup/shutdown, the home page and `/health`, and that
+`start` never invokes installation. Missing-dependency cases use temporary
+copies and a fake installer; they never download packages or alter the working
+installation. A failure retains the temporary evidence directory.
 
 `npm run typecheck` checks the team's source configuration and the frontend
 configuration in `scripts/tsconfig.web.json`. Keep the existing dependencies and
@@ -78,7 +106,7 @@ writing their values to source files or shell history. Run:
 npm run check
 ```
 
-The command selects Node 24, checks every declared runtime dependency and dependency-lock consistency,
+The command selects a supported Node runtime, checks every declared runtime dependency and dependency-lock consistency,
 validates the local server configuration, and verifies external service access.
 It does not install dependencies or start a server. It can run while the server
 is already running.
@@ -169,7 +197,7 @@ From the repository directory, with the existing dependencies installed, run:
 npm run test:storage
 ```
 
-The launcher selects Node 24 without installing dependencies. The check uses
+The launcher selects a supported Node runtime without installing dependencies. The check uses
 explicitly invented data and temporary database files, never the configured
 working database. It verifies independent-process persistence, restarts the
 actual server, checks all eight interfaces and exercises rejected values and

@@ -5,12 +5,11 @@ import { gate1Page } from './api/routes-gate1.ts';
 import { closeStorage } from './platform/database.ts';
 import { specRouter } from './api/routes-spec.ts';
 import { skillRouter } from './api/routes-skill.ts';
+import { isSupportedNodeVersion } from '../scripts/runtime.mjs';
 
 function main(): void {
-  if (Number(process.versions.node.split('.')[0]) < 24) {
-    // The documentation promises "Node 24.12.0 or newer". An equality check here turned
-    // away Node 25, which a judge may well be running.
-    console.error('The Blocks server requires Node.js 24 or newer. Start it with npm run go.');
+  if (!isSupportedNodeVersion(process.version)) {
+    console.error('The Blocks server requires Node.js 24.11.0 or later. Start it with npm start.');
     process.exitCode = 1;
     return;
   }

@@ -1,12 +1,12 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { createRuntimeEnvironment, resolveNode24 } from './runtime.mjs';
+import { createRuntimeEnvironment, resolveNode } from './runtime.mjs';
 
 let runtime;
 try {
-  runtime = resolveNode24();
+  runtime = resolveNode();
 } catch (error) {
-  console.error(`[FAIL] Runtime: ${error instanceof Error ? error.message : 'Unable to locate Node.js 24.'}`);
+  console.error(`[FAIL] Runtime: ${error instanceof Error ? error.message : 'Unable to locate a supported Node.js runtime.'}`);
   process.exit(1);
 }
 
