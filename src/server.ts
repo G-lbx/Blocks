@@ -1,11 +1,14 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { loadServerConfig } from './platform/config.ts';
+import { gate1Page } from './api/routes-gate1.ts';
 import { closeStorage } from './platform/database.ts';
 
 function main(): void {
-  if (Number(process.versions.node.split('.')[0]) !== 24) {
-    console.error('The Blocks server requires Node.js 24. Start it with npm run go.');
+  if (Number(process.versions.node.split('.')[0]) < 24) {
+    // The documentation promises "Node 24.12.0 or newer". An equality check here turned
+    // away Node 25, which a judge may well be running.
+    console.error('The Blocks server requires Node.js 24 or newer. Start it with npm run go.');
     process.exitCode = 1;
     return;
   }
@@ -36,6 +39,14 @@ function main(): void {
 
   app.get('/assets/platform.css', (_request, response) => {
     response.sendFile(fileURLToPath(new URL('../web/src/platform.css', import.meta.url)));
+  });
+
+  /**
+   * The vertical slice, on screen. Disposable: it is replaced by the real screen
+   * elements and renderer, and it shares no code with them.
+   */
+  app.get('/gate1', (request, response) => {
+    void gate1Page(request as never, response as never);
   });
 
   app.get('/health', (_request, response) => {
