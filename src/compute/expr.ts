@@ -426,3 +426,45 @@ export function compileExpression(expr: string, input: CompileInput = {}): Compi
 
   return { sql: sqlFor(jsep(expr)), bindings };
 }
+
+/**
+ * The bare names a formula reads: columns and earlier single-value steps.
+ *
+ * Read from the parsed tree, so a name inside quotes, a function name and the `x` of
+ * `$params.x` are not counted. The run loop uses this to order a step after the
+ * single-value steps it reads; matching names in the raw text had added false edges and
+ * turned valid applications into circular ones. A formula that does not parse gives no
+ * names: the validator reports it, and the step then fails on its own.
+ */
+export function identifiersOf(expr: string): string[] {
+  configureJsep();
+  let tree: jsep.Expression;
+  try {
+    tree = jsep(expr);
+  } catch {
+    return [];
+  }
+
+  const found = new Set<string>();
+  const walk = (node: unknown, depth: number): void => {
+    if (!node || typeof node !== 'object' || depth > 100) return;
+    const n = node as Record<string, unknown>;
+    switch (n.type) {
+      case 'Identifier':
+        found.add(String(n.name));
+        return;
+      case 'MemberExpression':
+        return; // only `$params.x` is legal, and it names a setting, not a step
+      case 'CallExpression':
+        for (const a of (n.arguments as unknown[]) ?? []) walk(a, depth + 1);
+        return;
+      default:
+        for (const key of ['left', 'right', 'argument', 'test', 'consequent', 'alternate']) {
+          walk(n[key], depth + 1);
+        }
+        if (Array.isArray(n.body)) for (const b of n.body) walk(b, depth + 1);
+    }
+  };
+  walk(tree, 0);
+  return [...found];
+}

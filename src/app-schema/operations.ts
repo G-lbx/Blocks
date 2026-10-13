@@ -106,16 +106,25 @@ export const OperationParams = {
   }),
 
   /** 9. how unusual a value is, in standard deviations from the average */
-  zscore: z.strictObject({
-    of: ColumnName,
-    within: z.array(ColumnName).max(4).optional(),
-    window: intOrParam(2, 100000).optional(),
-    as: ColumnName,
-  }),
+  zscore: z
+    .strictObject({
+      of: ColumnName,
+      within: z.array(ColumnName).max(4).optional(),
+      window: intOrParam(2, 100000).optional(),
+      /** Which rows count as "earlier". A rolling window means nothing without it. */
+      order_by: OrderBy.optional(),
+      as: ColumnName,
+    })
+    .refine((p) => p.window === undefined || p.order_by !== undefined, {
+      error: 'order_by is required when window is set',
+      path: ['order_by'],
+    }),
 
   /** 10. roll daily rows up to weeks, months, quarters or years */
   resample: z.strictObject({
     date_col: ColumnName,
+    /** Keep each company apart; without it forty companies are added together. */
+    by: z.array(ColumnName).max(4).optional(),
     to: z.enum(['week', 'month', 'quarter', 'year']),
     metrics: z.array(Metric).min(1).max(32),
   }),
@@ -153,6 +162,12 @@ export const OperationParams = {
   adjust_price: z.strictObject({
     price_cols: z.array(ColumnName).min(1).max(8),
     factor_table: Identifier,
+    /** [price column, factor column] naming the security, e.g. ['code', 'ts_code']. */
+    key: z.tuple([ColumnName, ColumnName]),
+    /** [price column, factor column] naming the trading day. */
+    date: z.tuple([ColumnName, ColumnName]),
+    /** The column of `factor_table` holding the cumulative adjustment factor. */
+    factor_col: ColumnName,
     mode: z.enum(['forward', 'backward']),
     base_date: IsoDate.optional(),
   }),

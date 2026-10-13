@@ -14,7 +14,9 @@ import { RunContext, type QueryResult, type ResultColumn } from './context.ts';
 import { createRelationFromRows, type IngestColumn } from './ingest.ts';
 import { orderSteps, OrderError, type OrderableStep } from './order.ts';
 import { checkSqlStep } from './sql.ts';
-import { OPERATIONS, OpCompileError, type OpCompileInput } from './ops/index.ts';
+import { OPERATIONS, RUNNERS, OpCompileError, type CompiledStep, type OpCompileInput } from './ops/index.ts';
+import { OPERATION_SHAPE } from '../app-schema/operations.ts';
+import { identifiersOf } from './expr.ts';
 
 /** A resolved data slice: the rows a requirement bound to. */
 export type Slice = { columns: readonly IngestColumn[]; rows: readonly Record<string, unknown>[] };
@@ -66,17 +68,61 @@ export function resolveParams(
   return out;
 }
 
+/** The relations a step takes as inputs: `input`, plus `join`'s right side. */
+function declaredInputs(step: NonNullable<Doc['compute']>[number]): string[] {
+  const out = typeof step.input === 'string' ? [step.input] : Array.isArray(step.input) ? [...step.input] : [];
+  const right = step.params?.right;
+  if (step.op === 'join' && typeof right === 'string' && !out.includes(right)) out.push(right);
+  return out;
+}
+
 /** What relations a step reads. */
 function depsOf(step: NonNullable<Doc['compute']>[number]): string[] {
   const deps: string[] = [];
   if (typeof step.input === 'string') deps.push(step.input);
   else if (Array.isArray(step.input)) deps.push(...step.input);
 
-  // `join` names its second relation in its parameters rather than in `input`.
-  const right = step.params?.right;
-  if (typeof right === 'string' && !deps.includes(right)) deps.push(right);
+  // `join`, `adjust_price` and `factor` name a second relation in their parameters
+  // rather than in `input`.
+  for (const key of ['right', 'factor_table', 'universe']) {
+    const extra = step.params?.[key];
+    if (typeof extra === 'string' && !deps.includes(extra)) deps.push(extra);
+  }
 
   return deps;
+}
+
+/**
+ * Single-value steps a step's formulas name. They are not inputs, but they must run first:
+ * without this edge a formula declared before the `irr` it reads ran first and failed
+ * with an unknown name. Only ids of single-value steps count, so a column that happens to
+ * share a step's name adds no false dependency.
+ */
+function scalarRefs(
+  step: NonNullable<Doc['compute']>[number],
+  all: NonNullable<Doc['compute']>,
+): string[] {
+  const scalarIds = new Set(all
+    .filter((s) => s.id !== step.id && s.kind === 'operation' && s.op
+      && OPERATION_SHAPE[s.op as keyof typeof OPERATION_SHAPE]?.output === 'scalar')
+    .map((s) => s.id));
+  if (scalarIds.size === 0) return [];
+
+  const formulas: string[] = [];
+  const where = step.params?.where;
+  if (typeof where === 'string') formulas.push(where);
+  const cols = step.params?.columns;
+  if (cols && typeof cols === 'object' && !Array.isArray(cols)) {
+    for (const v of Object.values(cols)) if (typeof v === 'string') formulas.push(v);
+  }
+
+  const found = new Set<string>();
+  for (const f of formulas) {
+    for (const name of identifiersOf(f)) {
+      if (scalarIds.has(name)) found.add(name);
+    }
+  }
+  return [...found];
 }
 
 export async function runApplication(
@@ -118,7 +164,7 @@ export async function runApplication(
     let ordered: OrderableStep[];
     try {
       ordered = orderSteps(
-        steps.map((s) => ({ id: s.id, deps: depsOf(s) })),
+        steps.map((s) => ({ id: s.id, deps: [...depsOf(s), ...scalarRefs(s, steps)] })),
         relations.keys(),
       );
     } catch (e) {
@@ -130,6 +176,8 @@ export async function runApplication(
 
     // ---- run
     const byId = new Map(steps.map((s) => [s.id, s]));
+    /** Single values produced so far (e.g. `irr`), usable by id in later formulas. */
+    const scalars = new Map<string, unknown>();
 
     for (const { id } of ordered) {
       const step = byId.get(id);
@@ -138,13 +186,22 @@ export async function runApplication(
       const t0 = Date.now();
       try {
         ctx.checkDeadline();
-        const sql = await compileStep(ctx, step, relations, params);
+        const sql = await compileStep(ctx, step, relations, params, scalars);
         await ctx.query(`CREATE TABLE "${id.replace(/"/g, '""')}" AS ${sql.sql}`, sql.bindings as never[]);
 
         const shape = await ctx.query(`SELECT * FROM "${id.replace(/"/g, '""')}" LIMIT 0`);
         relations.set(id, shape.columns);
 
         const counted = await ctx.query(`SELECT count(*) AS n FROM "${id.replace(/"/g, '""')}"`);
+
+        if (step.kind === 'operation' && step.op && OPERATION_SHAPE[step.op as keyof typeof OPERATION_SHAPE]?.output === 'scalar') {
+          const one = await ctx.query(`SELECT * FROM "${id.replace(/"/g, '""')}" LIMIT 2`);
+          const col = one.columns[0]?.name;
+          if (one.rows.length !== 1 || one.columns.length !== 1 || col === undefined) {
+            throw new OpCompileError(`step '${id}' should produce one value, but produced ${one.rows.length} row(s) of ${one.columns.length} column(s)`);
+          }
+          scalars.set(id, one.rows[0]![col]);
+        }
         records.push({
           id, kind: step.kind, op: step.op,
           rowsOut: Number(counted.rows[0]?.n ?? 0),
@@ -230,6 +287,7 @@ async function compileStep(
   step: NonNullable<Doc['compute']>[number],
   relations: Map<string, readonly ResultColumn[]>,
   params: Map<string, unknown>,
+  scalars: Map<string, unknown>,
 ): Promise<{ sql: string; bindings: unknown[] }> {
   if (step.kind === 'sql') {
     if (typeof step.sql !== 'string') {
@@ -261,6 +319,22 @@ async function compileStep(
     );
   }
 
+  const input: OpCompileInput = {
+    // The declared inputs, plus `join`'s right side. `adjust_price` and `factor` read
+    // their extra relation by name. Built from `input` itself rather than by removing
+    // names from the dependencies: a universe that is the input's own relation removed
+    // the input as well.
+    inputs: declaredInputs(step),
+    columns: relations,
+    params,
+    scalars,
+  };
+
+  const runner = step.op ? RUNNERS[step.op] : undefined;
+  if (runner) {
+    return runner(step.params as never, input, (q: CompiledStep) => ctx.query(q.sql, q.bindings as never[]));
+  }
+
   const compiler = step.op ? OPERATIONS[step.op] : undefined;
   if (!compiler) {
     throw new OpCompileError(
@@ -268,13 +342,6 @@ async function compileStep(
       `available: ${Object.keys(OPERATIONS).sort().join(', ')}`,
     );
   }
-
-  const input: OpCompileInput = {
-    inputs: depsOf(step),
-    columns: relations,
-    params,
-    scalars: new Map(),
-  };
 
   return compiler(step.params as never, input);
 }

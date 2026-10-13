@@ -241,3 +241,49 @@ export function soleInput(input: OpCompileInput): string {
   }
   return only;
 }
+
+/** Refuse ambiguous output names before the database silently renames them. */
+export function checkOutputNames(names: readonly string[]): void {
+  const taken = new Set<string>();
+  for (const name of names) {
+    const key = name.toLowerCase();
+    if (taken.has(key)) {
+      throw new OpCompileError(
+        `two output columns would both be called '${name}'`,
+        'give each output a name of its own, different from every other output column',
+      );
+    }
+    taken.add(key);
+  }
+}
+
+/** Check an added column against every column retained from the input. */
+export function checkAddedColumn(relation: string, name: string, input: OpCompileInput): void {
+  const columns = input.columns.get(relation);
+  if (!columns) throw new OpCompileError('Input relation is unavailable');
+  checkOutputNames([...columns.map((c) => c.name), name]);
+}
+
+/** The numeric scalar types supported by statistical operations. */
+export function isNumericType(type: string): boolean {
+  return /^(U?(TINYINT|SMALLINT|INTEGER|BIGINT|HUGEINT)|INT\d*|DOUBLE|FLOAT|DECIMAL|REAL|NUMERIC)(\(\d+(,\s*\d+)?\))?$/i.test(type);
+}
+
+/** Append the common partition and ordering clauses of a window. */
+export function compileWindowOrder(
+  b: SqlBuilder,
+  relation: string,
+  input: OpCompileInput,
+  partition: readonly string[] = [],
+  order: readonly { col: string; dir: 'asc' | 'desc' }[] = [],
+): void {
+  if (partition.length > 0) {
+    b.keyword('PARTITION BY').list(partition, ',', (name, builder) => builder.column(checkedColumn(relation, name, input)));
+  }
+  if (order.length > 0) {
+    b.keyword('ORDER BY').list(order, ',', ({ col, dir }, builder) => {
+      if (dir !== 'asc' && dir !== 'desc') throw new OpCompileError('Unsupported sort direction');
+      builder.column(checkedColumn(relation, col, input)).keyword(dir === 'asc' ? 'ASC' : 'DESC');
+    });
+  }
+}

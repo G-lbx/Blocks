@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type { OperationParams } from '../../app-schema/operations.ts';
+import { compileMetric } from './metric.ts';
 import { checkedColumn, OpCompileError, soleInput, SqlBuilder, type OpCompiler } from './contract.ts';
 
 export const compileAggregate: OpCompiler<z.infer<typeof OperationParams.aggregate>> = (params, input) => {
@@ -23,30 +24,12 @@ export const compileAggregate: OpCompiler<z.infer<typeof OperationParams.aggrega
     }
     taken.add(key);
   }
-  const functions = {
-    sum: 'sum', mean: 'avg', median: 'median', min: 'min', max: 'max',
-    count: 'count', count_distinct: 'count', stddev: 'stddev_samp', var: 'var_samp', quantile: 'quantile_cont',
-  } as const;
   const builder = new SqlBuilder().keyword('SELECT');
   builder.list(params.by, ',', (name, b) => b.column(checkedColumn(relation, name, input)));
   if (params.by.length > 0) builder.keyword(',');
   builder.list(params.metrics, ',', (metric, b) => {
-    const fn = functions[metric.fn];
-    if (!fn) throw new OpCompileError('Unsupported aggregate function');
-    if (metric.fn !== 'count' && metric.of === undefined) {
-      throw new OpCompileError('This aggregate requires of', 'Specify an input column');
-    }
-    b.keyword(fn).keyword('(');
-    if (metric.fn === 'count_distinct') b.keyword('DISTINCT');
-    if (metric.of === undefined) b.keyword('*');
-    else b.column(checkedColumn(relation, metric.of, input));
-    if (metric.fn === 'quantile') {
-      if (metric.p === undefined || !Number.isFinite(metric.p) || metric.p < 0 || metric.p > 1) {
-        throw new OpCompileError('Quantile requires p between 0 and 1');
-      }
-      b.keyword(',').value(metric.p);
-    }
-    b.keyword(') AS').column(metric.as);
+    compileMetric(metric, relation, input, b);
+    b.keyword('AS').column(metric.as);
   });
   builder.keyword('FROM').column(relation);
   if (params.by.length > 0) {
