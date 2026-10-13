@@ -1,0 +1,94 @@
+{
+  "$schema": "/api/spec/schema",
+  "meta": {
+    "name": "Daily Movers",
+    "description": "Every trading day, show the companies on your list whose price moved the most.",
+    "spec_version": "1.0",
+    "icon": "chart-line",
+    "provenance": { "created_by": "platform" }
+  },
+  "params": [
+    { "key": "watchlist", "label": "Companies to watch", "type": "text", "list": true, "default": ["600000.SH", "000001.SZ"] },
+    { "key": "move_threshold", "label": "Count a move as unusual above", "type": "number", "default": 3, "min": 0, "max": 50, "step": 0.5, "unit": "%" },
+    { "key": "top_n", "label": "How many to show", "type": "number", "default": 10, "min": 1, "max": 50, "step": 1 }
+  ],
+  "data": [
+    {
+      "key": "prices",
+      "purpose": "daily closing prices for the companies on the list",
+      "grain": "daily",
+      "datasetHint": "tushare:daily",
+      "fields": [
+        { "name": "code", "type": "text", "required": true, "semantic": "security_code" },
+        { "name": "d", "type": "date", "required": true, "semantic": "trade_date" },
+        { "name": "px", "type": "number", "required": true },
+        { "name": "prev_px", "type": "number", "required": false }
+      ],
+      "window": { "field": "d", "lookbackDays": 30 },
+      "filters": [{ "field": "code", "op": "in", "param": "watchlist" }]
+    }
+  ],
+  "compute": [
+    {
+      "id": "with_change",
+      "kind": "operation",
+      "op": "derive",
+      "input": "prices",
+      "title": "Work out each day's move",
+      "params": { "columns": { "pct_move": "(px - prev_px) / prev_px * 100" } }
+    },
+    {
+      "id": "unusual",
+      "kind": "operation",
+      "op": "filter",
+      "input": "with_change",
+      "title": "Keep only the unusual moves",
+      "key": true,
+      "params": { "where": "abs(pct_move) >= $params.move_threshold" }
+    },
+    {
+      "id": "movers",
+      "kind": "operation",
+      "op": "sort_limit",
+      "input": "unusual",
+      "title": "Biggest movers first",
+      "key": true,
+      "params": { "by": [{ "col": "pct_move", "dir": "desc" }], "limit": 10 }
+    },
+    {
+      "id": "mover_count",
+      "kind": "operation",
+      "op": "aggregate",
+      "input": "unusual",
+      "params": { "by": [], "metrics": [{ "fn": "count", "as": "n" }] }
+    }
+  ],
+  "triggers": [
+    { "kind": "manual" },
+    { "kind": "market", "at": "close", "offsetMinutes": 30 }
+  ],
+  "ui": {
+    "root": "page",
+    "elements": {
+      "page": { "type": "Section", "columns": 1, "children": ["controls", "headline", "table"] },
+      "controls": { "type": "Section", "title": "Settings", "columns": 3, "children": ["w", "t", "n", "run"] },
+      "w": { "type": "TextInput", "param": "watchlist", "label": "Companies", "list": true },
+      "t": { "type": "NumberInput", "param": "move_threshold", "label": "Unusual above (%)" },
+      "n": { "type": "NumberInput", "param": "top_n", "label": "How many to show" },
+      "run": { "type": "RunButton", "label": "Run" },
+      "headline": { "type": "Metric", "label": "Companies with an unusual move", "from": "mover_count", "value": "n", "format": "integer" },
+      "table": {
+        "type": "Table",
+        "title": "Biggest movers",
+        "from": "movers",
+        "columns": [
+          { "col": "code", "label": "Company", "format": "text" },
+          { "col": "d", "label": "Date", "format": "date" },
+          { "col": "px", "label": "Close", "format": "money" },
+          { "col": "pct_move", "label": "Move", "format": "percent" }
+        ],
+        "emptyHint": "No company on your list moved more than the threshold."
+      }
+    }
+  }
+}

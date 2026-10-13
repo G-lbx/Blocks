@@ -1,0 +1,39 @@
+{
+  "name": "blocks",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Blocks — describe what you need in plain language, get a working financial application.",
+  "engines": {
+    "node": ">=24.11.0"
+  },
+  "scripts": {
+    "go": "node scripts/go.mjs",
+    "start": "node src/server/index.ts",
+    "check": "node scripts/check.mjs",
+    "spec:build": "node scripts/spec-build.ts",
+    "spec:check": "node scripts/spec-check.mjs",
+    "validate": "node scripts/validate.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "3.0.68",
+    "@duckdb/node-api": "1.5.6-r.1",
+    "@json-render/core": "0.21.0",
+    "ai": "7.0.138",
+    "hono": "4.13.13",
+    "jsep": "1.6.0",
+    "quickjs-emscripten": "0.32.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@json-render/react": "0.21.0",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "echarts": "6.1.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "typescript": "5.9.3"
+  }
+}
