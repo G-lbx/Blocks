@@ -52,19 +52,61 @@ test('derive safely quotes newly declared output columns', () => {
     'SELECT * , "weight" AS "odd""output" FROM "orchard"');
 });
 
-test('join emits matching pairs in declaration order for inner and left joins', () => {
+test('join emits its key pairs in declaration order for inner and left joins', () => {
   for (const how of ['inner', 'left'] as const) {
-    const result = compileJoin({ right: 'basket', on: [['batch', 'code'], ['weight', 'mass']], how }, fixture(['orchard', 'basket']));
-    assert.equal(result.sql, 'SELECT * FROM "orchard" AS l ' + (how === 'inner' ? 'INNER JOIN' : 'LEFT JOIN') +
-      ' "basket" AS r ON l. "batch" = r. "code" AND l. "weight" = r. "mass"');
-    assert.deepEqual(result.bindings, []);
-    assert.ok(!result.sql.includes('731'));
+    const result = compileJoin(
+      { right: 'basket', on: [['batch', 'code'], ['weight', 'mass']], how },
+      fixture(['orchard', 'basket']),
+    );
+    assert.ok(result.sql.includes(how === 'inner' ? 'INNER JOIN' : 'LEFT JOIN'));
+    assert.ok(
+      result.sql.includes('ON l. "batch" = r. "code" AND l. "weight" = r. "mass"'),
+      `key pairs must keep declaration order: ${result.sql}`,
+    );
+    assert.deepEqual(result.bindings, [], 'a join binds nothing');
+    assert.ok(!result.sql.includes('731'), 'no setting value may appear in the text');
   }
 });
 
-test('join quotes checked identifiers and has no value-bearing parameters', () => {
-  const result = compileJoin({ right: 'basket', on: [['odd"key', 'odd"key']], how: 'inner' }, fixture(['orchard', 'basket']));
-  assert.equal(result.sql, 'SELECT * FROM "orchard" AS l INNER JOIN "basket" AS r ON l. "odd""key" = r. "odd""key"');
+test('join projects named columns, dropping the right key and suffixing a collision', () => {
+  const result = compileJoin(
+    { right: 'basket', on: [['batch', 'code'], ['weight', 'mass']], how: 'inner' },
+    fixture(['orchard', 'basket']),
+  );
+  assert.ok(!result.sql.startsWith('SELECT * '), 'the columns must be named, not starred');
+
+  /**
+   * Only the projection is examined. A dropped key still appears in the ON clause,
+   * which is where it belongs -- the first version of this test searched the whole
+   * statement and failed for that reason.
+   */
+  const projection = result.sql.slice('SELECT'.length, result.sql.indexOf(' FROM '));
+
+  // The right-hand key columns equal the left's by definition, so they are not projected.
+  for (const dropped of ['r. "code"', 'r. "mass"']) {
+    assert.ok(!projection.includes(dropped), `${dropped} must not be projected: ${projection}`);
+  }
+  // Every left column survives under its own name.
+  for (const kept of ['l. "batch"', 'l. "weight"', 'l. "tick"']) {
+    assert.ok(projection.includes(kept), `${kept} must be projected: ${projection}`);
+  }
+  // A non-key column present on both sides is renamed rather than emitted twice.
+  assert.ok(
+    projection.includes('AS "odd""key_basket"'),
+    `the colliding right-hand column must be suffixed: ${projection}`,
+  );
+  assert.ok(projection.includes('r. "stamp"'), 'a right column with no collision keeps its name');
+});
+
+test('join quotes a hostile identifier and still binds nothing', () => {
+  const result = compileJoin(
+    { right: 'basket', on: [['odd"key', 'odd"key']], how: 'inner' },
+    fixture(['orchard', 'basket']),
+  );
+  assert.ok(
+    result.sql.includes('ON l. "odd""key" = r. "odd""key"'),
+    `a double quote in a name must be doubled, not escaped away: ${result.sql}`,
+  );
   assert.deepEqual(result.bindings, []);
 });
 
@@ -78,8 +120,16 @@ test('ASOF joins use the default backward or explicit forward inequality', () =>
   for (const direction of [undefined, 'backward', 'forward'] as const) {
     const result = compileJoin({ right: 'basket', on: [['batch', 'code']], how: 'asof',
       asof_on: ['tick', 'stamp'], direction }, fixture(['orchard', 'basket']));
-    assert.equal(result.sql, 'SELECT * FROM "orchard" AS l ASOF LEFT JOIN "basket" AS r ON l. "batch" = r. "code" AND l. "tick" ' +
-      (direction === 'forward' ? '<=' : '>=') + ' r. "stamp"');
+    assert.ok(result.sql.includes('ASOF LEFT JOIN'));
+    assert.ok(
+      result.sql.includes(
+        'ON l. "batch" = r. "code" AND l. "tick" ' +
+          (direction === 'forward' ? '<=' : '>=') +
+          ' r. "stamp"',
+      ),
+      `backward matching is l >= r, forward is l <= r: ${result.sql}`,
+    );
+    assert.ok(!result.sql.includes('r. "stamp" AS'), 'the asof key is a key, so it is dropped');
     assert.deepEqual(result.bindings, []);
   }
 });

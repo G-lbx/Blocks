@@ -231,3 +231,52 @@ test('every compiled operation keeps its SQL to a single statement', async () =>
     assert.equal(step.sql.includes(';'), false, `a statement separator appeared in: ${step.sql}`);
   }
 });
+
+test('a join names its output columns and drops the duplicated key', async () => {
+  const step = compileJoin(
+    { right: 'sectors', on: [['code', 'code']], how: 'inner' },
+    input(['prices', 'sectors']),
+  );
+  const res = await run(step);
+  const names = res.columns.map((c) => c.name);
+  assert.deepEqual(names, ['code', 'd', 'px', 'vol', 'sector'],
+    'the right-hand key must not come through as a second column called code');
+  assert.equal(new Set(names).size, names.length, 'no two output columns may share a name');
+});
+
+test('a join suffixes a non-key collision instead of emitting it twice', async () => {
+  await ctx.query(`CREATE TABLE notes AS SELECT * FROM (VALUES
+    ('AAA', 'a note', 99)
+  ) AS t(code, note, px)`);
+
+  const withNotes: OpCompileInput = {
+    inputs: ['prices', 'notes'],
+    columns: new Map([
+      ['prices', priceCols],
+      ['notes', [
+        { name: 'code', type: 'VARCHAR' },
+        { name: 'note', type: 'VARCHAR' },
+        { name: 'px', type: 'INTEGER' },
+      ]],
+    ]),
+    params: new Map(),
+    scalars: new Map(),
+  };
+
+  const step = compileJoin(
+    { right: 'notes', on: [['code', 'code']], how: 'inner' },
+    withNotes,
+  );
+  const res = await run(step);
+  const names = res.columns.map((c) => c.name);
+  assert.deepEqual(names, ['code', 'd', 'px', 'vol', 'note', 'px_notes']);
+  assert.equal(Number(res.rows[0]?.px_notes), 99, 'the right-hand px must survive under its new name');
+});
+
+test('a join refuses to join a relation to itself', () => {
+  assert.throws(
+    () => compileJoin({ right: 'prices', on: [['code', 'code']], how: 'inner' },
+      { ...input(['prices', 'prices']) }),
+    /itself/,
+  );
+});

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
+import { readSheet } from './xlsx-reader.ts';
 import type { FieldType, FieldSpec, Dataset } from './types.ts';
 
 // ============================================================
@@ -224,45 +225,12 @@ export function inferSchema(headers: string[], rawRows: string[][]): InferSchema
 }
 
 // ============================================================
-// Excel Parsing (requires xlsx package)
+// Excel Parsing
 // ============================================================
 
-async function parseExcel(filePath: string): Promise<InferSchemaResult> {
-  let XLSX: any;
-  try {
-    /**
-     * Resolved through a variable on purpose. The package is optional, and a literal
-     * specifier would make the type gate fail on every machine that has not installed it.
-     */
-    const optional = 'xlsx';
-    XLSX = await import(optional);
-  } catch {
-    throw new Error(
-      'Excel support requires the "xlsx" package. Install it: npm install xlsx'
-    );
-  }
-
-  const buf = readFileSync(filePath);
-  const workbook = XLSX.read(buf, { type: 'buffer' });
-  const sheetName = workbook.SheetNames[0];
-  if (!sheetName) {
-    throw new Error('Excel file contains no sheets');
-  }
-
-  const sheet = workbook.Sheets[sheetName];
-  const data: string[][] = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
-
-  if (data.length === 0) {
-    return { fields: [], rows: [] };
-  }
-
-  const headerRow = data[0] ?? [];
-  const headers = headerRow.map((h: unknown) => String(h));
-  const rows = data.slice(1).map((row: unknown[]) =>
-    row.map((cell: unknown) => (cell == null ? '' : String(cell)))
-  );
-
-  return inferSchema(headers, rows);
+function parseExcel(filePath: string): InferSchemaResult {
+  const { rows } = readSheet(filePath);
+  return inferSchema(rows[0] ?? [], rows.slice(1));
 }
 
 // ============================================================
