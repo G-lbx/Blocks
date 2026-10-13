@@ -38,7 +38,9 @@ function getToken(): string {
 
 function pruneCallHistory(now: number): void {
   const cutoff = now - RATE_LIMIT_WINDOW_MS;
-  while (callHistory.length > 0 && callHistory[0].timestamp < cutoff) {
+  for (;;) {
+    const oldest = callHistory[0];
+    if (!oldest || oldest.timestamp >= cutoff) break;
     callHistory.shift();
   }
 }
@@ -47,9 +49,9 @@ async function waitForRateLimit(maxCalls: number): Promise<void> {
   const now = Date.now();
   pruneCallHistory(now);
 
-  if (callHistory.length >= maxCalls) {
-    const oldest = callHistory[0].timestamp;
-    const waitMs = oldest + RATE_LIMIT_WINDOW_MS - now + 50;
+  const oldest = callHistory[0];
+  if (callHistory.length >= maxCalls && oldest) {
+    const waitMs = oldest.timestamp + RATE_LIMIT_WINDOW_MS - now + 50;
     if (waitMs > 0) {
       await sleep(waitMs);
       pruneCallHistory(Date.now());
@@ -124,10 +126,12 @@ export async function callTushare(
     } catch (err) {
       lastError = err instanceof Error ? err : new Error(String(err));
 
-      if (
-        err instanceof Error &&
-        err.message.startsWith('Tushare auth error')
-      ) {
+      /**
+       * An error we raised ourselves after deciding not to retry must not then be
+       * retried here. Only the auth case used to be re-thrown, so a permanent API
+       * error was tried four times and took four times as long to report.
+       */
+      if (err instanceof Error && err.message.startsWith('Tushare ')) {
         throw err;
       }
 
@@ -151,8 +155,15 @@ export async function fetchTable(
   const allRows: unknown[][] = [];
   let hasMore = true;
 
+  /**
+   * Paginate over a copy. Advancing `offset` on the caller's own object left an
+   * `offset` key behind on it, so a second call with the same params object started
+   * part-way through the data.
+   */
+  const page: TushareParams = { ...params };
+
   while (hasMore) {
-    const resp = await callTushare(apiName, params, fields);
+    const resp = await callTushare(apiName, page, fields);
 
     if (!resp.data) {
       return { fields: allFields, rows: allRows };
@@ -169,8 +180,8 @@ export async function fetchTable(
     if (hasMore) {
       const lastRow = resp.data.items[resp.data.items.length - 1];
       if (lastRow && lastRow.length > 0) {
-        params.offset = params.offset
-          ? (params.offset as number) + resp.data.items.length
+        page.offset = typeof page.offset === 'number'
+          ? page.offset + resp.data.items.length
           : resp.data.items.length;
       } else {
         hasMore = false;

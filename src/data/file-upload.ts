@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import type { FieldType, FieldSpec, Dataset } from './types.js';
+import type { FieldType, FieldSpec, Dataset } from './types.ts';
 
 // ============================================================
 // CSV Parser (RFC 4180 compliant, zero dependencies)
@@ -153,36 +153,71 @@ export type InferSchemaResult = {
   coverageEnd?: string;
 };
 
+/**
+ * A column name that names an identifier rather than a quantity.
+ *
+ * Such a column is text even when every value is a digit, because arithmetic on it is
+ * never meaningful and the leading zero is part of the identifier.
+ */
+const CODE_NAME = /(^|_)(code|symbol|ticker|id|no|number)$|^(ts_code|con_code|fund_code)$/i;
+
+/** Eight digits, the shape a date takes when a spreadsheet stores it as a number. */
+const EIGHT_DIGITS = /^\d{8}$/;
+
+/** Digits with a leading zero, the shape of a six-digit mainland security code. */
+const LEADING_ZERO = /^0\d+$/;
+
 export function inferSchema(headers: string[], rawRows: string[][]): InferSchemaResult {
   const colCount = headers.length;
   const fieldTypes: (FieldType | null)[] = new Array(colCount).fill(null);
   const fieldHasEmpty: boolean[] = new Array(colCount).fill(false);
   const fieldHasValue: boolean[] = new Array(colCount).fill(false);
 
+  // Per column, whether EVERY non-empty value seen so far had the given shape.
+  const allLeadingZero: boolean[] = new Array(colCount).fill(true);
+  const allEightDigits: boolean[] = new Array(colCount).fill(true);
+
   for (const row of rawRows) {
     for (let c = 0; c < colCount; c++) {
-      const val = c < row.length ? row[c] : '';
-      const trimmed = val.trim();
+      const trimmed = (row[c] ?? '').trim();
       if (trimmed === '') {
         fieldHasEmpty[c] = true;
         continue;
       }
       fieldHasValue[c] = true;
-      const classified = classifyValue(trimmed);
-      fieldTypes[c] = mergeType(fieldTypes[c], classified);
+      if (!LEADING_ZERO.test(trimmed)) allLeadingZero[c] = false;
+      if (!EIGHT_DIGITS.test(trimmed)) allEightDigits[c] = false;
+      fieldTypes[c] = mergeType(fieldTypes[c] ?? null, classifyValue(trimmed));
     }
   }
 
-  const fields: FieldSpec[] = headers.map((name, c) => {
-    let type = fieldTypes[c];
-    if (type === null) type = 'text';
-    const nullable = !fieldHasValue[c] || fieldHasEmpty[c];
-    return {
-      name: name.replace(/^\uFEFF/, ''),
-      label: name.replace(/^\uFEFF/, ''),
-      type,
-      nullable,
-    };
+  const fields: FieldSpec[] = headers.map((rawName, c) => {
+    const name = rawName.replace(/^\uFEFF/, '');
+
+    /**
+     * Two overrides applied BEFORE the inferred type is trusted. Each one would
+     * otherwise corrupt mainland market data silently rather than noisily.
+     *
+     *  1. A code column read as a number loses its leading zero, so the invented code
+     *     `000001` becomes the number `1` and never matches anything again.
+     *  2. A date written as eight digits is numeric by every test, so `20260114` would
+     *     be averaged and compared as twenty million.
+     *
+     * Both are column-level decisions: they depend on the column's name and on every
+     * sampled value, which is why they live here and not in classifyValue().
+     */
+    let type: FieldType;
+    const seenAny = fieldHasValue[c] === true;
+
+    if (CODE_NAME.test(name) || (seenAny && allLeadingZero[c] === true)) {
+      type = 'text';
+    } else if (/date/i.test(name) && seenAny && allEightDigits[c] === true) {
+      type = 'date';
+    } else {
+      type = fieldTypes[c] ?? 'text';
+    }
+
+    return { name, label: name, type, nullable: !seenAny || fieldHasEmpty[c] === true };
   });
 
   return { fields, rows: rawRows };
@@ -195,7 +230,12 @@ export function inferSchema(headers: string[], rawRows: string[][]): InferSchema
 async function parseExcel(filePath: string): Promise<InferSchemaResult> {
   let XLSX: any;
   try {
-    XLSX = await import('xlsx');
+    /**
+     * Resolved through a variable on purpose. The package is optional, and a literal
+     * specifier would make the type gate fail on every machine that has not installed it.
+     */
+    const optional = 'xlsx';
+    XLSX = await import(optional);
   } catch {
     throw new Error(
       'Excel support requires the "xlsx" package. Install it: npm install xlsx'
@@ -216,7 +256,8 @@ async function parseExcel(filePath: string): Promise<InferSchemaResult> {
     return { fields: [], rows: [] };
   }
 
-  const headers = data[0].map((h: unknown) => String(h));
+  const headerRow = data[0] ?? [];
+  const headers = headerRow.map((h: unknown) => String(h));
   const rows = data.slice(1).map((row: unknown[]) =>
     row.map((cell: unknown) => (cell == null ? '' : String(cell)))
   );
@@ -254,13 +295,13 @@ export async function registerUpload(filePath: string, name: string): Promise<Da
       if (rows.length === 0) {
         return { id: `user:${randomUUID().slice(0, 8)}`, name, source: 'upload', fields: [], rowCount: 0 };
       }
-      result = inferSchema(rows[0], rows.slice(1));
+      result = inferSchema(rows[0] ?? [], rows.slice(1));
     } else {
       const parsed = parseCSV(cleaned);
       if (parsed.length === 0) {
         return { id: `user:${randomUUID().slice(0, 8)}`, name, source: 'upload', fields: [], rowCount: 0 };
       }
-      result = inferSchema(parsed[0], parsed.slice(1));
+      result = inferSchema(parsed[0] ?? [], parsed.slice(1));
     }
   } else if (isExcel(filePath)) {
     result = await parseExcel(filePath);

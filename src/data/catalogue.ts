@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import type { Dataset } from './types.js';
+import type { Dataset } from './types.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 

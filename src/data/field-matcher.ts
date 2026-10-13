@@ -1,5 +1,5 @@
-import { findDataset } from './catalogue.js';
-import type { DataRequirement, RequirementReport, FieldSpec, FieldType } from './types.js';
+import { findDataset } from './catalogue.ts';
+import type { DataRequirement, RequirementReport, FieldSpec, FieldType } from './types.ts';
 
 function fieldMatches(a: string, b: string): boolean {
   return a.toLowerCase() === b.toLowerCase();
