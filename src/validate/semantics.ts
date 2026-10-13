@@ -1,6 +1,7 @@
 import type { AppDocument } from '../app-schema/index.ts';
 import { issue, type ValidationIssue } from './errors.ts';
-import { inputsOf } from './references.ts';
+import { expressionsOf, inputsOf } from './references.ts';
+import { validateExpressionAt } from '../compute/expr.ts';
 
 /**
  * A five-field cron expression, checked field by field so the message says which field
@@ -116,6 +117,23 @@ export function semanticsPhase(doc: AppDocument): ValidationIssue[] {
   for (const s of doc.compute) {
     if ((colour.get(s.id) ?? WHITE) === WHITE) visit(s.id);
   }
+
+  // --- formulas ---
+  // Column names are not known yet: a requirement is bound to a dataset after this, and
+  // only then does the relation have columns. So this checks the things that are knowable
+  // now -- that it parses, that every operator and function is allowed, and that any
+  // setting it names is declared -- and the columns are checked when the run starts.
+  const declaredParams = doc.params.map((p) => p.key);
+  doc.compute.forEach((step, i) => {
+    for (const { expr, path } of expressionsOf(step, i)) {
+      out.push(...validateExpressionAt(expr, path, { params: declaredParams }));
+    }
+  });
+  doc.triggers.forEach((t, i) => {
+    if (t.kind === 'alert') {
+      out.push(...validateExpressionAt(t.condition, ['triggers', i, 'condition'], { params: declaredParams }));
+    }
+  });
 
   // --- the escape hatch should be the last resort, not the first ---
   doc.compute.forEach((s, i) => {

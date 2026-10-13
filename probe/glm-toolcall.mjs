@@ -134,7 +134,10 @@ if (results.t1) {
 }
 
 // ---- TEST 3: forced tool choice ----
-line('TEST 3  tool_choice forced to the function');
+line('TEST 3  tool_choice forced to the function  [KNOWN BROKEN on this endpoint]');
+line('        Verified 2026-10-13: 6 of 6 attempts returned finish_reason "abort" and leaked');
+line('        a raw "<tool_call>[" fragment. Do NOT depend on forced tool_choice.');
+line('        Use tool_choice "auto" with a system prompt that names the tool.');
 r = await post({
   model: MODEL,
   messages: [{ role: 'user', content: 'Something about share prices.' }],
@@ -189,7 +192,7 @@ line('');
 line('==== VERDICT ====');
 line(`tool calling works:        ${results.t1 ? 'YES' : 'NO'}`);
 line(`multi-turn tool loop:      ${results.t2 ? 'YES' : results.t1 ? 'NO' : 'not reached'}`);
-line(`forced tool_choice:        ${results.t3 ? 'YES' : 'NO'}`);
+line(`forced tool_choice:        ${results.t3 ? 'YES' : 'NO (expected: known broken, do not use)'}`);
 line(`json_object fallback:      ${results.t4 ? 'YES' : 'NO'}`);
 line('');
 line(results.t1 && results.t2

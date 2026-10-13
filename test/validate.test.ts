@@ -45,17 +45,51 @@ test('the published code list is well formed', () => {
   }
 });
 
-test('the two codes this module cannot yet emit are named, so the gap is not mistaken for coverage', () => {
-  // E_BAD_SQL belongs to the SQL gate and E_BAD_EXPRESSION to the expression evaluator.
-  // Both are published because both will be emitted. Until then these inputs pass, and
-  // this test exists so that fact is visible rather than discovered later.
-  const notYetChecked = ['E_BAD_SQL', 'E_BAD_EXPRESSION'] as const;
-  for (const code of notYetChecked) assert.ok(code in ERROR_CODES, `${code} must stay published`);
+test('a formula that cannot be read is reported at its own location', () => {
+  const r = bend((d) => { d.compute[1].params.where = '1 + ('; });
+  assert.deepEqual(codesOf(r), ['E_BAD_EXPRESSION']);
+  assert.deepEqual(pointersOf(r), ['/compute/1/params/where']);
+  assert.equal(r.report.stopped_in, 'semantics');
+});
 
+test('a formula cannot reach a property, a list, this, or an unknown function', () => {
+  const cases: [string, string][] = [
+    ['close.constructor > 1', 'property'],
+    ['[1,2,3]', 'list'],
+    ['this', 'this'],
+    ['frobnicate(pct_move)', 'function'],
+    ['abs(pct_move, 1) > 1', 'values'],
+  ];
+  for (const [expr, expectInMessage] of cases) {
+    const r = bend((d) => { d.compute[1].params.where = expr; });
+    assert.equal(r.ok, false, `must refuse: ${expr}`);
+    assert.ok(codesOf(r).includes('E_BAD_EXPRESSION'), `${expr}: ${JSON.stringify(codesOf(r))}`);
+    assert.ok(
+      r.report.errors.some((e) => e.message.toLowerCase().includes(expectInMessage)),
+      `${expr}: the message should mention "${expectInMessage}", got ${JSON.stringify(r.report.errors.map((e) => e.message))}`,
+    );
+  }
+});
+
+test('a derived column formula is checked too', () => {
+  const r = bend((d) => { d.compute[0].params.columns.pct_move = 'close.length'; });
+  assert.ok(codesOf(r).includes('E_BAD_EXPRESSION'));
+  assert.deepEqual(pointersOf(r), ['/compute/0/params/columns/pct_move']);
+});
+
+test('an alert condition formula is checked too', () => {
+  const r = bend((d) => { d.triggers.push({ kind: 'alert', cron: '0 8 * * *', condition: 'this' }); });
+  assert.ok(codesOf(r).includes('E_BAD_EXPRESSION'));
+  assert.deepEqual(pointersOf(r), ['/triggers/2/condition']);
+});
+
+test('the one code this module still cannot emit is named, so the gap is not mistaken for coverage', () => {
+  // E_BAD_SQL belongs to the SQL gate, which is a separate module. It is published
+  // because it will be emitted. Until then this input passes, and this test exists so
+  // that fact is visible rather than discovered later.
+  assert.ok('E_BAD_SQL' in ERROR_CODES, 'E_BAD_SQL must stay published');
   const withSql = bend((d) => { d.compute[2] = { id: 'movers', kind: 'sql', sql: 'DROP TABLE prices' }; });
   assert.equal(withSql.ok, true, 'TODO: the SQL gate will make this invalid');
-  const withExpr = bend((d) => { d.compute[1].params.where = '1 + ('; });
-  assert.equal(withExpr.ok, true, 'TODO: the expression evaluator will make this invalid');
 });
 
 // --- phase 1: parse -------------------------------------------------------
