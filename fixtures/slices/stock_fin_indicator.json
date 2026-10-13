@@ -1,0 +1,26 @@
+{
+  "schema": [
+    { "name": "ts_code", "label": "Stock Code", "type": "text", "nullable": false },
+    { "name": "end_date", "label": "Period End Date", "type": "date", "nullable": false },
+    { "name": "eps", "label": "EPS", "type": "number", "unit": "CNY", "nullable": true },
+    { "name": "roe", "label": "ROE", "type": "number", "unit": "%", "nullable": true },
+    { "name": "roa", "label": "ROA", "type": "number", "unit": "%", "nullable": true },
+    { "name": "gross_margin", "label": "Gross Margin", "type": "number", "unit": "%", "nullable": true },
+    { "name": "netprofit_margin", "label": "Net Profit Margin", "type": "number", "unit": "%", "nullable": true },
+    { "name": "current_ratio", "label": "Current Ratio", "type": "number", "nullable": true },
+    { "name": "quick_ratio", "label": "Quick Ratio", "type": "number", "nullable": true },
+    { "name": "debt_to_assets", "label": "Debt-to-Assets", "type": "number", "unit": "%", "nullable": true },
+    { "name": "bps", "label": "Book Value Per Share", "type": "number", "unit": "CNY", "nullable": true },
+    { "name": "ocfps", "label": "Operating CF Per Share", "type": "number", "unit": "CNY", "nullable": true },
+    { "name": "assets_turn", "label": "Asset Turnover", "type": "number", "nullable": true }
+  ],
+  "rows": [
+    ["000001.SZ", "20260630", 1.85, 12.50, 0.95, 58.20, 22.50, 1.25, 1.05, 91.50, 14.80, 3.20, 0.12],
+    ["600519.SH", "20260630", 32.50, 18.00, 13.20, 91.50, 50.20, 3.80, 3.50, 26.50, 180.50, 42.00, 0.38],
+    ["601398.SH", "20260630", 0.92, 10.80, 0.82, 45.50, 32.80, 1.10, 0.88, 91.20, 8.52, 2.50, 0.04],
+    ["600036.SH", "20260630", 5.20, 15.50, 1.10, 52.30, 35.80, 1.45, 1.25, 90.50, 33.50, 8.20, 0.06],
+    ["000002.SZ", "20260630", 1.52, 9.80, 1.25, 28.50, 12.50, 1.35, 0.55, 78.50, 15.50, 2.80, 0.22]
+  ],
+  "asOfDate": "2026-06-30",
+  "datasetVersion": "1.0.0"
+}

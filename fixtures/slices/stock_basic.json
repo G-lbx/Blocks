@@ -1,0 +1,19 @@
+{
+  "schema": [
+    { "name": "ts_code", "label": "Stock Code", "type": "text", "nullable": false },
+    { "name": "symbol", "label": "Symbol", "type": "text", "nullable": false },
+    { "name": "name", "label": "Name", "type": "text", "nullable": false },
+    { "name": "area", "label": "Area", "type": "text", "nullable": true },
+    { "name": "industry", "label": "Industry", "type": "text", "nullable": true },
+    { "name": "list_date", "label": "List Date", "type": "date", "nullable": false }
+  ],
+  "rows": [
+    ["000001.SZ", "000001", "Ping An Bank", "Shenzhen", "Banking", "19910403"],
+    ["000002.SZ", "000002", "China Vanke", "Shenzhen", "Real Estate", "19910129"],
+    ["600000.SH", "600000", "Shanghai Pudong Development Bank", "Shanghai", "Banking", "19991110"],
+    ["600036.SH", "600036", "China Merchants Bank", "Shenzhen", "Banking", "20020409"],
+    ["600519.SH", "600519", "Kweichow Moutai", "Guizhou", "Liquor", "20010827"],
+    ["601398.SH", "601398", "Industrial and Commercial Bank of China", "Beijing", "Banking", "20061027"]
+  ],
+  "datasetVersion": "1.0.0"
+}

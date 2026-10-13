@@ -1,0 +1,25 @@
+{
+  "schema": [
+    { "name": "ts_code", "label": "Fund Code", "type": "text", "nullable": false },
+    { "name": "name", "label": "Name", "type": "text", "nullable": false },
+    { "name": "management", "label": "Management Company", "type": "text", "nullable": true },
+    { "name": "custodian", "label": "Custodian", "type": "text", "nullable": true },
+    { "name": "fund_type", "label": "Fund Type", "type": "text", "nullable": true },
+    { "name": "found_date", "label": "Foundation Date", "type": "date", "nullable": true },
+    { "name": "list_date", "label": "List Date", "type": "date", "nullable": true },
+    { "name": "issue_amount", "label": "Issue Amount", "type": "number", "unit": "100M CNY", "nullable": true },
+    { "name": "m_fee", "label": "Management Fee", "type": "number", "unit": "%", "nullable": true },
+    { "name": "c_fee", "label": "Custodian Fee", "type": "number", "unit": "%", "nullable": true },
+    { "name": "status", "label": "Status", "type": "text", "nullable": true },
+    { "name": "invest_type", "label": "Investment Type", "type": "text", "nullable": true },
+    { "name": "type", "label": "Fund Style", "type": "text", "nullable": true },
+    { "name": "benchmark", "label": "Benchmark", "type": "text", "nullable": true }
+  ],
+  "rows": [
+    ["510050.SH", "ChinaAMC SSE 50 ETF", "China Asset Management Co., Ltd.", "Industrial and Commercial Bank of China", "Equity", "20041230", "20050223", 54.0, 0.50, 0.10, "L", "Passive Index", "Broad-Based Index", "SSE 50 Index"],
+    ["510300.SH", "ChinaAMC CSI 300 ETF", "China Asset Management Co., Ltd.", "Industrial and Commercial Bank of China", "Equity", "20120528", "20120618", 32.0, 0.50, 0.10, "L", "Passive Index", "Broad-Based Index", "CSI 300 Index"],
+    ["159915.SZ", "E Fund ChiNext ETF", "E Fund Management Co., Ltd.", "Bank of China", "Equity", "20110926", "20111026", 28.0, 0.50, 0.10, "L", "Passive Index", "Broad-Based Index", "ChiNext Index"],
+    ["510880.SH", "ChinaAMC CSI Dividend Index ETF", "China Asset Management Co., Ltd.", "China Construction Bank", "Equity", "20081229", "20090218", 18.0, 0.50, 0.10, "L", "Passive Index", "Smart Beta", "CSI Dividend Index"]
+  ],
+  "datasetVersion": "1.0.0"
+}

@@ -1,0 +1,29 @@
+{
+  "schema": [
+    { "name": "ts_code", "label": "Stock Code", "type": "text", "nullable": false },
+    { "name": "trade_date", "label": "Trade Date", "type": "date", "nullable": false },
+    { "name": "close", "label": "Close", "type": "number", "unit": "CNY", "nullable": false },
+    { "name": "turnover_rate", "label": "Turnover Rate", "type": "number", "unit": "%", "nullable": true },
+    { "name": "turnover_rate_f", "label": "Free-Float Turnover Rate", "type": "number", "unit": "%", "nullable": true },
+    { "name": "volume_ratio", "label": "Volume Ratio", "type": "number", "nullable": true },
+    { "name": "pe", "label": "PE", "type": "number", "nullable": true },
+    { "name": "pe_ttm", "label": "PE TTM", "type": "number", "nullable": true },
+    { "name": "pb", "label": "PB", "type": "number", "nullable": true },
+    { "name": "ps", "label": "PS", "type": "number", "nullable": true },
+    { "name": "ps_ttm", "label": "PS TTM", "type": "number", "nullable": true },
+    { "name": "dv_ratio", "label": "Dividend Yield", "type": "number", "unit": "%", "nullable": true },
+    { "name": "dv_ttm", "label": "Dividend Yield TTM", "type": "number", "unit": "%", "nullable": true },
+    { "name": "total_share", "label": "Total Shares", "type": "number", "unit": "10k shares", "nullable": true },
+    { "name": "float_share", "label": "Floating Shares", "type": "number", "unit": "10k shares", "nullable": true },
+    { "name": "free_share", "label": "Free-Float Shares", "type": "number", "unit": "10k shares", "nullable": true },
+    { "name": "total_mv", "label": "Total Market Value", "type": "number", "unit": "10k CNY", "nullable": true },
+    { "name": "circ_mv", "label": "Circulating Market Value", "type": "number", "unit": "10k CNY", "nullable": true }
+  ],
+  "rows": [
+    ["000001.SZ", "20261012", 11.32, 1.85, 2.10, 0.92, 5.80, 5.72, 0.78, 2.50, 2.48, 1.45, 1.42, 260000, 195000, 178000, 2943200, 2207400],
+    ["600519.SH", "20261012", 1702.30, 0.23, 0.28, 0.85, 32.50, 31.80, 8.92, 18.20, 17.90, 1.52, 1.50, 125600, 125600, 125600, 21400000, 21400000],
+    ["601398.SH", "20261012", 5.85, 0.12, 0.15, 0.78, 5.20, 5.15, 0.62, 2.80, 2.75, 4.80, 4.75, 35640000, 35640000, 28950000, 208494000, 208494000]
+  ],
+  "asOfDate": "2026-10-12",
+  "datasetVersion": "1.0.0"
+}

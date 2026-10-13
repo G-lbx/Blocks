@@ -1,0 +1,25 @@
+{
+  "schema": [
+    { "name": "month", "label": "Month", "type": "date", "nullable": false },
+    { "name": "nt_val", "label": "National CPI Value", "type": "number", "nullable": true },
+    { "name": "nt_yoy", "label": "National CPI YoY", "type": "number", "unit": "%", "nullable": true },
+    { "name": "nt_mom", "label": "National CPI MoM", "type": "number", "unit": "%", "nullable": true },
+    { "name": "nt_accu", "label": "National CPI Accumulated", "type": "number", "nullable": true },
+    { "name": "town_val", "label": "Urban CPI Value", "type": "number", "nullable": true },
+    { "name": "town_yoy", "label": "Urban CPI YoY", "type": "number", "unit": "%", "nullable": true },
+    { "name": "town_mom", "label": "Urban CPI MoM", "type": "number", "unit": "%", "nullable": true },
+    { "name": "cnt_val", "label": "Rural CPI Value", "type": "number", "nullable": true },
+    { "name": "cnt_yoy", "label": "Rural CPI YoY", "type": "number", "unit": "%", "nullable": true },
+    { "name": "cnt_mom", "label": "Rural CPI MoM", "type": "number", "unit": "%", "nullable": true }
+  ],
+  "rows": [
+    ["202609", 103.2, 2.1, 0.2, 102.5, 103.0, 2.0, 0.2, 103.5, 2.3, 0.3],
+    ["202608", 103.0, 2.2, 0.3, 102.4, 102.8, 2.1, 0.3, 103.2, 2.4, 0.3],
+    ["202607", 102.7, 2.0, 0.5, 102.3, 102.5, 1.9, 0.5, 102.9, 2.2, 0.4],
+    ["202606", 102.2, 1.8, -0.2, 102.2, 102.0, 1.7, -0.2, 102.5, 2.0, -0.1],
+    ["202605", 102.4, 1.9, 0.1, 102.2, 102.2, 1.8, 0.1, 102.6, 2.1, 0.1],
+    ["202604", 102.3, 1.5, 0.3, 102.1, 102.1, 1.4, 0.3, 102.5, 1.7, 0.2]
+  ],
+  "asOfDate": "2026-09-30",
+  "datasetVersion": "1.0.0"
+}
