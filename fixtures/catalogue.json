@@ -1,0 +1,736 @@
+[
+  {
+    "id": "tushare:daily",
+    "name": "Daily Stock Prices",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "Stock Code", "type": "text", "nullable": false },
+      { "name": "trade_date", "label": "Trade Date", "type": "date", "nullable": false },
+      { "name": "open", "label": "Open", "type": "number", "unit": "CNY", "nullable": false },
+      { "name": "high", "label": "High", "type": "number", "unit": "CNY", "nullable": false },
+      { "name": "low", "label": "Low", "type": "number", "unit": "CNY", "nullable": false },
+      { "name": "close", "label": "Close", "type": "number", "unit": "CNY", "nullable": false },
+      { "name": "pre_close", "label": "Previous Close", "type": "number", "unit": "CNY", "nullable": false },
+      { "name": "change", "label": "Change", "type": "number", "unit": "CNY", "nullable": false },
+      { "name": "pct_chg", "label": "Percent Change", "type": "number", "unit": "%", "nullable": false },
+      { "name": "vol", "label": "Volume", "type": "number", "unit": "shares", "nullable": false },
+      { "name": "amount", "label": "Amount", "type": "number", "unit": "CNY", "nullable": false }
+    ],
+    "coverageStart": "2024-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 3542180,
+    "notes": "One row per stock per trading day. End-of-day prices only."
+  },
+  {
+    "id": "tushare:daily_basic",
+    "name": "Daily Basic Indicators",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "Stock Code", "type": "text", "nullable": false },
+      { "name": "trade_date", "label": "Trade Date", "type": "date", "nullable": false },
+      { "name": "close", "label": "Close", "type": "number", "unit": "CNY", "nullable": false },
+      { "name": "turnover_rate", "label": "Turnover Rate", "type": "number", "unit": "%", "nullable": true },
+      { "name": "turnover_rate_f", "label": "Free-Float Turnover Rate", "type": "number", "unit": "%", "nullable": true },
+      { "name": "volume_ratio", "label": "Volume Ratio", "type": "number", "nullable": true },
+      { "name": "pe", "label": "PE", "type": "number", "nullable": true },
+      { "name": "pe_ttm", "label": "PE TTM", "type": "number", "nullable": true },
+      { "name": "pb", "label": "PB", "type": "number", "nullable": true },
+      { "name": "ps", "label": "PS", "type": "number", "nullable": true },
+      { "name": "ps_ttm", "label": "PS TTM", "type": "number", "nullable": true },
+      { "name": "dv_ratio", "label": "Dividend Yield", "type": "number", "unit": "%", "nullable": true },
+      { "name": "dv_ttm", "label": "Dividend Yield TTM", "type": "number", "unit": "%", "nullable": true },
+      { "name": "total_share", "label": "Total Shares", "type": "number", "unit": "10k shares", "nullable": true },
+      { "name": "float_share", "label": "Floating Shares", "type": "number", "unit": "10k shares", "nullable": true },
+      { "name": "free_share", "label": "Free-Float Shares", "type": "number", "unit": "10k shares", "nullable": true },
+      { "name": "total_mv", "label": "Total Market Value", "type": "number", "unit": "10k CNY", "nullable": true },
+      { "name": "circ_mv", "label": "Circulating Market Value", "type": "number", "unit": "10k CNY", "nullable": true }
+    ],
+    "coverageStart": "2024-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 3542180,
+    "notes": "Valuation and liquidity indicators per stock per trading day."
+  },
+  {
+    "id": "tushare:adj_factor",
+    "name": "Adjustment Factor",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "Stock Code", "type": "text", "nullable": false },
+      { "name": "trade_date", "label": "Trade Date", "type": "date", "nullable": false },
+      { "name": "adj_factor", "label": "Adjustment Factor", "type": "number", "nullable": false }
+    ],
+    "coverageStart": "2024-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 3542180,
+    "notes": "Cumulative forward-adjustment factor. Multiply raw prices by this to get adjusted prices."
+  },
+  {
+    "id": "tushare:stock_basic",
+    "name": "Stock Basic Information",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "Stock Code", "type": "text", "nullable": false },
+      { "name": "symbol", "label": "Symbol", "type": "text", "nullable": false },
+      { "name": "name", "label": "Name", "type": "text", "nullable": false },
+      { "name": "area", "label": "Area", "type": "text", "nullable": true },
+      { "name": "industry", "label": "Industry", "type": "text", "nullable": true },
+      { "name": "list_date", "label": "List Date", "type": "date", "nullable": false }
+    ],
+    "rowCount": 5362,
+    "notes": "Snapshot of all currently listed A-share stocks."
+  },
+  {
+    "id": "tushare:trade_cal",
+    "name": "Trading Calendar",
+    "source": "tushare",
+    "fields": [
+      { "name": "exchange", "label": "Exchange", "type": "text", "nullable": false },
+      { "name": "cal_date", "label": "Calendar Date", "type": "date", "nullable": false },
+      { "name": "is_open", "label": "Trading Day", "type": "number", "nullable": false },
+      { "name": "pretrade_date", "label": "Previous Trade Date", "type": "date", "nullable": false }
+    ],
+    "coverageStart": "2026-01-01",
+    "coverageEnd": "2026-12-31",
+    "rowCount": 365,
+    "notes": "Full-year calendar for SSE. is_open=1 means trading day."
+  },
+  {
+    "id": "tushare:stk_managers",
+    "name": "Company Executives",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "Stock Code", "type": "text", "nullable": false },
+      { "name": "ann_date", "label": "Announcement Date", "type": "date", "nullable": true },
+      { "name": "name", "label": "Name", "type": "text", "nullable": false },
+      { "name": "gender", "label": "Gender", "type": "text", "nullable": true },
+      { "name": "lev", "label": "Level", "type": "text", "nullable": true },
+      { "name": "title", "label": "Title", "type": "text", "nullable": true },
+      { "name": "edu", "label": "Education", "type": "text", "nullable": true },
+      { "name": "national", "label": "Nationality", "type": "text", "nullable": true },
+      { "name": "birthday", "label": "Birth Year", "type": "text", "nullable": true },
+      { "name": "begin_date", "label": "Start Date", "type": "date", "nullable": true },
+      { "name": "end_date", "label": "End Date", "type": "date", "nullable": true }
+    ],
+    "rowCount": 128500,
+    "notes": "Current executives and board members of listed companies."
+  },
+  {
+    "id": "tushare:index_daily",
+    "name": "Index Daily Data",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "Index Code", "type": "text", "nullable": false },
+      { "name": "trade_date", "label": "Trade Date", "type": "date", "nullable": false },
+      { "name": "close", "label": "Close", "type": "number", "nullable": false },
+      { "name": "open", "label": "Open", "type": "number", "nullable": false },
+      { "name": "high", "label": "High", "type": "number", "nullable": false },
+      { "name": "low", "label": "Low", "type": "number", "nullable": false },
+      { "name": "pre_close", "label": "Previous Close", "type": "number", "nullable": false },
+      { "name": "change", "label": "Change", "type": "number", "nullable": false },
+      { "name": "pct_chg", "label": "Percent Change", "type": "number", "nullable": false },
+      { "name": "vol", "label": "Volume", "type": "number", "nullable": false },
+      { "name": "amount", "label": "Amount", "type": "number", "nullable": false }
+    ],
+    "coverageStart": "2024-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 67890,
+    "notes": "Daily index values for major A-share indices."
+  },
+  {
+    "id": "tushare:index_member",
+    "name": "Index Constituent Members",
+    "source": "tushare",
+    "fields": [
+      { "name": "l1_code", "label": "Level 1 Index Code", "type": "text", "nullable": true },
+      { "name": "l1_name", "label": "Level 1 Index Name", "type": "text", "nullable": true },
+      { "name": "ts_code", "label": "Stock Code", "type": "text", "nullable": false },
+      { "name": "name", "label": "Stock Name", "type": "text", "nullable": false },
+      { "name": "in_date", "label": "In Date", "type": "date", "nullable": true },
+      { "name": "out_date", "label": "Out Date", "type": "date", "nullable": true },
+      { "name": "is_new", "label": "Is New", "type": "text", "nullable": true }
+    ],
+    "rowCount": 8500,
+    "notes": "Current constituents of major Chinese indices."
+  },
+  {
+    "id": "tushare:fund_basic",
+    "name": "Fund Basic Information",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "Fund Code", "type": "text", "nullable": false },
+      { "name": "name", "label": "Name", "type": "text", "nullable": false },
+      { "name": "management", "label": "Management Company", "type": "text", "nullable": true },
+      { "name": "custodian", "label": "Custodian", "type": "text", "nullable": true },
+      { "name": "fund_type", "label": "Fund Type", "type": "text", "nullable": true },
+      { "name": "found_date", "label": "Foundation Date", "type": "date", "nullable": true },
+      { "name": "list_date", "label": "List Date", "type": "date", "nullable": true },
+      { "name": "issue_amount", "label": "Issue Amount", "type": "number", "unit": "100M CNY", "nullable": true },
+      { "name": "m_fee", "label": "Management Fee", "type": "number", "unit": "%", "nullable": true },
+      { "name": "c_fee", "label": "Custodian Fee", "type": "number", "unit": "%", "nullable": true },
+      { "name": "benchmark", "label": "Benchmark", "type": "text", "nullable": true },
+      { "name": "status", "label": "Status", "type": "text", "nullable": true },
+      { "name": "invest_type", "label": "Investment Type", "type": "text", "nullable": true },
+      { "name": "type", "label": "Fund Style", "type": "text", "nullable": true }
+    ],
+    "rowCount": 18200,
+    "notes": "Snapshot of listed mutual funds."
+  },
+  {
+    "id": "tushare:fund_nav",
+    "name": "Fund NAV",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "Fund Code", "type": "text", "nullable": false },
+      { "name": "ann_date", "label": "Announcement Date", "type": "date", "nullable": true },
+      { "name": "nav_date", "label": "NAV Date", "type": "date", "nullable": false },
+      { "name": "unit_nav", "label": "Unit NAV", "type": "number", "unit": "CNY", "nullable": false },
+      { "name": "accum_nav", "label": "Accumulated NAV", "type": "number", "unit": "CNY", "nullable": false },
+      { "name": "adj_nav", "label": "Adjusted NAV", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "update_flag", "label": "Update Flag", "type": "number", "nullable": true },
+      { "name": "total_netasset", "label": "Total Net Assets", "type": "number", "unit": "CNY", "nullable": true }
+    ],
+    "coverageStart": "2024-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 456000,
+    "notes": "Daily net asset value per fund."
+  },
+  {
+    "id": "tushare:fund_portfolio",
+    "name": "Fund Portfolio Holdings",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "Fund Code", "type": "text", "nullable": false },
+      { "name": "ann_date", "label": "Announcement Date", "type": "date", "nullable": true },
+      { "name": "end_date", "label": "Period End Date", "type": "date", "nullable": false },
+      { "name": "symbol", "label": "Holding Symbol", "type": "text", "nullable": false },
+      { "name": "mkv", "label": "Market Value", "type": "number", "nullable": true },
+      { "name": "amount", "label": "Shares Held", "type": "number", "nullable": true },
+      { "name": "stk_mkv_ratio", "label": "% of NAV", "type": "number", "nullable": true },
+      { "name": "stk_float_ratio", "label": "% of Float", "type": "number", "nullable": true }
+    ],
+    "coverageStart": "2024-01-01",
+    "coverageEnd": "2026-06-30",
+    "rowCount": 524000,
+    "notes": "Top holdings disclosed in fund semi-annual and annual reports."
+  },
+  {
+    "id": "tushare:etf_basic",
+    "name": "ETF Basic Information",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "ETF Code", "type": "text", "nullable": false },
+      { "name": "name", "label": "Name", "type": "text", "nullable": false },
+      { "name": "cname", "label": "Short Name", "type": "text", "nullable": true },
+      { "name": "index_code", "label": "Index Code", "type": "text", "nullable": true },
+      { "name": "index_name", "label": "Index Name", "type": "text", "nullable": true },
+      { "name": "setup_date", "label": "Setup Date", "type": "date", "nullable": true },
+      { "name": "list_date", "label": "List Date", "type": "date", "nullable": true },
+      { "name": "list_status", "label": "List Status", "type": "text", "nullable": true },
+      { "name": "exchange", "label": "Exchange", "type": "text", "nullable": true },
+      { "name": "mgr_name", "label": "Management Company", "type": "text", "nullable": true },
+      { "name": "mgt_fee", "label": "Management Fee", "type": "number", "unit": "%", "nullable": true },
+      { "name": "etf_type", "label": "ETF Type", "type": "text", "nullable": true }
+    ],
+    "rowCount": 980,
+    "notes": "Snapshot of listed ETFs."
+  },
+  {
+    "id": "tushare:etf_fund_daily",
+    "name": "ETF Fund Daily Indicators",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "ETF Code", "type": "text", "nullable": false },
+      { "name": "trade_date", "label": "Trade Date", "type": "date", "nullable": false },
+      { "name": "close", "label": "Close", "type": "number", "nullable": false },
+      { "name": "unit_nav", "label": "Unit NAV", "type": "number", "nullable": true },
+      { "name": "discount", "label": "Premium/Discount", "type": "number", "unit": "%", "nullable": true },
+      { "name": "vol", "label": "Volume", "type": "number", "nullable": true }
+    ],
+    "coverageStart": "2024-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 245000,
+    "notes": "Daily ETF price, IOPV, and premium/discount."
+  },
+  {
+    "id": "tushare:etf_index",
+    "name": "ETF Tracking Index Info",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "ETF Code", "type": "text", "nullable": false },
+      { "name": "index_code", "label": "Index Code", "type": "text", "nullable": false },
+      { "name": "index_name", "label": "Index Name", "type": "text", "nullable": false },
+      { "name": "index_type", "label": "Index Type", "type": "text", "nullable": true }
+    ],
+    "rowCount": 980,
+    "notes": "Which index each ETF tracks."
+  },
+  {
+    "id": "tushare:etf_share",
+    "name": "ETF Share Size",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "ETF Code", "type": "text", "nullable": false },
+      { "name": "trade_date", "label": "Trade Date", "type": "date", "nullable": false },
+      { "name": "total_share", "label": "Total Shares", "type": "number", "nullable": true },
+      { "name": "float_share", "label": "Floating Shares", "type": "number", "nullable": true }
+    ],
+    "coverageStart": "2024-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 245000,
+    "notes": "Daily ETF shares outstanding."
+  },
+  {
+    "id": "tushare:income",
+    "name": "Income Statement",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "Stock Code", "type": "text", "nullable": false },
+      { "name": "ann_date", "label": "Announcement Date", "type": "date", "nullable": true },
+      { "name": "end_date", "label": "Period End Date", "type": "date", "nullable": false },
+      { "name": "report_type", "label": "Report Type", "type": "number", "nullable": true },
+      { "name": "basic_eps", "label": "Basic EPS", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "diluted_eps", "label": "Diluted EPS", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "total_revenue", "label": "Total Revenue", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "revenue", "label": "Operating Revenue", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "operate_profit", "label": "Operating Profit", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "total_profit", "label": "Total Profit", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "n_income", "label": "Net Income", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "n_income_attr_p", "label": "Net Income (Parent)", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "total_cogs", "label": "Total COGS", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "sell_exp", "label": "Selling Expenses", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "admin_exp", "label": "Admin Expenses", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "fin_exp", "label": "Finance Expenses", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "invest_income", "label": "Investment Income", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "ebit", "label": "EBIT", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "ebitda", "label": "EBITDA", "type": "number", "unit": "CNY", "nullable": true }
+    ],
+    "coverageStart": "2020-01-01",
+    "coverageEnd": "2026-06-30",
+    "rowCount": 143200,
+    "notes": "Quarterly income statements. report_type: 1=Q1, 2=semi-annual, 4=annual."
+  },
+  {
+    "id": "tushare:balancesheet",
+    "name": "Balance Sheet",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "Stock Code", "type": "text", "nullable": false },
+      { "name": "ann_date", "label": "Announcement Date", "type": "date", "nullable": true },
+      { "name": "end_date", "label": "Period End Date", "type": "date", "nullable": false },
+      { "name": "report_type", "label": "Report Type", "type": "number", "nullable": true },
+      { "name": "total_assets", "label": "Total Assets", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "total_cur_assets", "label": "Total Current Assets", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "money_cap", "label": "Cash & Equivalents", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "accounts_receiv", "label": "Accounts Receivable", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "inventories", "label": "Inventories", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "total_nca", "label": "Total Non-Current Assets", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "fix_assets", "label": "Fixed Assets", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "intan_assets", "label": "Intangible Assets", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "goodwill", "label": "Goodwill", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "total_liab", "label": "Total Liabilities", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "total_cur_liab", "label": "Total Current Liabilities", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "total_ncl", "label": "Total Non-Current Liabilities", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "total_hldr_eqy_exc_min_int", "label": "Total Equity (excl. minority)", "type": "number", "unit": "CNY", "nullable": true }
+    ],
+    "coverageStart": "2020-01-01",
+    "coverageEnd": "2026-06-30",
+    "rowCount": 143200,
+    "notes": "Quarterly balance sheets."
+  },
+  {
+    "id": "tushare:cashflow",
+    "name": "Cash Flow Statement",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "Stock Code", "type": "text", "nullable": false },
+      { "name": "end_date", "label": "Period End Date", "type": "date", "nullable": false },
+      { "name": "report_type", "label": "Report Type", "type": "number", "nullable": true },
+      { "name": "n_cashflow_act", "label": "Net Cash from Operating", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "n_cashflow_inv_act", "label": "Net Cash from Investing", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "n_cash_flows_fnc_act", "label": "Net Cash from Financing", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "c_cash_equ_end_period", "label": "Cash at Period End", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "free_cashflow", "label": "Free Cash Flow", "type": "number", "unit": "CNY", "nullable": true }
+    ],
+    "coverageStart": "2020-01-01",
+    "coverageEnd": "2026-06-30",
+    "rowCount": 143200,
+    "notes": "Quarterly cash flow statements."
+  },
+  {
+    "id": "tushare:fina_indicator",
+    "name": "Financial Indicators",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "Stock Code", "type": "text", "nullable": false },
+      { "name": "end_date", "label": "Period End Date", "type": "date", "nullable": false },
+      { "name": "eps", "label": "EPS", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "roe", "label": "ROE", "type": "number", "unit": "%", "nullable": true },
+      { "name": "roa", "label": "ROA", "type": "number", "unit": "%", "nullable": true },
+      { "name": "gross_margin", "label": "Gross Margin", "type": "number", "unit": "%", "nullable": true },
+      { "name": "netprofit_margin", "label": "Net Profit Margin", "type": "number", "unit": "%", "nullable": true },
+      { "name": "current_ratio", "label": "Current Ratio", "type": "number", "nullable": true },
+      { "name": "quick_ratio", "label": "Quick Ratio", "type": "number", "nullable": true },
+      { "name": "debt_to_assets", "label": "Debt-to-Assets", "type": "number", "unit": "%", "nullable": true },
+      { "name": "bps", "label": "Book Value Per Share", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "ocfps", "label": "Operating CF Per Share", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "assets_turn", "label": "Asset Turnover", "type": "number", "nullable": true }
+    ],
+    "coverageStart": "2020-01-01",
+    "coverageEnd": "2026-06-30",
+    "rowCount": 143200,
+    "notes": "Key financial ratios and per-share metrics, quarterly."
+  },
+  {
+    "id": "tushare:dividend",
+    "name": "Dividend Data",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "Stock Code", "type": "text", "nullable": false },
+      { "name": "end_date", "label": "Fiscal Period End", "type": "date", "nullable": false },
+      { "name": "ann_date", "label": "Announcement Date", "type": "date", "nullable": true },
+      { "name": "div_proc", "label": "Dividend Stage", "type": "text", "nullable": true },
+      { "name": "stk_div", "label": "Stock Dividend", "type": "number", "nullable": true },
+      { "name": "cash_div", "label": "Cash Dividend", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "cash_div_tax", "label": "Cash Dividend (After Tax)", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "record_date", "label": "Record Date", "type": "date", "nullable": true },
+      { "name": "ex_date", "label": "Ex-Dividend Date", "type": "date", "nullable": true },
+      { "name": "pay_date", "label": "Payment Date", "type": "date", "nullable": true }
+    ],
+    "coverageStart": "2015-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 86200,
+    "notes": "Historical dividend distributions."
+  },
+  {
+    "id": "tushare:disclosure",
+    "name": "Announcements",
+    "source": "tushare",
+    "fields": [
+      { "name": "announcement_date", "label": "Announcement Date", "type": "date", "nullable": false },
+      { "name": "ticker", "label": "Ticker", "type": "text", "nullable": false },
+      { "name": "security_name", "label": "Company Name", "type": "text", "nullable": false },
+      { "name": "announcement_title", "label": "Title", "type": "text", "nullable": false },
+      { "name": "url", "label": "URL", "type": "text", "nullable": false }
+    ],
+    "coverageStart": "2024-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 525000,
+    "notes": "Listed company announcements. Title and link only, no article body."
+  },
+  {
+    "id": "tushare:limit_list_d",
+    "name": "Limit-Up Events",
+    "source": "tushare",
+    "fields": [
+      { "name": "trade_date", "label": "Trade Date", "type": "date", "nullable": false },
+      { "name": "code", "label": "Stock Code", "type": "text", "nullable": false },
+      { "name": "name", "label": "Stock Name", "type": "text", "nullable": false },
+      { "name": "open", "label": "Open", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "high", "label": "High", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "low", "label": "Low", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "price", "label": "Price", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "amount", "label": "Turnover", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "limit_up", "label": "Limit-Up Price", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "limit_down", "label": "Limit-Down Price", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "last_close", "label": "Previous Close", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "is_limit_up", "label": "Is Limit-Up", "type": "number", "nullable": true },
+      { "name": "limit_time", "label": "Limit Time", "type": "text", "nullable": true }
+    ],
+    "coverageStart": "2024-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 28500,
+    "notes": "Stocks that hit the daily price limit-up on each day."
+  },
+  {
+    "id": "tushare:limit_list_d_down",
+    "name": "Limit-Down Events",
+    "source": "tushare",
+    "fields": [
+      { "name": "trade_date", "label": "Trade Date", "type": "date", "nullable": false },
+      { "name": "code", "label": "Stock Code", "type": "text", "nullable": false },
+      { "name": "name", "label": "Stock Name", "type": "text", "nullable": false },
+      { "name": "price", "label": "Price", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "change_rate", "label": "Change Rate", "type": "number", "nullable": true },
+      { "name": "amount", "label": "Turnover", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "volume", "label": "Volume", "type": "number", "unit": "shares", "nullable": true },
+      { "name": "pre_close_price", "label": "Previous Close", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "change", "label": "Change", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "limit_price", "label": "Limit-Down Price", "type": "number", "unit": "CNY", "nullable": true }
+    ],
+    "coverageStart": "2024-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 19800,
+    "notes": "Stocks that hit the daily price limit-down on each day."
+  },
+  {
+    "id": "tushare:new_share",
+    "name": "IPO Data",
+    "source": "tushare",
+    "fields": [
+      { "name": "SESNAME", "label": "Issuer Name", "type": "text", "nullable": false },
+      { "name": "ISSPUBDATE", "label": "Issue Publication Date", "type": "date", "nullable": true },
+      { "name": "LISTDATE", "label": "Listing Date", "type": "date", "nullable": true },
+      { "name": "PS_ISS_PRC", "label": "Issue Price", "type": "number", "unit": "CNY", "nullable": true }
+    ],
+    "coverageStart": "2024-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 520,
+    "notes": "IPO issuance calendar."
+  },
+  {
+    "id": "tushare:moneyflow_hsgt",
+    "name": "Institutional Trading Summary",
+    "source": "tushare",
+    "fields": [
+      { "name": "TRADEDATE", "label": "Trade Date", "type": "date", "nullable": false },
+      { "name": "SYMBOL", "label": "Symbol", "type": "text", "nullable": false },
+      { "name": "CHGTYPE", "label": "Change Type", "type": "text", "nullable": true },
+      { "name": "BIZSUNITNAME", "label": "Business Unit", "type": "text", "nullable": true },
+      { "name": "AMOUNT", "label": "Total Amount", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "BUYAMT", "label": "Buy Amount", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "SALEAMT", "label": "Sell Amount", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "TRANSDIR", "label": "Direction", "type": "text", "nullable": true }
+    ],
+    "coverageStart": "2024-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 48200,
+    "notes": "Institutional (northbound/southbound) trading data."
+  },
+  {
+    "id": "tushare:margin",
+    "name": "Margin Trading Data",
+    "source": "tushare",
+    "fields": [
+      { "name": "TRADEDATE", "label": "Trade Date", "type": "date", "nullable": false },
+      { "name": "SECODE", "label": "Stock Internal Code", "type": "text", "nullable": false },
+      { "name": "SYMBOL", "label": "Symbol", "type": "text", "nullable": false },
+      { "name": "FINBALANCE", "label": "Financing Balance", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "FINBUYAMT", "label": "Financing Buy", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "FINREPAYAMT", "label": "Financing Repay", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "MRGGBAL", "label": "Margin Balance", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "MRGNSELLAMT", "label": "Margin Sell", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "MRGNREPAYAMT", "label": "Margin Repay", "type": "number", "unit": "CNY", "nullable": true }
+    ],
+    "coverageStart": "2024-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 352000,
+    "notes": "Daily margin trading and securities lending balances."
+  },
+  {
+    "id": "tushare:cn_cpi",
+    "name": "China CPI",
+    "source": "tushare",
+    "fields": [
+      { "name": "month", "label": "Month", "type": "date", "nullable": false },
+      { "name": "nt_val", "label": "National CPI Value", "type": "number", "nullable": true },
+      { "name": "nt_yoy", "label": "National CPI YoY", "type": "number", "unit": "%", "nullable": true },
+      { "name": "nt_mom", "label": "National CPI MoM", "type": "number", "unit": "%", "nullable": true },
+      { "name": "nt_accu", "label": "National CPI Accumulated", "type": "number", "nullable": true },
+      { "name": "town_val", "label": "Urban CPI Value", "type": "number", "nullable": true },
+      { "name": "town_yoy", "label": "Urban CPI YoY", "type": "number", "unit": "%", "nullable": true },
+      { "name": "town_mom", "label": "Urban CPI MoM", "type": "number", "unit": "%", "nullable": true },
+      { "name": "cnt_val", "label": "Rural CPI Value", "type": "number", "nullable": true },
+      { "name": "cnt_yoy", "label": "Rural CPI YoY", "type": "number", "unit": "%", "nullable": true },
+      { "name": "cnt_mom", "label": "Rural CPI MoM", "type": "number", "unit": "%", "nullable": true }
+    ],
+    "coverageStart": "2015-01-01",
+    "coverageEnd": "2026-09-30",
+    "rowCount": 141,
+    "notes": "Monthly consumer price index."
+  },
+  {
+    "id": "tushare:cn_lpr",
+    "name": "China Loan Prime Rate",
+    "source": "tushare",
+    "fields": [
+      { "name": "date", "label": "Date", "type": "date", "nullable": false },
+      { "name": "1y", "label": "1-Year LPR", "type": "number", "unit": "%", "nullable": true },
+      { "name": "5y", "label": "5-Year LPR", "type": "number", "unit": "%", "nullable": true }
+    ],
+    "coverageStart": "2015-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 95,
+    "notes": "Loan prime rate announcements."
+  },
+  {
+    "id": "tushare:cb_basic",
+    "name": "Convertible Bond Basic Info",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "CB Code", "type": "text", "nullable": false },
+      { "name": "bond_full_name", "label": "Full Bond Name", "type": "text", "nullable": false },
+      { "name": "bond_short_name", "label": "Short Bond Name", "type": "text", "nullable": true },
+      { "name": "stk_code", "label": "Underlying Stock", "type": "text", "nullable": true },
+      { "name": "stk_short_name", "label": "Stock Short Name", "type": "text", "nullable": true },
+      { "name": "maturity", "label": "Maturity", "type": "number", "unit": "years", "nullable": true },
+      { "name": "par", "label": "Par Value", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "issue_size", "label": "Issue Size", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "list_date", "label": "List Date", "type": "date", "nullable": true },
+      { "name": "maturity_date", "label": "Maturity Date", "type": "date", "nullable": true },
+      { "name": "conv_start_date", "label": "Conversion Start", "type": "date", "nullable": true },
+      { "name": "conv_end_date", "label": "Conversion End", "type": "date", "nullable": true },
+      { "name": "conv_price", "label": "Conversion Price", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "rate_type", "label": "Rate Type", "type": "text", "nullable": true },
+      { "name": "coupon_rate", "label": "Coupon Rate", "type": "number", "unit": "%", "nullable": true },
+      { "name": "issue_rating", "label": "Issue Rating", "type": "text", "nullable": true },
+      { "name": "newest_rating", "label": "Latest Rating", "type": "text", "nullable": true }
+    ],
+    "rowCount": 520,
+    "notes": "Snapshot of listed convertible bonds."
+  },
+  {
+    "id": "tushare:cb_daily",
+    "name": "Convertible Bond Daily Data",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "CB Code", "type": "text", "nullable": false },
+      { "name": "trade_date", "label": "Trade Date", "type": "date", "nullable": false },
+      { "name": "pre_close", "label": "Previous Close", "type": "number", "unit": "CNY", "nullable": false },
+      { "name": "open", "label": "Open", "type": "number", "unit": "CNY", "nullable": false },
+      { "name": "high", "label": "High", "type": "number", "unit": "CNY", "nullable": false },
+      { "name": "low", "label": "Low", "type": "number", "unit": "CNY", "nullable": false },
+      { "name": "close", "label": "Close", "type": "number", "unit": "CNY", "nullable": false },
+      { "name": "change", "label": "Change", "type": "number", "unit": "CNY", "nullable": false },
+      { "name": "pct_chg", "label": "Percent Change", "type": "number", "unit": "%", "nullable": false },
+      { "name": "vol", "label": "Volume", "type": "number", "unit": "lots", "nullable": false },
+      { "name": "amount", "label": "Turnover", "type": "number", "unit": "10k CNY", "nullable": false },
+      { "name": "bond_value", "label": "Bond Floor Value", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "bond_over_rate", "label": "Premium over Bond", "type": "number", "unit": "%", "nullable": true },
+      { "name": "cb_value", "label": "Conversion Value", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "cb_over_rate", "label": "Premium over Conversion", "type": "number", "unit": "%", "nullable": true }
+    ],
+    "coverageStart": "2024-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 130000,
+    "notes": "Daily convertible bond prices and conversion value."
+  },
+  {
+    "id": "tushare:cb_redeem",
+    "name": "Convertible Bond Redemption",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "CB Code", "type": "text", "nullable": false },
+      { "name": "call_type", "label": "Redemption Type", "type": "text", "nullable": true },
+      { "name": "is_call", "label": "Redemption Stage", "type": "text", "nullable": true },
+      { "name": "ann_date", "label": "Announcement Date", "type": "date", "nullable": true },
+      { "name": "call_date", "label": "Redemption Date", "type": "date", "nullable": true },
+      { "name": "call_price", "label": "Redemption Price", "type": "number", "nullable": true },
+      { "name": "call_price_tax", "label": "Redemption Price (After Tax)", "type": "number", "nullable": true },
+      { "name": "call_vol", "label": "Redemption Volume", "type": "number", "nullable": true },
+      { "name": "call_amount", "label": "Redemption Amount", "type": "number", "nullable": true },
+      { "name": "payment_date", "label": "Payment Date", "type": "date", "nullable": true },
+      { "name": "call_reg_date", "label": "Registration Date", "type": "date", "nullable": true }
+    ],
+    "coverageStart": "2015-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 2850,
+    "notes": "Convertible bond redemption events."
+  },
+  {
+    "id": "tushare:cb_price_chg",
+    "name": "CB Conversion Price Changes",
+    "source": "tushare",
+    "fields": [
+      { "name": "ticker", "label": "CB Ticker", "type": "text", "nullable": false },
+      { "name": "bond_short_name", "label": "Bond Short Name", "type": "text", "nullable": false },
+      { "name": "publication_date", "label": "Publication Date", "type": "date", "nullable": true },
+      { "name": "change_date", "label": "Change Date", "type": "date", "nullable": true },
+      { "name": "initial_conversion_price", "label": "Initial Conversion Price", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "conversion_price_before", "label": "Conversion Price Before", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "conversion_price_after", "label": "Conversion Price After", "type": "number", "unit": "CNY", "nullable": true }
+    ],
+    "rowCount": 2850,
+    "notes": "Historical conversion price adjustments."
+  },
+  {
+    "id": "tushare:yc_cb",
+    "name": "Convertible Bond Yield Curve",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "CB Code", "type": "text", "nullable": false },
+      { "name": "trade_date", "label": "Trade Date", "type": "date", "nullable": false },
+      { "name": "ytm", "label": "Yield to Maturity", "type": "number", "nullable": true },
+      { "name": "duration", "label": "Modified Duration", "type": "number", "nullable": true },
+      { "name": "conv_value", "label": "Conversion Value", "type": "number", "nullable": true },
+      { "name": "premium_rate", "label": "Premium Rate", "type": "number", "nullable": true },
+      { "name": "close", "label": "Close", "type": "number", "nullable": true }
+    ],
+    "coverageStart": "2024-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 130000,
+    "notes": "Daily yield-to-maturity and duration for convertible bonds."
+  },
+  {
+    "id": "tushare:top10_holders",
+    "name": "Top 10 Shareholders",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "Stock Code", "type": "text", "nullable": false },
+      { "name": "ann_date", "label": "Announcement Date", "type": "date", "nullable": true },
+      { "name": "end_date", "label": "Period End Date", "type": "date", "nullable": false },
+      { "name": "holder_name", "label": "Holder Name", "type": "text", "nullable": false },
+      { "name": "hold_amount", "label": "Shares Held", "type": "number", "nullable": true },
+      { "name": "hold_ratio", "label": "Holding Ratio", "type": "number", "unit": "%", "nullable": true },
+      { "name": "hold_float_ratio", "label": "% of Float", "type": "number", "unit": "%", "nullable": true },
+      { "name": "hold_change", "label": "Change in Holdings", "type": "number", "nullable": true },
+      { "name": "holder_type", "label": "Holder Type", "type": "text", "nullable": true }
+    ],
+    "coverageStart": "2024-01-01",
+    "coverageEnd": "2026-06-30",
+    "rowCount": 268000,
+    "notes": "Top 10 shareholders disclosed in reports."
+  },
+  {
+    "id": "tushare:pledge_stat",
+    "name": "Share Pledge Statistics",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "Stock Code", "type": "text", "nullable": false },
+      { "name": "end_date", "label": "Date", "type": "date", "nullable": false },
+      { "name": "pledge_count", "label": "Pledge Count", "type": "number", "nullable": true },
+      { "name": "unrest_pledge", "label": "Unrestricted Pledged", "type": "number", "unit": "10k shares", "nullable": true },
+      { "name": "rest_pledge", "label": "Restricted Pledged", "type": "number", "unit": "10k shares", "nullable": true },
+      { "name": "total_share", "label": "Total Shares", "type": "number", "unit": "10k shares", "nullable": true },
+      { "name": "pledge_ratio", "label": "Pledge Ratio", "type": "number", "unit": "%", "nullable": true }
+    ],
+    "coverageStart": "2015-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 35200,
+    "notes": "Share pledge statistics per stock."
+  },
+  {
+    "id": "tushare:factor_list",
+    "name": "Available Factor List",
+    "source": "tushare",
+    "fields": [
+      { "name": "factor_name", "label": "Factor Name", "type": "text", "nullable": false },
+      { "name": "asset_class", "label": "Asset Class", "type": "text", "nullable": true },
+      { "name": "factor_category", "label": "Factor Category", "type": "text", "nullable": true },
+      { "name": "factor_description", "label": "Description", "type": "text", "nullable": true }
+    ],
+    "rowCount": 120,
+    "notes": "Catalogue of available quantitative factors."
+  },
+  {
+    "id": "tushare:sge_daily",
+    "name": "Shanghai Gold Spot Daily",
+    "source": "tushare",
+    "fields": [
+      { "name": "ts_code", "label": "Contract Code", "type": "text", "nullable": false },
+      { "name": "trade_date", "label": "Trade Date", "type": "date", "nullable": false },
+      { "name": "close", "label": "Close", "type": "number", "unit": "CNY/g", "nullable": false },
+      { "name": "open", "label": "Open", "type": "number", "unit": "CNY/g", "nullable": false },
+      { "name": "high", "label": "High", "type": "number", "unit": "CNY/g", "nullable": false },
+      { "name": "low", "label": "Low", "type": "number", "unit": "CNY/g", "nullable": false },
+      { "name": "price_avg", "label": "Average Price", "type": "number", "unit": "CNY/g", "nullable": true },
+      { "name": "change", "label": "Change", "type": "number", "unit": "CNY/g", "nullable": true },
+      { "name": "pct_change", "label": "Percent Change", "type": "number", "unit": "%", "nullable": true },
+      { "name": "vol", "label": "Volume", "type": "number", "unit": "kg", "nullable": true },
+      { "name": "amount", "label": "Turnover", "type": "number", "unit": "CNY", "nullable": true }
+    ],
+    "coverageStart": "2015-01-01",
+    "coverageEnd": "2026-10-10",
+    "rowCount": 35000,
+    "notes": "Shanghai Gold Exchange spot daily prices."
+  }
+]

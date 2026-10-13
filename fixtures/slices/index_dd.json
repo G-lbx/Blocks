@@ -1,0 +1,28 @@
+{
+  "schema": [
+    { "name": "ts_code", "label": "Index Code", "type": "text", "nullable": false },
+    { "name": "trade_date", "label": "Trade Date", "type": "date", "nullable": false },
+    { "name": "close", "label": "Close", "type": "number", "nullable": false },
+    { "name": "open", "label": "Open", "type": "number", "nullable": false },
+    { "name": "high", "label": "High", "type": "number", "nullable": false },
+    { "name": "low", "label": "Low", "type": "number", "nullable": false },
+    { "name": "pre_close", "label": "Previous Close", "type": "number", "nullable": false },
+    { "name": "change", "label": "Change", "type": "number", "nullable": false },
+    { "name": "pct_chg", "label": "Percent Change", "type": "number", "nullable": false },
+    { "name": "vol", "label": "Volume", "type": "number", "nullable": false },
+    { "name": "amount", "label": "Amount", "type": "number", "nullable": false }
+  ],
+  "rows": [
+    ["000001.SH", "20261012", 3280.50, 3265.20, 3295.00, 3258.10, 3268.70, 11.80, 0.36, 158000000, 180000000000],
+    ["000001.SH", "20261011", 3268.70, 3275.00, 3285.50, 3250.30, 3272.10, -3.40, -0.10, 142000000, 162000000000],
+    ["000001.SH", "20261010", 3272.10, 3280.00, 3298.40, 3265.00, 3285.20, -13.10, -0.40, 165000000, 188000000000],
+    ["399001.SZ", "20261012", 10850.20, 10780.50, 10895.00, 10760.00, 10785.30, 64.90, 0.60, 210000000, 245000000000],
+    ["399001.SZ", "20261011", 10785.30, 10820.00, 10840.00, 10750.20, 10815.50, -30.20, -0.28, 195000000, 228000000000],
+    ["399001.SZ", "20261010", 10815.50, 10850.00, 10895.00, 10790.00, 10842.80, -27.30, -0.25, 220000000, 258000000000],
+    ["000016.SH", "20261012", 2850.50, 2835.00, 2862.00, 2830.20, 2838.70, 11.80, 0.42, 120000000, 135000000000],
+    ["000016.SH", "20261011", 2838.70, 2845.00, 2855.00, 2830.00, 2842.00, -3.30, -0.12, 110000000, 125000000000],
+    ["000016.SH", "20261010", 2842.00, 2850.00, 2865.00, 2835.50, 2855.30, -13.30, -0.47, 128000000, 145000000000]
+  ],
+  "asOfDate": "2026-10-12",
+  "datasetVersion": "1.0.0"
+}

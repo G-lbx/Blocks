@@ -1,0 +1,21 @@
+{
+  "schema": [
+    { "name": "announcement_date", "label": "Announcement Date", "type": "date", "nullable": false },
+    { "name": "ticker", "label": "Ticker", "type": "text", "nullable": false },
+    { "name": "security_name", "label": "Company Name", "type": "text", "nullable": false },
+    { "name": "announcement_title", "label": "Title", "type": "text", "nullable": false },
+    { "name": "url", "label": "URL", "type": "text", "nullable": false }
+  ],
+  "rows": [
+    ["2026-10-12", "600519.SH", "Kweichow Moutai", "Announcement on the Resolutions of the 5th Meeting of the 4th Board of Directors", "http://static.cninfo.com.cn/finalpage/2026-10-12/1220512406.PDF"],
+    ["2026-10-12", "000001.SZ", "Ping An Bank", "Announcement on the Change of Registered Address and Amendment of Articles of Association", "http://static.cninfo.com.cn/finalpage/2026-10-12/1220512407.PDF"],
+    ["2026-10-12", "600036.SH", "China Merchants Bank", "Announcement on the Progress of the Public Issuance of A-Share Convertible Corporate Bonds", "http://static.cninfo.com.cn/finalpage/2026-10-12/1220512408.PDF"],
+    ["2026-10-12", "601398.SH", "Industrial and Commercial Bank of China", "H Share Announcement: Monthly Return of Equity Issuer on Movements in Securities for the Month Ended 30 September 2026", "http://static.cninfo.com.cn/finalpage/2026-10-12/1220512409.PDF"],
+    ["2026-10-11", "000002.SZ", "China Vanke", "Announcement on Major Asset Restructuring Progress", "http://static.cninfo.com.cn/finalpage/2026-10-11/1220512410.PDF"],
+    ["2026-10-11", "600000.SH", "Shanghai Pudong Development Bank", "Announcement on the Resignation of Independent Director", "http://static.cninfo.com.cn/finalpage/2026-10-11/1220512411.PDF"],
+    ["2026-10-10", "600519.SH", "Kweichow Moutai", "2026 Third Quarter Report", "http://static.cninfo.com.cn/finalpage/2026-10-10/1220512412.PDF"],
+    ["2026-10-10", "000001.SZ", "Ping An Bank", "Announcement on Obtaining Approval for Qualification of Directors", "http://static.cninfo.com.cn/finalpage/2026-10-10/1220512413.PDF"]
+  ],
+  "asOfDate": "2026-10-12",
+  "datasetVersion": "1.0.0"
+}

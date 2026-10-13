@@ -1,0 +1,25 @@
+{
+  "schema": [
+    { "name": "ts_code", "label": "Fund Code", "type": "text", "nullable": false },
+    { "name": "ann_date", "label": "Announcement Date", "type": "date", "nullable": true },
+    { "name": "nav_date", "label": "NAV Date", "type": "date", "nullable": false },
+    { "name": "unit_nav", "label": "Unit NAV", "type": "number", "unit": "CNY", "nullable": false },
+    { "name": "accum_nav", "label": "Accumulated NAV", "type": "number", "unit": "CNY", "nullable": false },
+    { "name": "adj_nav", "label": "Adjusted NAV", "type": "number", "unit": "CNY", "nullable": true },
+    { "name": "update_flag", "label": "Update Flag", "type": "number", "nullable": true },
+    { "name": "total_netasset", "label": "Total Net Assets", "type": "number", "unit": "CNY", "nullable": true }
+  ],
+  "rows": [
+    ["510050.SH", "20261012", "20261012", 3.4520, 4.1250, 3.4520, 1, 52000000000],
+    ["510050.SH", "20261011", "20261011", 3.4480, 4.1210, 3.4480, 1, 51850000000],
+    ["510050.SH", "20261010", "20261010", 3.4410, 4.1140, 3.4410, 1, 51600000000],
+    ["510300.SH", "20261012", "20261012", 4.1250, 1.8520, 4.1250, 1, 125000000000],
+    ["510300.SH", "20261011", "20261011", 4.1180, 1.8480, 4.1180, 1, 124500000000],
+    ["510300.SH", "20261010", "20261010", 4.1100, 1.8450, 4.1100, 1, 124200000000],
+    ["159915.SZ", "20261012", "20261012", 2.5680, 2.8950, 2.5680, 1, 38000000000],
+    ["159915.SZ", "20261011", "20261011", 2.5610, 2.8880, 2.5610, 1, 37850000000],
+    ["159915.SZ", "20261010", "20261010", 2.5550, 2.8820, 2.5550, 1, 37600000000]
+  ],
+  "asOfDate": "2026-10-12",
+  "datasetVersion": "1.0.0"
+}

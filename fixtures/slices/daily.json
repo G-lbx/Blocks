@@ -1,0 +1,28 @@
+{
+  "schema": [
+    { "name": "ts_code", "label": "Stock Code", "type": "text", "nullable": false },
+    { "name": "trade_date", "label": "Trade Date", "type": "date", "nullable": false },
+    { "name": "open", "label": "Open", "type": "number", "unit": "CNY", "nullable": false },
+    { "name": "high", "label": "High", "type": "number", "unit": "CNY", "nullable": false },
+    { "name": "low", "label": "Low", "type": "number", "unit": "CNY", "nullable": false },
+    { "name": "close", "label": "Close", "type": "number", "unit": "CNY", "nullable": false },
+    { "name": "pre_close", "label": "Previous Close", "type": "number", "unit": "CNY", "nullable": false },
+    { "name": "change", "label": "Change", "type": "number", "unit": "CNY", "nullable": false },
+    { "name": "pct_chg", "label": "Percent Change", "type": "number", "unit": "%", "nullable": false },
+    { "name": "vol", "label": "Volume", "type": "number", "unit": "shares", "nullable": false },
+    { "name": "amount", "label": "Amount", "type": "number", "unit": "CNY", "nullable": false }
+  ],
+  "rows": [
+    ["000001.SZ", "20261012", 11.25, 11.38, 11.18, 11.32, 11.20, 0.12, 1.07, 45280000, 512500000],
+    ["000001.SZ", "20261011", 11.18, 11.25, 11.10, 11.20, 11.15, 0.05, 0.45, 32150000, 360000000],
+    ["000001.SZ", "20261010", 11.10, 11.22, 11.05, 11.15, 11.08, 0.07, 0.63, 28900000, 323000000],
+    ["600519.SH", "20261012", 1680.00, 1710.50, 1675.00, 1702.30, 1695.00, 7.30, 0.43, 2850000, 4825600000],
+    ["600519.SH", "20261011", 1692.00, 1705.00, 1688.00, 1695.00, 1698.50, -3.50, -0.21, 2680000, 4540000000],
+    ["600519.SH", "20261010", 1700.00, 1715.00, 1695.00, 1698.50, 1705.00, -6.50, -0.38, 3100000, 5270000000],
+    ["601398.SH", "20261012", 5.82, 5.88, 5.80, 5.85, 5.80, 0.05, 0.86, 152000000, 889000000],
+    ["601398.SH", "20261011", 5.78, 5.84, 5.76, 5.80, 5.79, 0.01, 0.17, 138000000, 801000000],
+    ["601398.SH", "20261010", 5.76, 5.82, 5.74, 5.79, 5.74, 0.05, 0.87, 145000000, 840000000]
+  ],
+  "asOfDate": "2026-10-12",
+  "datasetVersion": "1.0.0"
+}
