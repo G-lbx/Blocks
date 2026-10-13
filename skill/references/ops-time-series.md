@@ -15,13 +15,13 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| base_date | string | no | base date; pattern: "^\\d{4}-\\d{2}-\\d{2}$" |
-| date | array of value | yes | date; minItems: 2; maxItems: 2 |
-| factor_col | string | yes | factor col; minLength: 1; maxLength: 128 |
-| factor_table | string | yes | factor table; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| key | array of value | yes | key; minItems: 2; maxItems: 2 |
-| mode | "forward" / "backward" | yes | mode |
-| price_cols | array of string | yes | price cols; minItems: 1; maxItems: 8 |
+| base_date | string; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Forward adjustment cutoff in YYYY-MM-DD form, using the latest factor on or before this date or the latest available factor date per security when omitted and disallowed for backward adjustment. |
+| date | [string, string]; minItems: 2; maxItems: 2 | yes | Trading date columns in the order [column in the input table, column in the factor table], matching the latest factor on or before each input date. |
+| factor_col | string; minLength: 1; maxLength: 128 | yes | Column in the factor table containing the cumulative multiplicative adjustment factor. |
+| factor_table | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the cumulative adjustment factor table, distinct from the input price table. |
+| key | [string, string]; minItems: 2; maxItems: 2 | yes | Security key columns in the order [column in the input table, column in the factor table]. |
+| mode | "forward" / "backward" | yes | Adjustment direction, with backward multiplying prices by their dated factor and forward dividing that product by the base factor, using the latest factor date for each security when base_date is omitted. |
+| price_cols | array of string; minItems: 1; maxItems: 8 | yes | Input price columns replaced by adjusted values under the same names and in the same price units. |
 
 Example step:
 
@@ -60,15 +60,15 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| as | string | yes | as; minLength: 1; maxLength: 128 |
-| mode | "diff" / "pct" / "log" | yes | mode |
-| of | string | yes | of; minLength: 1; maxLength: 128 |
-| order_by | array of object | yes | order by; minItems: 1; maxItems: 8 |
-| order_by[].col | string | yes | col; minLength: 1; maxLength: 128 |
-| order_by[].dir | "asc" / "desc" | yes | dir |
-| partition_by | array of string | no | partition by; maxItems: 4 |
-| periods | integer or object | yes | periods |
-| periods.choice 2.param | string | yes | param; pattern: "^[a-z][a-z0-9_]{0,39}$" |
+| as | string; minLength: 1; maxLength: 128 | yes | Name of the new output column containing the change. |
+| mode | "diff" / "pct" / "log" | yes | Change calculation, using current minus earlier for diff, current divided by earlier minus one for pct as a fraction, or the natural logarithm of their positive ratio for log. |
+| of | string; minLength: 1; maxLength: 128 | yes | Input column compared with its earlier value. |
+| order_by | array of object; minItems: 1; maxItems: 8 | yes | Columns and directions determining which rows are earlier. |
+| order_by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
+| order_by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
+| partition_by | array of string; maxItems: 4 | no | Columns separating independent histories, with all rows in one history when omitted. |
+| periods | integer or object | yes | Number of ordered rows to look back within the partition, supplied as an integer or parameter reference. |
+| periods.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 
 Example step:
 
@@ -105,14 +105,14 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| by | array of string | no | by; maxItems: 4 |
-| date_col | string | yes | date col; minLength: 1; maxLength: 128 |
-| metrics | array of object | yes | metrics; minItems: 1; maxItems: 32 |
-| metrics[].as | string | yes | as; minLength: 1; maxLength: 128 |
-| metrics[].fn | "sum" / "mean" / "median" / "min" / "max" / "count" / "count_distinct" / "stddev" / "var" / "quantile" | yes | fn |
-| metrics[].of | string | no | of; minLength: 1; maxLength: 128 |
-| metrics[].p | number | no | p; minimum: 0; maximum: 1 |
-| to | "week" / "month" / "quarter" / "year" | yes | to |
+| by | array of string; maxItems: 4 | no | Additional grouping columns kept separate within each period, with no additional grouping when omitted. |
+| date_col | string; minLength: 1; maxLength: 128 | yes | Input date column whose name is preserved in the output and whose value becomes the first day of each period. |
+| metrics | array of object; minItems: 1; maxItems: 32 | yes | Summary definitions calculated for each period and additional group. |
+| metrics[].as | string; minLength: 1; maxLength: 128 | yes | Name of the output column holding this summary. |
+| metrics[].fn | "sum" / "mean" / "median" / "min" / "max" / "count" / "count_distinct" / "stddev" / "var" / "quantile" | yes | Summary function to apply, with stddev and var using sample statistics. |
+| metrics[].of | string; minLength: 1; maxLength: 128 | no | Input column to summarise, required except for count, which counts all rows when omitted. |
+| metrics[].p | number; minimum: 0; maximum: 1 | no | Quantile fraction from 0 to 1, required for quantile and unused by other summary functions. |
+| to | "week" / "month" / "quarter" / "year" | yes | Calendar period to aggregate into, with weeks starting on Monday. |
 
 Example step:
 
@@ -148,19 +148,19 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| as | string | yes | as; minLength: 1; maxLength: 128 |
-| fn | "sum" / "mean" / "min" / "max" / "count" / "stddev" / "first" / "last" | yes | fn |
-| frame | object | yes | frame |
-| frame.following | integer or object | yes | following |
-| frame.following.choice 2.param | string | yes | param; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| frame.kind | "rows" / "range" | yes | kind |
-| frame.preceding | integer or object | yes | preceding |
-| frame.preceding.choice 2.param | string | yes | param; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| of | string | yes | of; minLength: 1; maxLength: 128 |
-| order_by | array of object | yes | order by; minItems: 1; maxItems: 8 |
-| order_by[].col | string | yes | col; minLength: 1; maxLength: 128 |
-| order_by[].dir | "asc" / "desc" | yes | dir |
-| partition_by | array of string | no | partition by; maxItems: 4 |
+| as | string; minLength: 1; maxLength: 128 | yes | Name of the new output column containing the window calculation. |
+| fn | "sum" / "mean" / "min" / "max" / "count" / "stddev" / "first" / "last" | yes | Calculation applied within each frame, with stddev using sample standard deviation and count counting non-null values. |
+| frame | object | yes | Inclusive frame around the current row using row counts or ordered-value distances. |
+| frame.following | integer or object | yes | Distance after the current row, as an integer or parameter reference, in rows for rows frames or order-column units for range frames, using days for dates and timestamps. |
+| frame.following.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| frame.kind | "rows" / "range" | yes | Frame measure, using row counts for rows or ordered-value distances for range, measured in days for date or timestamp order columns. |
+| frame.preceding | integer or object | yes | Distance before the current row, as an integer or parameter reference, in rows for rows frames or order-column units for range frames, using days for dates and timestamps. |
+| frame.preceding.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| of | string; minLength: 1; maxLength: 128 | yes | Input column whose values are calculated within each frame. |
+| order_by | array of object; minItems: 1; maxItems: 8 | yes | Columns and directions defining row order within each partition. |
+| order_by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
+| order_by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
+| partition_by | array of string; maxItems: 4 | no | Columns separating independent row groups, with all rows in one group when omitted. |
 
 Example step:
 

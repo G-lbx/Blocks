@@ -10,22 +10,22 @@ Plot daily results as a line, bar, candlestick or heatmap chart.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| chart | "line" / "bar" / "candlestick" / "heatmap" | yes | chart |
-| from | string | yes | from; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| heat | object | no | heat |
-| heat.value | string | yes | value; minLength: 1; maxLength: 128 |
-| heat.y | string | yes | y; minLength: 1; maxLength: 128 |
-| ohlc | object | no | ohlc |
-| ohlc.close | string | yes | close; minLength: 1; maxLength: 128 |
-| ohlc.high | string | yes | high; minLength: 1; maxLength: 128 |
-| ohlc.low | string | yes | low; minLength: 1; maxLength: 128 |
-| ohlc.open | string | yes | open; minLength: 1; maxLength: 128 |
-| stacked | boolean | no | stacked |
-| title | string | no | title; minLength: 1; maxLength: 120 |
-| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | tone |
-| type | "Chart" | yes | type |
-| x | string | yes | x; minLength: 1; maxLength: 128 |
-| y | array of string | no | y; maxItems: 8 |
+| chart | "line" / "bar" / "candlestick" / "heatmap" | yes | Chart kind, either line, bar, candlestick, or heatmap. |
+| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| heat | object | no | Second-axis and value result columns, required for heatmaps and otherwise optional. |
+| heat.value | string; minLength: 1; maxLength: 128 | yes | Result column supplying the heatmap cell value. |
+| heat.y | string; minLength: 1; maxLength: 128 | yes | Result column supplying the heatmap second axis. |
+| ohlc | object | no | Open, high, low, and close result columns, required for candlestick charts and otherwise optional. |
+| ohlc.close | string; minLength: 1; maxLength: 128 | yes | Result column containing each candle closing price. |
+| ohlc.high | string; minLength: 1; maxLength: 128 | yes | Result column containing each candle highest price. |
+| ohlc.low | string; minLength: 1; maxLength: 128 | yes | Result column containing each candle lowest price. |
+| ohlc.open | string; minLength: 1; maxLength: 128 | yes | Result column containing each candle opening price. |
+| stacked | boolean | no | Optional request to stack chart series, with no stacking request when omitted. |
+| title | string; minLength: 1; maxLength: 120 | no | Optional heading text for this element, with no heading specified when omitted. |
+| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
+| type | "Chart" | yes | Element type discriminator selecting the declared screen component. |
+| x | string; minLength: 1; maxLength: 128 | yes | Result column supplying the horizontal axis. |
+| y | array of string; maxItems: 8 | no | Result columns supplying line or bar series, required and non-empty for those chart kinds and otherwise optional. |
 
 Example:
 

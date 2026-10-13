@@ -1,12 +1,14 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { json, schema, fenced } from '../src/spec/render.ts';
-import { CURRENT_SPEC_VERSION, ExportEnvelope } from '../src/app-schema/document.ts';
+import { json, schema, fenced, propertyTable, type Shape } from '../src/spec/render.ts';
+import { AppDocument, CURRENT_SPEC_VERSION, ExportEnvelope } from '../src/app-schema/document.ts';
 import { BLOCK_INFO, COMPONENT_INFO, OPERATION_INFO } from '../src/app-schema/describe.ts';
 import { OperationParams, OPERATION_SHAPE, type OperationName } from '../src/app-schema/operations.ts';
 import { ELEMENT_SCHEMA, ELEMENT_TYPES } from '../src/app-schema/ui.ts';
 import { FACTORS, SUPPORTED_FACTORS } from '../src/compute/ops/factor.ts';
+import { STEP_SCHEMA } from '../src/app-schema/compute.ts';
+import { TriggerSpec } from '../src/app-schema/triggers.ts';
 import { ERROR_CODES } from '../src/validate/errors.ts';
 
 const application = schema(ExportEnvelope);
@@ -64,7 +66,12 @@ const lines = [
 for (const [group, title] of [['sections', 'Sections'], ['steps', 'Step kinds'], ['triggers', 'Trigger kinds']] as const) {
   lines.push(`## ${title}`, '');
   for (const [name, info] of Object.entries(blocks[group]).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) {
-    lines.push(`### ${name}`, '', info.en, '', 'Example:', '', fenced(info.example));
+    const shape = schema(group === 'sections'
+      ? AppDocument.shape[name as keyof typeof AppDocument.shape]
+      : group === 'steps'
+        ? STEP_SCHEMA[name as keyof typeof STEP_SCHEMA]
+        : TriggerSpec.options.find((option) => option.shape.kind.value === name)!) as Shape;
+    lines.push(`### ${name}`, '', info.en, '', 'Properties:', '', propertyTable(shape), 'Example:', '', fenced(info.example));
   }
 }
 
@@ -73,7 +80,7 @@ for (const family of operationFamilies) {
   for (const [name, info] of Object.entries(operations).filter(([, item]) => item.family === family)) {
     lines.push(`### ${name}`, '', info.summary, '', `Inputs: ${info.inputs}. Output: ${info.output}.`, '');
     if ('notes' in info) lines.push(String(info.notes), '');
-    lines.push('Parameters:', '', fenced(info.params), 'Example parameters:', '', fenced(info.example));
+    lines.push('Parameters:', '', propertyTable(info.params as Shape), fenced(info.params), 'Example parameters:', '', fenced(info.example));
     if (info.supported) {
       lines.push('Supported factors (ts_code and trade_date are required for every factor):', '', '| Factor | Meaning | Additional columns |', '| --- | --- | --- |');
       for (const [factor, def] of Object.entries(info.supported)) {
@@ -87,7 +94,7 @@ for (const family of operationFamilies) {
 for (const family of componentFamilies) {
   lines.push(`## ${titles[family]} components`, '');
   for (const [name, info] of Object.entries(components).filter(([, item]) => item.family === family)) {
-    lines.push(`### ${name}`, '', info.summary, '', 'Properties:', '', fenced(info.props));
+    lines.push(`### ${name}`, '', info.summary, '', 'Properties:', '', propertyTable(info.props as Shape), fenced(info.props));
   }
 }
 

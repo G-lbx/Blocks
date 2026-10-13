@@ -14,18 +14,18 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| instructions | string | yes | instructions; minLength: 1; maxLength: 4000 |
-| max_input_chars | integer | no | max input chars; minimum: 100; maximum: 60000; default: 20000 |
-| max_rows | integer or object | no | max rows; default: 50 |
-| max_rows.choice 2.param | string | yes | param; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| mode | "whole" / "per_row" | yes | mode |
-| on_error | "null" / "fail" | no | on error; default: "null" |
-| output | object or object or object | yes | output |
-| output.choice 1.kind | "text" | yes | kind |
-| output.choice 2.kind | "enum" | yes | kind |
-| output.choice 2.values | array of string | yes | values; minItems: 2; maxItems: 32 |
-| output.choice 3.fields | object | yes | fields |
-| output.choice 3.kind | "object" | yes | kind |
+| instructions | string; minLength: 1; maxLength: 4000 | yes | Instructions for interpreting the input rows, containing 1 to 4000 characters. |
+| max_input_chars | integer; minimum: 100; maximum: 60000; default: 20000 | no | Maximum input text length in characters, defaulting to 20000 when omitted. |
+| max_rows | integer or object; default: 50 | no | Maximum input row count as an integer or parameter reference, defaulting to 50 when omitted. |
+| max_rows.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| mode | "whole" / "per_row" | yes | Requested processing scope, either the whole input or each row separately. |
+| on_error | "null" / "fail"; default: "null" | no | Declared error policy, either null or fail, defaulting to null when omitted. |
+| output | object or object or object | yes | Declared result shape, either text, an enumerated string, or an object of typed fields. |
+| output.choice 1.kind | "text" | yes | Result shape discriminator selecting text, enum, or object. |
+| output.choice 2.kind | "enum" | yes | Result shape discriminator selecting text, enum, or object. |
+| output.choice 2.values | array of string; minItems: 2; maxItems: 32 | yes | Allowed non-empty string result values for an enum output, containing 2 to 32 entries. |
+| output.choice 3.fields | object | yes | Map of output column names to string, number, or boolean types, containing 1 to 32 fields. |
+| output.choice 3.kind | "object" | yes | Result shape discriminator selecting text, enum, or object. |
 
 Example step:
 
@@ -59,9 +59,9 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| as_of | string | no | as of; pattern: "^\\d{4}-\\d{2}-\\d{2}$" |
-| factor | string | yes | factor; minLength: 1; maxLength: 60 |
-| universe | string | no | universe; pattern: "^[a-z][a-z0-9_]{0,39}$" |
+| as_of | string; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Latest eligible trading date in YYYY-MM-DD form, returning each security latest row on or before it or its latest available row when omitted. |
+| factor | string; minLength: 1; maxLength: 60 | yes | Name of a supported market measure to calculate from the input daily rows. |
+| universe | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Data requirement key or step id whose ts_code column restricts the securities, with no universe restriction when omitted. |
 
 Example step:
 
@@ -109,10 +109,10 @@ Inputs: 1. Output shape: scalar.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| amount_col | string | yes | amount col; minLength: 1; maxLength: 128 |
-| date_col | string | yes | date col; minLength: 1; maxLength: 128 |
-| guess | number | no | guess |
-| max_iter | integer | no | max iter; minimum: 1; maximum: 100; default: 100 |
+| amount_col | string; minLength: 1; maxLength: 128 | yes | Cash flow amount column in a consistent monetary unit, with payments out negative and receipts positive. |
+| date_col | string; minLength: 1; maxLength: 128 | yes | Cash flow date column used to count elapsed days over a 365-day year. |
+| guess | number | no | Initial annual rate as a fraction for the iterative solver, defaulting to 0.1 when omitted. |
+| max_iter | integer; minimum: 1; maximum: 100; default: 100 | no | Maximum number of Newton iterations before the fallback solver, defaulting to 100 when omitted. |
 
 Example step:
 

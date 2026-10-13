@@ -35,7 +35,8 @@ Read a reference file instead of guessing. A guessed parameter name costs a whol
 These rules are checked by the validator. Breaking one makes the document invalid.
 
 - **Use only names that exist.** Every operation, screen element and property is listed in the reference files. There is nothing else. Do not invent one.
-- **Data requirements describe data; they never contain it.** A requirement lists the fields it needs with their types. Name fields as the dataset names them, and give `semantic` (for example `security_code`, `trade_date`) so binding is automatic.
+- **Data requirements describe data; they never contain it.** A requirement lists the fields it needs with their types. It does not name a dataset: `datasetHint` is only a suggestion, and the person connects the real data when the application is imported.
+- **Name fields as the dataset names them** (copy them from `references/data.md`) and give each a `semantic` tag (for example `security_code`, `trade_date`). Matching names connect automatically. A field with a name of your own (as in the example in section 6) still works, but the person must match it by hand when connecting data, so prefer the dataset's names.
 - **Filters name settings, never values.** A list of companies is a `params` entry with `"list": true`, and the filter points at it with `"param"`. A literal value in a filter cannot be written: the schema has no place for it.
 - **Every step reads results that exist.** A step's `input` is a data requirement `key` or an earlier step `id`. There are no cycles.
 - **Every screen element reads a step that exists**, through `from`. Every control names a declared setting through `param`.
@@ -56,7 +57,9 @@ The person using the application is not a programmer. `meta.description`, settin
 
 ## 5. The document skeleton
 
-```json
+The comments are explanations, not part of the document.
+
+```jsonc
 {
   "meta": {"name":"Harbor Prices","description":"Review invented daily price changes.","spec_version":"1.0"}, // object: Name and describe the application and declare its specification version.
   "params": [{"key":"harbor_limit","label":"Rows to show","type":"number","default":10,"min":1,"max":50}], // array of object: Declare settings that controls and calculations can read when the application runs.

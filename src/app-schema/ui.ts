@@ -11,73 +11,73 @@ import { boundedRecord, ColumnName, Identifier } from './fields.ts';
  */
 export const Tone = z.enum(['default', 'positive', 'negative', 'warning', 'muted']);
 
-const base = { tone: Tone.optional() };
+const base = { tone: Tone.optional().describe('Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.') };
 
 /** An element id, used as the key in `ui.elements` and in a Section's `children`. */
 export const ElementId = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'must be lower-case letters, digits and underscores');
 
 const Column = z.strictObject({
-  col: ColumnName,
-  label: z.string().min(1).max(60).optional(),
-  format: z.enum(['text', 'number', 'money', 'percent', 'date', 'integer']).optional(),
+  col: ColumnName.describe('Result column to display in this table column.'),
+  label: z.string().min(1).max(60).optional().describe('Optional display label for the column, with no label specified when omitted.'),
+  format: z.enum(['text', 'number', 'money', 'percent', 'date', 'integer']).optional().describe('Optional display format for this column, with no format specified when omitted.'),
 });
 
 const ELEMENTS = [
   /** 1. the only container */
   z.strictObject({
     ...base,
-    type: z.literal('Section'),
-    title: z.string().min(1).max(120).optional(),
-    columns: z.union([z.literal(1), z.literal(2), z.literal(3)]).default(1),
-    children: z.array(ElementId).max(32),
+    type: z.literal('Section').describe('Element type discriminator selecting the declared screen component.'),
+    title: z.string().min(1).max(120).optional().describe('Optional heading text for this element, with no heading specified when omitted.'),
+    columns: z.union([z.literal(1), z.literal(2), z.literal(3)]).default(1).describe('Number of section layout columns, defaulting to 1 when omitted.'),
+    children: z.array(ElementId).max(32).describe('Ordered element ids contained by this section.'),
   }),
 
   /** 2. prose */
   z.strictObject({
     ...base,
-    type: z.literal('Text'),
-    text: z.string().min(1).max(4000),
-    emphasis: z.enum(['heading', 'body', 'caption']).default('body'),
+    type: z.literal('Text').describe('Element type discriminator selecting the declared screen component.'),
+    text: z.string().min(1).max(4000).describe('Text content displayed by the element.'),
+    emphasis: z.enum(['heading', 'body', 'caption']).default('body').describe('Text presentation role, defaulting to body when omitted.'),
   }),
 
   /** 3. one big number */
   z.strictObject({
     ...base,
-    type: z.literal('Metric'),
-    label: z.string().min(1).max(60),
-    from: Identifier,
-    value: ColumnName,
-    change: ColumnName.optional(),
-    format: z.enum(['number', 'money', 'percent', 'integer']).default('number'),
-    unit: z.string().min(1).max(16).optional(),
+    type: z.literal('Metric').describe('Element type discriminator selecting the declared screen component.'),
+    label: z.string().min(1).max(60).describe('Display label for this element.'),
+    from: Identifier.describe('Data requirement key or step id providing the displayed result.'),
+    value: ColumnName.describe('Result column providing the metric value.'),
+    change: ColumnName.optional().describe('Optional result column providing the metric change, with no change column when omitted.'),
+    format: z.enum(['number', 'money', 'percent', 'integer']).default('number').describe('Metric display format, defaulting to number when omitted.'),
+    unit: z.string().min(1).max(16).optional().describe('Optional displayed unit label, with no unit label when omitted.'),
   }),
 
   /** 4. rows and typed columns */
   z.strictObject({
     ...base,
-    type: z.literal('Table'),
-    title: z.string().min(1).max(120).optional(),
-    from: Identifier,
-    columns: z.array(Column).min(1).max(40),
-    emptyHint: z.string().min(1).max(200).optional(),
-    pageSize: z.number().int().min(5).max(200).default(25),
+    type: z.literal('Table').describe('Element type discriminator selecting the declared screen component.'),
+    title: z.string().min(1).max(120).optional().describe('Optional heading text for this element, with no heading specified when omitted.'),
+    from: Identifier.describe('Data requirement key or step id providing the displayed result.'),
+    columns: z.array(Column).min(1).max(40).describe('Ordered declarations of the result columns displayed in the table.'),
+    emptyHint: z.string().min(1).max(200).optional().describe('Optional message for an empty result, with no custom message when omitted.'),
+    pageSize: z.number().int().min(5).max(200).default(25).describe('Number of table rows per page, defaulting to 25 when omitted.'),
   }),
 
   /** 5. one chart element, four kinds. Daily data only: no intraday, no streaming. */
   z.strictObject({
     ...base,
-    type: z.literal('Chart'),
-    title: z.string().min(1).max(120).optional(),
-    chart: z.enum(['line', 'bar', 'candlestick', 'heatmap']),
-    from: Identifier,
-    x: ColumnName,
+    type: z.literal('Chart').describe('Element type discriminator selecting the declared screen component.'),
+    title: z.string().min(1).max(120).optional().describe('Optional heading text for this element, with no heading specified when omitted.'),
+    chart: z.enum(['line', 'bar', 'candlestick', 'heatmap']).describe('Chart kind, either line, bar, candlestick, or heatmap.'),
+    from: Identifier.describe('Data requirement key or step id providing the displayed result.'),
+    x: ColumnName.describe('Result column supplying the horizontal axis.'),
     /** `line` and `bar` take one or more series. */
-    y: z.array(ColumnName).max(8).optional(),
+    y: z.array(ColumnName).max(8).optional().describe('Result columns supplying line or bar series, required and non-empty for those chart kinds and otherwise optional.'),
     /** `candlestick` needs all four price columns. */
-    ohlc: z.strictObject({ open: ColumnName, high: ColumnName, low: ColumnName, close: ColumnName }).optional(),
+    ohlc: z.strictObject({ open: ColumnName.describe('Result column containing each candle opening price.'), high: ColumnName.describe('Result column containing each candle highest price.'), low: ColumnName.describe('Result column containing each candle lowest price.'), close: ColumnName.describe('Result column containing each candle closing price.') }).optional().describe('Open, high, low, and close result columns, required for candlestick charts and otherwise optional.'),
     /** `heatmap` needs a second axis and a value. */
-    heat: z.strictObject({ y: ColumnName, value: ColumnName }).optional(),
-    stacked: z.boolean().optional(),
+    heat: z.strictObject({ y: ColumnName.describe('Result column supplying the heatmap second axis.'), value: ColumnName.describe('Result column supplying the heatmap cell value.') }).optional().describe('Second-axis and value result columns, required for heatmaps and otherwise optional.'),
+    stacked: z.boolean().optional().describe('Optional request to stack chart series, with no stacking request when omitted.'),
   })
     .refine((e) => e.chart !== 'candlestick' || e.ohlc !== undefined, {
       error: 'ohlc is required for a candlestick chart',
@@ -95,47 +95,47 @@ const ELEMENTS = [
   /** 6. a coloured note box — "this one is serious" */
   z.strictObject({
     ...base,
-    type: z.literal('Callout'),
-    title: z.string().min(1).max(120).optional(),
-    text: z.string().min(1).max(2000),
+    type: z.literal('Callout').describe('Element type discriminator selecting the declared screen component.'),
+    title: z.string().min(1).max(120).optional().describe('Optional heading text for this element, with no heading specified when omitted.'),
+    text: z.string().min(1).max(2000).describe('Text content displayed by the element.'),
   }),
 
   /** 7. a grouped list, each item with a title, body, link and tone */
   z.strictObject({
     ...base,
-    type: z.literal('List'),
-    title: z.string().min(1).max(120).optional(),
-    from: Identifier,
-    itemTitle: ColumnName,
-    itemBody: ColumnName.optional(),
-    itemLink: ColumnName.optional(),
-    itemTone: ColumnName.optional(),
-    groupBy: ColumnName.optional(),
-    emptyHint: z.string().min(1).max(200).optional(),
+    type: z.literal('List').describe('Element type discriminator selecting the declared screen component.'),
+    title: z.string().min(1).max(120).optional().describe('Optional heading text for this element, with no heading specified when omitted.'),
+    from: Identifier.describe('Data requirement key or step id providing the displayed result.'),
+    itemTitle: ColumnName.describe('Result column supplying each list item title.'),
+    itemBody: ColumnName.optional().describe('Optional result column supplying each list item body, with no body column when omitted.'),
+    itemLink: ColumnName.optional().describe('Optional result column supplying each list item link, with no link column when omitted.'),
+    itemTone: ColumnName.optional().describe('Optional result column supplying each list item tone, with no per-item tone column when omitted.'),
+    groupBy: ColumnName.optional().describe('Optional result column used to group list items, with no grouping column when omitted.'),
+    emptyHint: z.string().min(1).max(200).optional().describe('Optional message for an empty result, with no custom message when omitted.'),
   }),
 
   /** 8-11. controls. A control carries only the parameter it names and a label. */
-  z.strictObject({ ...base, type: z.literal('NumberInput'), param: Identifier, label: z.string().min(1).max(60) }),
-  z.strictObject({ ...base, type: z.literal('SelectInput'), param: Identifier, label: z.string().min(1).max(60) }),
+  z.strictObject({ ...base, type: z.literal('NumberInput').describe('Element type discriminator selecting the declared screen component.'), param: Identifier.describe('Declared parameter key edited by this control.'), label: z.string().min(1).max(60).describe('Display label for this element.') }),
+  z.strictObject({ ...base, type: z.literal('SelectInput').describe('Element type discriminator selecting the declared screen component.'), param: Identifier.describe('Declared parameter key edited by this control.'), label: z.string().min(1).max(60).describe('Display label for this element.') }),
   z.strictObject({
     ...base,
-    type: z.literal('TextInput'),
-    param: Identifier,
-    label: z.string().min(1).max(60),
+    type: z.literal('TextInput').describe('Element type discriminator selecting the declared screen component.'),
+    param: Identifier.describe('Declared parameter key edited by this control.'),
+    label: z.string().min(1).max(60).describe('Display label for this element.'),
     /** `true` shows one chip per value. This is the watchlist box. */
-    list: z.boolean().default(false),
-    placeholder: z.string().min(1).max(80).optional(),
+    list: z.boolean().default(false).describe('Whether text input displays a string list as chips, defaulting to false when omitted.'),
+    placeholder: z.string().min(1).max(80).optional().describe('Optional text input hint, with no placeholder specified when omitted.'),
   }),
   z.strictObject({
     ...base,
-    type: z.literal('DateRangeInput'),
-    fromParam: Identifier,
-    toParam: Identifier,
-    label: z.string().min(1).max(60),
+    type: z.literal('DateRangeInput').describe('Element type discriminator selecting the declared screen component.'),
+    fromParam: Identifier.describe('Declared parameter key edited as the start date of the range.'),
+    toParam: Identifier.describe('Declared parameter key edited as the end date of the range.'),
+    label: z.string().min(1).max(60).describe('Display label for this element.'),
   }),
 
   /** 12. re-run with the current settings */
-  z.strictObject({ ...base, type: z.literal('RunButton'), label: z.string().min(1).max(40).default('Run') }),
+  z.strictObject({ ...base, type: z.literal('RunButton').describe('Element type discriminator selecting the declared screen component.'), label: z.string().min(1).max(40).default('Run').describe('Button label, defaulting to Run when omitted.') }),
 ] as const;
 
 /**
@@ -157,8 +157,8 @@ export type UiElement = z.infer<typeof UiElement>;
 
 /** A flat map of elements plus the id of the outermost one. A Section's children make it a tree. */
 export const UiSpec = z.strictObject({
-  root: ElementId,
-  elements: boundedRecord(ElementId, UiElement, 60, 'screen elements'),
+  root: ElementId.describe('Element id of the outermost section in the screen tree.'),
+  elements: boundedRecord(ElementId, UiElement, 60, 'screen elements').describe('Map from element ids to their screen definitions, with section children linking the tree.'),
 });
 export type UiSpec = z.infer<typeof UiSpec>;
 

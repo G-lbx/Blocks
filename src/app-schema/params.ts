@@ -8,23 +8,23 @@ import { FieldType, Identifier, IsoDate, ParamValue } from './fields.ts';
  */
 export const ParamDecl = z
   .strictObject({
-    key: Identifier,
-    label: z.string().min(1).max(80),
-    type: FieldType,
+    key: Identifier.describe('Unique parameter name used by controls, filters, and parameter references.'),
+    label: z.string().min(1).max(80).describe('Display label for this setting.'),
+    type: FieldType.describe('Value type of the setting, either text, number, date, or boolean.'),
     /** `true` turns a text parameter into a list, which is how a watchlist is held. */
-    list: z.boolean().optional(),
+    list: z.boolean().optional().describe('Whether a text setting holds a list of strings, treating it as a scalar when omitted.'),
     /** Only a JSON scalar, or a list of strings. See ParamValue: this is a deliberate limit. */
-    default: ParamValue.optional(),
-    min: z.number().finite().optional(),
-    max: z.number().finite().optional(),
-    step: z.number().finite().positive().optional(),
-    unit: z.string().min(1).max(16).optional(),
+    default: ParamValue.optional().describe('Initial value used when no run value is supplied, leaving the value undefined when omitted.'),
+    min: z.number().finite().optional().describe('Optional minimum numeric value in the parameter units, with no declared lower bound when omitted.'),
+    max: z.number().finite().optional().describe('Optional maximum numeric value in the parameter units, with no declared upper bound when omitted.'),
+    step: z.number().finite().positive().optional().describe('Optional positive numeric increment in the parameter units, with no increment declared when omitted.'),
+    unit: z.string().min(1).max(16).optional().describe('Optional unit label of 1 to 16 characters, with no unit label when omitted.'),
     /** Present makes this a fixed-choice parameter, shown as a dropdown. */
     options: z
-      .array(z.strictObject({ value: z.string().min(1).max(200), label: z.string().min(1).max(200) }))
+      .array(z.strictObject({ value: z.string().min(1).max(200).describe('Stored non-empty text value for this choice, unique within the setting.'), label: z.string().min(1).max(200).describe('Display label for this choice.') }))
       .min(1)
       .max(100)
-      .optional(),
+      .optional().describe('Allowed text choices shown as a dropdown, with no fixed choices when omitted and disallowed for list settings.'),
   })
   .superRefine((p, ctx) => {
     const err = (message: string, path: (string | number)[]) =>

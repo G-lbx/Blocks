@@ -12,9 +12,9 @@ import { OperationParams, type OperationName } from './operations.ts';
  * application a stranger wrote.
  */
 const base = {
-  id: Identifier,
-  title: z.string().min(1).max(120).optional(),
-  key: z.boolean().optional(),
+  id: Identifier.describe('Unique step name that also names its output in the namespace shared with data requirement keys.'),
+  title: z.string().min(1).max(120).optional().describe('Optional display title for the calculation, with no title specified when omitted.'),
+  key: z.boolean().optional().describe('Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.'),
 };
 
 /**
@@ -28,10 +28,10 @@ const base = {
 const operationStep = <N extends Exclude<OperationName, 'ai'>>(name: N) =>
   z.strictObject({
     ...base,
-    kind: z.literal('operation'),
-    op: z.literal(name as Exclude<OperationName, 'ai'>),
-    input: Identifier,
-    params: OperationParams[name] as z.ZodType,
+    kind: z.literal('operation').describe('Step discriminator identifying a named operation.'),
+    op: z.literal(name as Exclude<OperationName, 'ai'>).describe('Named operation selected by this schema branch.'),
+    input: Identifier.describe('Data requirement key or step id of the primary input table, which is the first table for join.'),
+    params: (OperationParams[name] as z.ZodType).describe('Parameters for the selected operation.'),
   });
 
 type OperationStepSchema = ReturnType<typeof operationStep>;
@@ -55,26 +55,26 @@ const NamedOperation = z.discriminatedUnion(
 /** A raw SQL step. Checked by DuckDB's own parser at validation time, not by string matching. */
 const SqlStep = z.strictObject({
   ...base,
-  kind: z.literal('sql'),
+  kind: z.literal('sql').describe('Step discriminator identifying a SQL calculation.'),
   /** Declared inputs. Rule 4 of the allow-list also derives these from the parse tree. */
-  input: z.array(Identifier).max(8).optional(),
-  sql: z.string().min(1).max(20000),
+  input: z.array(Identifier).max(8).optional().describe('Declared relation names available to the SQL query, with no relations declared when omitted.'),
+  sql: z.string().min(1).max(20000).describe('Read-only SQL query checked by the SQL validator against declared inputs.'),
 });
 
 /** A one-line formula producing a single value, which later steps may use in expressions. */
 const ExpressionStep = z.strictObject({
   ...base,
-  kind: z.literal('expression'),
-  input: Identifier.optional(),
-  expr: Expr,
+  kind: z.literal('expression').describe('Step discriminator identifying a scalar expression.'),
+  input: Identifier.optional().describe('Optional data requirement key or step id declared as input, with no input declared when omitted.'),
+  expr: Expr.describe('Formula intended to produce a single value addressable by this step id.'),
 });
 
 /** The AI working as one step of the running application. Spec section 10. */
 const AiStep = z.strictObject({
   ...base,
-  kind: z.literal('ai'),
-  input: Identifier,
-  params: OperationParams.ai,
+  kind: z.literal('ai').describe('Step discriminator identifying a row interpretation step.'),
+  input: Identifier.describe('Data requirement key or step id providing the input rows.'),
+  params: OperationParams.ai.describe('Processing limits, instructions, output shape, and error policy for this step.'),
 });
 
 /**
@@ -84,14 +84,14 @@ const AiStep = z.strictObject({
  */
 const CodeStep = z.strictObject({
   ...base,
-  kind: z.literal('code'),
-  input: z.array(Identifier).min(1).max(3),
+  kind: z.literal('code').describe('Step discriminator identifying a sandboxed code calculation.'),
+  input: z.array(Identifier).min(1).max(3).describe('One to three declared input relation names.'),
   output: z.strictObject({
-    columns: z.array(z.strictObject({ name: ColumnName, type: FieldType })).min(1).max(64),
-  }),
+    columns: z.array(z.strictObject({ name: ColumnName.describe('Output table column name.'), type: FieldType.describe('Output table column data type.') })).min(1).max(64).describe('One to 64 column declarations for the result table.'),
+  }).describe('Declared columns and types for the result table.'),
   /** `true` gives the body a `state` object carried from the previous successful run. 64 KB cap. */
-  carry_state: z.boolean().default(false),
-  body: z.string().min(1).max(40000),
+  carry_state: z.boolean().default(false).describe('Whether state from the previous successful run is available, capped at 64 KB and defaulting to false when omitted.'),
+  body: z.string().min(1).max(40000).describe('Sandboxed JavaScript body containing 1 to 40000 characters.'),
 });
 
 export const ComputeStep = z.union([NamedOperation, SqlStep, ExpressionStep, AiStep, CodeStep]);

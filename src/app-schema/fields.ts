@@ -6,11 +6,11 @@ export type FieldType = z.infer<typeof FieldType>;
 
 /** A column, as the data layer describes it. */
 export const FieldSpec = z.strictObject({
-  name: z.string().min(1),
-  label: z.string().min(1),
-  type: FieldType,
-  unit: z.string().min(1).optional(),
-  nullable: z.boolean(),
+  name: z.string().min(1).describe('Column name as exposed by the data layer.'),
+  label: z.string().min(1).describe('Display label for the column.'),
+  type: FieldType.describe('Column data type, either text, number, date, or boolean.'),
+  unit: z.string().min(1).optional().describe('Optional unit label for the column values, with no unit specified when omitted.'),
+  nullable: z.boolean().describe('Whether the column permits null values.'),
 });
 export type FieldSpec = z.infer<typeof FieldSpec>;
 
@@ -72,7 +72,7 @@ export const ColumnName = noAddress(z.string().min(1).max(128));
 export function intOrParam(min: number, max: number) {
   return z.union([
     z.number().int().min(min).max(max),
-    z.strictObject({ param: Identifier }),
+    z.strictObject({ param: Identifier.describe('Declared parameter key supplying the integer value at run time.') }),
   ]);
 }
 

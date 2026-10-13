@@ -158,3 +158,11 @@ test('skill routes serve published content and reject unknown paths and traversa
     assert.equal((await get(`/api/skill/files/${path}`)).response.statusCode, 404);
   }
 });
+
+test('the commented skeleton is labelled jsonc and its document parses without explanations', () => {
+  const skeleton = markdown.match(/```jsonc\n([\s\S]*?)```/);
+  assert.ok(skeleton);
+  assert.ok(markdown.indexOf('The comments are explanations, not part of the document.') < skeleton.index!);
+  const document = JSON.parse(skeleton[1]!.split('\n').map((line) => line.replace(/ \/\/ .*$/, '')).join('\n'));
+  assert.equal(validateApplication(document).ok, true);
+});

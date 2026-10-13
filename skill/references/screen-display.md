@@ -14,10 +14,10 @@ Show a note with an optional title and semantic tone.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| text | string | yes | text; minLength: 1; maxLength: 2000 |
-| title | string | no | title; minLength: 1; maxLength: 120 |
-| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | tone |
-| type | "Callout" | yes | type |
+| text | string; minLength: 1; maxLength: 2000 | yes | Text content displayed by the element. |
+| title | string; minLength: 1; maxLength: 120 | no | Optional heading text for this element, with no heading specified when omitted. |
+| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
+| type | "Callout" | yes | Element type discriminator selecting the declared screen component. |
 
 Example:
 
@@ -34,16 +34,16 @@ Show result rows as items with titles and optional bodies, links, tones and grou
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| emptyHint | string | no | empty Hint; minLength: 1; maxLength: 200 |
-| from | string | yes | from; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| groupBy | string | no | group By; minLength: 1; maxLength: 128 |
-| itemBody | string | no | item Body; minLength: 1; maxLength: 128 |
-| itemLink | string | no | item Link; minLength: 1; maxLength: 128 |
-| itemTitle | string | yes | item Title; minLength: 1; maxLength: 128 |
-| itemTone | string | no | item Tone; minLength: 1; maxLength: 128 |
-| title | string | no | title; minLength: 1; maxLength: 120 |
-| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | tone |
-| type | "List" | yes | type |
+| emptyHint | string; minLength: 1; maxLength: 200 | no | Optional message for an empty result, with no custom message when omitted. |
+| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| groupBy | string; minLength: 1; maxLength: 128 | no | Optional result column used to group list items, with no grouping column when omitted. |
+| itemBody | string; minLength: 1; maxLength: 128 | no | Optional result column supplying each list item body, with no body column when omitted. |
+| itemLink | string; minLength: 1; maxLength: 128 | no | Optional result column supplying each list item link, with no link column when omitted. |
+| itemTitle | string; minLength: 1; maxLength: 128 | yes | Result column supplying each list item title. |
+| itemTone | string; minLength: 1; maxLength: 128 | no | Optional result column supplying each list item tone, with no per-item tone column when omitted. |
+| title | string; minLength: 1; maxLength: 120 | no | Optional heading text for this element, with no heading specified when omitted. |
+| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
+| type | "List" | yes | Element type discriminator selecting the declared screen component. |
 
 Example:
 
@@ -61,14 +61,14 @@ Show one formatted result value with an optional change and unit.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| change | string | no | change; minLength: 1; maxLength: 128 |
-| format | "number" / "money" / "percent" / "integer" | no | format; default: "number" |
-| from | string | yes | from; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| label | string | yes | label; minLength: 1; maxLength: 60 |
-| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | tone |
-| type | "Metric" | yes | type |
-| unit | string | no | unit; minLength: 1; maxLength: 16 |
-| value | string | yes | value; minLength: 1; maxLength: 128 |
+| change | string; minLength: 1; maxLength: 128 | no | Optional result column providing the metric change, with no change column when omitted. |
+| format | "number" / "money" / "percent" / "integer"; default: "number" | no | Metric display format, defaulting to number when omitted. |
+| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
+| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
+| type | "Metric" | yes | Element type discriminator selecting the declared screen component. |
+| unit | string; minLength: 1; maxLength: 16 | no | Optional displayed unit label, with no unit label when omitted. |
+| value | string; minLength: 1; maxLength: 128 | yes | Result column providing the metric value. |
 
 Example:
 
@@ -87,16 +87,16 @@ Show result rows in named, formatted columns with pagination.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| columns | array of object | yes | columns; minItems: 1; maxItems: 40 |
-| columns[].col | string | yes | col; minLength: 1; maxLength: 128 |
-| columns[].format | "text" / "number" / "money" / "percent" / "date" / "integer" | no | format |
-| columns[].label | string | no | label; minLength: 1; maxLength: 60 |
-| emptyHint | string | no | empty Hint; minLength: 1; maxLength: 200 |
-| from | string | yes | from; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| pageSize | integer | no | page Size; minimum: 5; maximum: 200; default: 25 |
-| title | string | no | title; minLength: 1; maxLength: 120 |
-| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | tone |
-| type | "Table" | yes | type |
+| columns | array of object; minItems: 1; maxItems: 40 | yes | Ordered declarations of the result columns displayed in the table. |
+| columns[].col | string; minLength: 1; maxLength: 128 | yes | Result column to display in this table column. |
+| columns[].format | "text" / "number" / "money" / "percent" / "date" / "integer" | no | Optional display format for this column, with no format specified when omitted. |
+| columns[].label | string; minLength: 1; maxLength: 60 | no | Optional display label for the column, with no label specified when omitted. |
+| emptyHint | string; minLength: 1; maxLength: 200 | no | Optional message for an empty result, with no custom message when omitted. |
+| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| pageSize | integer; minimum: 5; maximum: 200; default: 25 | no | Number of table rows per page, defaulting to 25 when omitted. |
+| title | string; minLength: 1; maxLength: 120 | no | Optional heading text for this element, with no heading specified when omitted. |
+| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
+| type | "Table" | yes | Element type discriminator selecting the declared screen component. |
 
 Example:
 
@@ -118,10 +118,10 @@ Show prose as a heading, body or caption.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| emphasis | "heading" / "body" / "caption" | no | emphasis; default: "body" |
-| text | string | yes | text; minLength: 1; maxLength: 4000 |
-| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | tone |
-| type | "Text" | yes | type |
+| emphasis | "heading" / "body" / "caption"; default: "body" | no | Text presentation role, defaulting to body when omitted. |
+| text | string; minLength: 1; maxLength: 4000 | yes | Text content displayed by the element. |
+| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
+| type | "Text" | yes | Element type discriminator selecting the declared screen component. |
 
 Example:
 

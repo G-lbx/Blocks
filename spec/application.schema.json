@@ -3,11 +3,13 @@
   "additionalProperties": false,
   "properties": {
     "$schema": {
+      "description": "Optional specification identifier in an exported document, ignored by document validation when omitted or present.",
       "maxLength": 200,
       "minLength": 1,
       "type": "string"
     },
     "compute": {
+      "description": "Named calculation steps and their dependencies, allowing an empty array for no calculations.",
       "items": {
         "anyOf": [
           {
@@ -16,28 +18,35 @@
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "filter",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "where": {
+                        "description": "Boolean expression that keeps only input rows for which it is true.",
                         "maxLength": 2000,
                         "minLength": 1,
                         "type": "string"
@@ -49,6 +58,7 @@
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -67,26 +77,32 @@
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "derive",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "columns": {
                         "additionalProperties": {
@@ -94,6 +110,7 @@
                           "minLength": 1,
                           "type": "string"
                         },
+                        "description": "Map from each new output column name to the expression calculated for every input row.",
                         "propertyNames": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -108,6 +125,7 @@
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -126,28 +144,35 @@
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "join",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "asof_on": {
+                        "description": "Ordered matching columns as [column in the input table, column in the right table], required for asof and adding no ordered match when omitted for other join kinds.",
                         "items": false,
                         "maxItems": 2,
                         "minItems": 2,
@@ -166,6 +191,7 @@
                         "type": "array"
                       },
                       "direction": {
+                        "description": "As-of matching direction, defaulting to backward for the latest right row at or before the input row, with forward choosing the earliest at or after it and nearest currently unsupported.",
                         "enum": [
                           "backward",
                           "forward",
@@ -174,6 +200,7 @@
                         "type": "string"
                       },
                       "how": {
+                        "description": "Join kind, retaining matching rows for inner or all input rows for left and asof.",
                         "enum": [
                           "inner",
                           "left",
@@ -182,6 +209,7 @@
                         "type": "string"
                       },
                       "on": {
+                        "description": "Pairs of equality keys in the order [column in the input table, column in the right table].",
                         "items": {
                           "items": false,
                           "maxItems": 2,
@@ -205,6 +233,7 @@
                         "type": "array"
                       },
                       "right": {
+                        "description": "Data requirement key or step id of the second table, while the step input names the first table.",
                         "pattern": "^[a-z][a-z0-9_]{0,39}$",
                         "type": "string"
                       }
@@ -217,6 +246,7 @@
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -235,28 +265,35 @@
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "aggregate",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "by": {
+                        "description": "Grouping columns, with an empty array producing one summary across the whole input.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -266,15 +303,18 @@
                         "type": "array"
                       },
                       "metrics": {
+                        "description": "Summary definitions producing one output column each per group.",
                         "items": {
                           "additionalProperties": false,
                           "properties": {
                             "as": {
+                              "description": "Name of the output column holding this summary.",
                               "maxLength": 128,
                               "minLength": 1,
                               "type": "string"
                             },
                             "fn": {
+                              "description": "Summary function to apply, with stddev and var using sample statistics.",
                               "enum": [
                                 "sum",
                                 "mean",
@@ -290,11 +330,13 @@
                               "type": "string"
                             },
                             "of": {
+                              "description": "Input column to summarise, required except for count, which counts all rows when omitted.",
                               "maxLength": 128,
                               "minLength": 1,
                               "type": "string"
                             },
                             "p": {
+                              "description": "Quantile fraction from 0 to 1, required for quantile and unused by other summary functions.",
                               "maximum": 1,
                               "minimum": 0,
                               "type": "number"
@@ -318,6 +360,7 @@
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -336,37 +379,46 @@
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "sort_limit",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "by": {
+                        "description": "Sort columns and directions in priority order.",
                         "items": {
                           "additionalProperties": false,
                           "properties": {
                             "col": {
+                              "description": "Input column used to order rows.",
                               "maxLength": 128,
                               "minLength": 1,
                               "type": "string"
                             },
                             "dir": {
+                              "description": "Sort direction, ascending for asc or descending for desc.",
                               "enum": [
                                 "asc",
                                 "desc"
@@ -395,6 +447,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "param": {
+                                "description": "Declared parameter key supplying the integer value at run time.",
                                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                 "type": "string"
                               }
@@ -404,7 +457,8 @@
                             ],
                             "type": "object"
                           }
-                        ]
+                        ],
+                        "description": "Maximum number of output rows, supplied as an integer or parameter reference, with no row limit when omitted."
                       },
                       "offset": {
                         "anyOf": [
@@ -417,6 +471,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "param": {
+                                "description": "Declared parameter key supplying the integer value at run time.",
                                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                 "type": "string"
                               }
@@ -426,7 +481,8 @@
                             ],
                             "type": "object"
                           }
-                        ]
+                        ],
+                        "description": "Number of sorted rows to skip, supplied as an integer or parameter reference, defaulting to zero when omitted."
                       }
                     },
                     "required": [
@@ -435,6 +491,7 @@
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -453,33 +510,41 @@
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "window",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "as": {
+                        "description": "Name of the new output column containing the window calculation.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "fn": {
+                        "description": "Calculation applied within each frame, with stddev using sample standard deviation and count counting non-null values.",
                         "enum": [
                           "sum",
                           "mean",
@@ -494,6 +559,7 @@
                       },
                       "frame": {
                         "additionalProperties": false,
+                        "description": "Inclusive frame around the current row using row counts or ordered-value distances.",
                         "properties": {
                           "following": {
                             "anyOf": [
@@ -506,6 +572,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "param": {
+                                    "description": "Declared parameter key supplying the integer value at run time.",
                                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                     "type": "string"
                                   }
@@ -515,9 +582,11 @@
                                 ],
                                 "type": "object"
                               }
-                            ]
+                            ],
+                            "description": "Distance after the current row, as an integer or parameter reference, in rows for rows frames or order-column units for range frames, using days for dates and timestamps."
                           },
                           "kind": {
+                            "description": "Frame measure, using row counts for rows or ordered-value distances for range, measured in days for date or timestamp order columns.",
                             "enum": [
                               "rows",
                               "range"
@@ -535,6 +604,7 @@
                                 "additionalProperties": false,
                                 "properties": {
                                   "param": {
+                                    "description": "Declared parameter key supplying the integer value at run time.",
                                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                     "type": "string"
                                   }
@@ -544,7 +614,8 @@
                                 ],
                                 "type": "object"
                               }
-                            ]
+                            ],
+                            "description": "Distance before the current row, as an integer or parameter reference, in rows for rows frames or order-column units for range frames, using days for dates and timestamps."
                           }
                         },
                         "required": [
@@ -555,20 +626,24 @@
                         "type": "object"
                       },
                       "of": {
+                        "description": "Input column whose values are calculated within each frame.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "order_by": {
+                        "description": "Columns and directions defining row order within each partition.",
                         "items": {
                           "additionalProperties": false,
                           "properties": {
                             "col": {
+                              "description": "Input column used to order rows.",
                               "maxLength": 128,
                               "minLength": 1,
                               "type": "string"
                             },
                             "dir": {
+                              "description": "Sort direction, ascending for asc or descending for desc.",
                               "enum": [
                                 "asc",
                                 "desc"
@@ -587,6 +662,7 @@
                         "type": "array"
                       },
                       "partition_by": {
+                        "description": "Columns separating independent row groups, with all rows in one group when omitted.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -606,6 +682,7 @@
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -624,33 +701,41 @@
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "lag_change",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "as": {
+                        "description": "Name of the new output column containing the change.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "mode": {
+                        "description": "Change calculation, using current minus earlier for diff, current divided by earlier minus one for pct as a fraction, or the natural logarithm of their positive ratio for log.",
                         "enum": [
                           "diff",
                           "pct",
@@ -659,20 +744,24 @@
                         "type": "string"
                       },
                       "of": {
+                        "description": "Input column compared with its earlier value.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "order_by": {
+                        "description": "Columns and directions determining which rows are earlier.",
                         "items": {
                           "additionalProperties": false,
                           "properties": {
                             "col": {
+                              "description": "Input column used to order rows.",
                               "maxLength": 128,
                               "minLength": 1,
                               "type": "string"
                             },
                             "dir": {
+                              "description": "Sort direction, ascending for asc or descending for desc.",
                               "enum": [
                                 "asc",
                                 "desc"
@@ -691,6 +780,7 @@
                         "type": "array"
                       },
                       "partition_by": {
+                        "description": "Columns separating independent histories, with all rows in one history when omitted.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -710,6 +800,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "param": {
+                                "description": "Declared parameter key supplying the integer value at run time.",
                                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                 "type": "string"
                               }
@@ -719,7 +810,8 @@
                             ],
                             "type": "object"
                           }
-                        ]
+                        ],
+                        "description": "Number of ordered rows to look back within the partition, supplied as an integer or parameter reference."
                       }
                     },
                     "required": [
@@ -732,6 +824,7 @@
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -750,38 +843,47 @@
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "rank",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "as": {
+                        "description": "Name of the new output column containing the rank.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "by": {
+                        "description": "Input column whose values determine the rank.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "direction": {
+                        "description": "Ascending or descending order used to assign ranks.",
                         "enum": [
                           "asc",
                           "desc"
@@ -789,6 +891,7 @@
                         "type": "string"
                       },
                       "method": {
+                        "description": "Ranking rule, using gaps for rank, no gaps for dense, distinct row numbers for row_number, or a fraction from 0 to 1 for percentile.",
                         "enum": [
                           "rank",
                           "dense",
@@ -798,6 +901,7 @@
                         "type": "string"
                       },
                       "within": {
+                        "description": "Columns separating independent ranking groups, with all rows ranked together when omitted.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -816,6 +920,7 @@
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -834,47 +939,58 @@
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "zscore",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "as": {
+                        "description": "Name of the new output column containing the dimensionless standard score.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "of": {
+                        "description": "Input column standardised as its value minus the mean divided by sample standard deviation.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "order_by": {
+                        "description": "Columns and directions defining rolling row order, required when window is set and ignored otherwise.",
                         "items": {
                           "additionalProperties": false,
                           "properties": {
                             "col": {
+                              "description": "Input column used to order rows.",
                               "maxLength": 128,
                               "minLength": 1,
                               "type": "string"
                             },
                             "dir": {
+                              "description": "Sort direction, ascending for asc or descending for desc.",
                               "enum": [
                                 "asc",
                                 "desc"
@@ -903,6 +1019,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "param": {
+                                "description": "Declared parameter key supplying the integer value at run time.",
                                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                 "type": "string"
                               }
@@ -912,9 +1029,11 @@
                             ],
                             "type": "object"
                           }
-                        ]
+                        ],
+                        "description": "Rolling frame size in rows including the current row, supplied as an integer or parameter reference, requiring that many non-null values and using the entire group when omitted."
                       },
                       "within": {
+                        "description": "Columns separating independent standardisation groups, with all rows in one group when omitted.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -931,6 +1050,7 @@
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -949,28 +1069,35 @@
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "resample",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "by": {
+                        "description": "Additional grouping columns kept separate within each period, with no additional grouping when omitted.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -980,20 +1107,24 @@
                         "type": "array"
                       },
                       "date_col": {
+                        "description": "Input date column whose name is preserved in the output and whose value becomes the first day of each period.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "metrics": {
+                        "description": "Summary definitions calculated for each period and additional group.",
                         "items": {
                           "additionalProperties": false,
                           "properties": {
                             "as": {
+                              "description": "Name of the output column holding this summary.",
                               "maxLength": 128,
                               "minLength": 1,
                               "type": "string"
                             },
                             "fn": {
+                              "description": "Summary function to apply, with stddev and var using sample statistics.",
                               "enum": [
                                 "sum",
                                 "mean",
@@ -1009,11 +1140,13 @@
                               "type": "string"
                             },
                             "of": {
+                              "description": "Input column to summarise, required except for count, which counts all rows when omitted.",
                               "maxLength": 128,
                               "minLength": 1,
                               "type": "string"
                             },
                             "p": {
+                              "description": "Quantile fraction from 0 to 1, required for quantile and unused by other summary functions.",
                               "maximum": 1,
                               "minimum": 0,
                               "type": "number"
@@ -1030,6 +1163,7 @@
                         "type": "array"
                       },
                       "to": {
+                        "description": "Calendar period to aggregate into, with weeks starting on Monday.",
                         "enum": [
                           "week",
                           "month",
@@ -1047,6 +1181,7 @@
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1065,28 +1200,35 @@
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "pivot",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "agg": {
+                        "description": "Summary function for each pivot cell, with quantile currently unsupported.",
                         "enum": [
                           "sum",
                           "mean",
@@ -1102,6 +1244,7 @@
                         "type": "string"
                       },
                       "index": {
+                        "description": "Columns identifying each output row and grouping the pivoted values.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -1112,11 +1255,13 @@
                         "type": "array"
                       },
                       "on": {
+                        "description": "Input category column whose distinct values become output columns.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "values": {
+                        "description": "Input column whose values are summarised in each pivot cell.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
@@ -1131,6 +1276,7 @@
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1149,28 +1295,35 @@
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "describe",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "columns": {
+                        "description": "Numeric input columns to summarise, defaulting to all numeric input columns when omitted.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -1183,6 +1336,7 @@
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1201,28 +1355,35 @@
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "correlate",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "columns": {
+                        "description": "Input columns for which each distinct pair receives a correlation result.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -1233,6 +1394,7 @@
                         "type": "array"
                       },
                       "method": {
+                        "description": "Correlation method, using raw values for pearson or average ranks for spearman.",
                         "enum": [
                           "pearson",
                           "spearman"
@@ -1240,6 +1402,7 @@
                         "type": "string"
                       },
                       "min_periods": {
+                        "description": "Minimum count of rows with both values present before returning a correlation, with no additional count threshold when omitted.",
                         "maximum": 100000,
                         "minimum": 2,
                         "type": "integer"
@@ -1252,6 +1415,7 @@
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1270,28 +1434,35 @@
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "regress",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "by": {
+                        "description": "Columns separating independent regression groups, with one fit across the input when omitted.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -1301,6 +1472,7 @@
                         "type": "array"
                       },
                       "x": {
+                        "description": "Predictor input columns for the regression, allowing 1 to 16 names in the schema.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -1311,6 +1483,7 @@
                         "type": "array"
                       },
                       "y": {
+                        "description": "Dependent input column to fit.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
@@ -1323,6 +1496,7 @@
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1341,32 +1515,40 @@
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "adjust_price",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "base_date": {
+                        "description": "Forward adjustment cutoff in YYYY-MM-DD form, using the latest factor on or before this date or the latest available factor date per security when omitted and disallowed for backward adjustment.",
                         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                         "type": "string"
                       },
                       "date": {
+                        "description": "Trading date columns in the order [column in the input table, column in the factor table], matching the latest factor on or before each input date.",
                         "items": false,
                         "maxItems": 2,
                         "minItems": 2,
@@ -1385,15 +1567,18 @@
                         "type": "array"
                       },
                       "factor_col": {
+                        "description": "Column in the factor table containing the cumulative multiplicative adjustment factor.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "factor_table": {
+                        "description": "Data requirement key or step id of the cumulative adjustment factor table, distinct from the input price table.",
                         "pattern": "^[a-z][a-z0-9_]{0,39}$",
                         "type": "string"
                       },
                       "key": {
+                        "description": "Security key columns in the order [column in the input table, column in the factor table].",
                         "items": false,
                         "maxItems": 2,
                         "minItems": 2,
@@ -1412,6 +1597,7 @@
                         "type": "array"
                       },
                       "mode": {
+                        "description": "Adjustment direction, with backward multiplying prices by their dated factor and forward dividing that product by the base factor, using the latest factor date for each security when base_date is omitted.",
                         "enum": [
                           "forward",
                           "backward"
@@ -1419,6 +1605,7 @@
                         "type": "string"
                       },
                       "price_cols": {
+                        "description": "Input price columns replaced by adjusted values under the same names and in the same price units.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -1440,6 +1627,7 @@
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1458,42 +1646,52 @@
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "irr",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "amount_col": {
+                        "description": "Cash flow amount column in a consistent monetary unit, with payments out negative and receipts positive.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "date_col": {
+                        "description": "Cash flow date column used to count elapsed days over a 365-day year.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "guess": {
+                        "description": "Initial annual rate as a fraction for the iterative solver, defaulting to 0.1 when omitted.",
                         "type": "number"
                       },
                       "max_iter": {
                         "default": 100,
+                        "description": "Maximum number of Newton iterations before the fallback solver, defaulting to 100 when omitted.",
                         "maximum": 100,
                         "minimum": 1,
                         "type": "integer"
@@ -1506,6 +1704,7 @@
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1524,37 +1723,46 @@
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "factor",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "as_of": {
+                        "description": "Latest eligible trading date in YYYY-MM-DD form, returning each security latest row on or before it or its latest available row when omitted.",
                         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                         "type": "string"
                       },
                       "factor": {
+                        "description": "Name of a supported market measure to calculate from the input daily rows.",
                         "maxLength": 60,
                         "minLength": 1,
                         "type": "string"
                       },
                       "universe": {
+                        "description": "Data requirement key or step id whose ts_code column restricts the securities, with no universe restriction when omitted.",
                         "pattern": "^[a-z][a-z0-9_]{0,39}$",
                         "type": "string"
                       }
@@ -1565,6 +1773,7 @@
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1585,10 +1794,12 @@
             "additionalProperties": false,
             "properties": {
               "id": {
+                "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "input": {
+                "description": "Declared relation names available to the SQL query, with no relations declared when omitted.",
                 "items": {
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
@@ -1597,18 +1808,22 @@
                 "type": "array"
               },
               "key": {
+                "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                 "type": "boolean"
               },
               "kind": {
                 "const": "sql",
+                "description": "Step discriminator identifying a SQL calculation.",
                 "type": "string"
               },
               "sql": {
+                "description": "Read-only SQL query checked by the SQL validator against declared inputs.",
                 "maxLength": 20000,
                 "minLength": 1,
                 "type": "string"
               },
               "title": {
+                "description": "Optional display title for the calculation, with no title specified when omitted.",
                 "maxLength": 120,
                 "minLength": 1,
                 "type": "string"
@@ -1625,26 +1840,32 @@
             "additionalProperties": false,
             "properties": {
               "expr": {
+                "description": "Formula intended to produce a single value addressable by this step id.",
                 "maxLength": 2000,
                 "minLength": 1,
                 "type": "string"
               },
               "id": {
+                "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "input": {
+                "description": "Optional data requirement key or step id declared as input, with no input declared when omitted.",
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "key": {
+                "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                 "type": "boolean"
               },
               "kind": {
                 "const": "expression",
+                "description": "Step discriminator identifying a scalar expression.",
                 "type": "string"
               },
               "title": {
+                "description": "Optional display title for the calculation, with no title specified when omitted.",
                 "maxLength": 120,
                 "minLength": 1,
                 "type": "string"
@@ -1661,30 +1882,37 @@
             "additionalProperties": false,
             "properties": {
               "id": {
+                "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "input": {
+                "description": "Data requirement key or step id providing the input rows.",
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "key": {
+                "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                 "type": "boolean"
               },
               "kind": {
                 "const": "ai",
+                "description": "Step discriminator identifying a row interpretation step.",
                 "type": "string"
               },
               "params": {
                 "additionalProperties": false,
+                "description": "Processing limits, instructions, output shape, and error policy for this step.",
                 "properties": {
                   "instructions": {
+                    "description": "Instructions for interpreting the input rows, containing 1 to 4000 characters.",
                     "maxLength": 4000,
                     "minLength": 1,
                     "type": "string"
                   },
                   "max_input_chars": {
                     "default": 20000,
+                    "description": "Maximum input text length in characters, defaulting to 20000 when omitted.",
                     "maximum": 60000,
                     "minimum": 100,
                     "type": "integer"
@@ -1700,6 +1928,7 @@
                         "additionalProperties": false,
                         "properties": {
                           "param": {
+                            "description": "Declared parameter key supplying the integer value at run time.",
                             "pattern": "^[a-z][a-z0-9_]{0,39}$",
                             "type": "string"
                           }
@@ -1710,9 +1939,11 @@
                         "type": "object"
                       }
                     ],
-                    "default": 50
+                    "default": 50,
+                    "description": "Maximum input row count as an integer or parameter reference, defaulting to 50 when omitted."
                   },
                   "mode": {
+                    "description": "Requested processing scope, either the whole input or each row separately.",
                     "enum": [
                       "whole",
                       "per_row"
@@ -1721,6 +1952,7 @@
                   },
                   "on_error": {
                     "default": "null",
+                    "description": "Declared error policy, either null or fail, defaulting to null when omitted.",
                     "enum": [
                       "null",
                       "fail"
@@ -1728,12 +1960,14 @@
                     "type": "string"
                   },
                   "output": {
+                    "description": "Declared result shape, either text, an enumerated string, or an object of typed fields.",
                     "oneOf": [
                       {
                         "additionalProperties": false,
                         "properties": {
                           "kind": {
                             "const": "text",
+                            "description": "Result shape discriminator selecting text, enum, or object.",
                             "type": "string"
                           }
                         },
@@ -1747,9 +1981,11 @@
                         "properties": {
                           "kind": {
                             "const": "enum",
+                            "description": "Result shape discriminator selecting text, enum, or object.",
                             "type": "string"
                           },
                           "values": {
+                            "description": "Allowed non-empty string result values for an enum output, containing 2 to 32 entries.",
                             "items": {
                               "minLength": 1,
                               "type": "string"
@@ -1777,6 +2013,7 @@
                               ],
                               "type": "string"
                             },
+                            "description": "Map of output column names to string, number, or boolean types, containing 1 to 32 fields.",
                             "propertyNames": {
                               "maxLength": 128,
                               "minLength": 1,
@@ -1786,6 +2023,7 @@
                           },
                           "kind": {
                             "const": "object",
+                            "description": "Result shape discriminator selecting text, enum, or object.",
                             "type": "string"
                           }
                         },
@@ -1806,6 +2044,7 @@
                 "type": "object"
               },
               "title": {
+                "description": "Optional display title for the calculation, with no title specified when omitted.",
                 "maxLength": 120,
                 "minLength": 1,
                 "type": "string"
@@ -1823,19 +2062,23 @@
             "additionalProperties": false,
             "properties": {
               "body": {
+                "description": "Sandboxed JavaScript body containing 1 to 40000 characters.",
                 "maxLength": 40000,
                 "minLength": 1,
                 "type": "string"
               },
               "carry_state": {
                 "default": false,
+                "description": "Whether state from the previous successful run is available, capped at 64 KB and defaulting to false when omitted.",
                 "type": "boolean"
               },
               "id": {
+                "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "input": {
+                "description": "One to three declared input relation names.",
                 "items": {
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
@@ -1845,25 +2088,31 @@
                 "type": "array"
               },
               "key": {
+                "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                 "type": "boolean"
               },
               "kind": {
                 "const": "code",
+                "description": "Step discriminator identifying a sandboxed code calculation.",
                 "type": "string"
               },
               "output": {
                 "additionalProperties": false,
+                "description": "Declared columns and types for the result table.",
                 "properties": {
                   "columns": {
+                    "description": "One to 64 column declarations for the result table.",
                     "items": {
                       "additionalProperties": false,
                       "properties": {
                         "name": {
+                          "description": "Output table column name.",
                           "maxLength": 128,
                           "minLength": 1,
                           "type": "string"
                         },
                         "type": {
+                          "description": "Output table column data type.",
                           "enum": [
                             "text",
                             "number",
@@ -1890,6 +2139,7 @@
                 "type": "object"
               },
               "title": {
+                "description": "Optional display title for the calculation, with no title specified when omitted.",
                 "maxLength": 120,
                 "minLength": 1,
                 "type": "string"
@@ -1910,32 +2160,39 @@
       "type": "array"
     },
     "data": {
+      "description": "Named data requirements to bind before running, allowing an empty array for no requirements.",
       "items": {
         "additionalProperties": false,
         "properties": {
           "datasetHint": {
+            "description": "Optional dataset suggestion for the person or resolver, with no suggestion when omitted and no binding established by this field.",
             "maxLength": 100,
             "minLength": 1,
             "type": "string"
           },
           "fields": {
+            "description": "Columns requested from the bound dataset with their types and mapping requirements.",
             "items": {
               "additionalProperties": false,
               "properties": {
                 "name": {
+                  "description": "Column name exposed to calculations after mapping the bound dataset.",
                   "maxLength": 128,
                   "minLength": 1,
                   "type": "string"
                 },
                 "required": {
+                  "description": "Whether this column is required for the data requirement.",
                   "type": "boolean"
                 },
                 "semantic": {
+                  "description": "Optional shared meaning such as security_code or trade_date used to help column mapping, with no semantic hint when omitted.",
                   "maxLength": 40,
                   "minLength": 1,
                   "type": "string"
                 },
                 "type": {
+                  "description": "Required data type for the mapped column.",
                   "enum": [
                     "text",
                     "number",
@@ -1957,15 +2214,18 @@
             "type": "array"
           },
           "filters": {
+            "description": "Parameter-based filter requests, with no filters requested when omitted.",
             "items": {
               "additionalProperties": false,
               "properties": {
                 "field": {
+                  "description": "Requirement column on which the filter operates.",
                   "maxLength": 128,
                   "minLength": 1,
                   "type": "string"
                 },
                 "op": {
+                  "description": "Comparison applied between the field and the named parameter value.",
                   "enum": [
                     "eq",
                     "neq",
@@ -1980,6 +2240,7 @@
                   "type": "string"
                 },
                 "param": {
+                  "description": "Declared parameter key supplying the filter value rather than a literal in the document.",
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
                 }
@@ -1995,6 +2256,7 @@
             "type": "array"
           },
           "grain": {
+            "description": "Optional declared time granularity of the requested rows, with none specified when omitted.",
             "enum": [
               "daily",
               "weekly",
@@ -2006,23 +2268,28 @@
             "type": "string"
           },
           "key": {
+            "description": "Unique relation name used to reference this data requirement from calculations.",
             "pattern": "^[a-z][a-z0-9_]{0,39}$",
             "type": "string"
           },
           "purpose": {
+            "description": "Optional explanation of why this data is needed, with no explanation when omitted.",
             "maxLength": 200,
             "minLength": 1,
             "type": "string"
           },
           "window": {
             "additionalProperties": false,
+            "description": "Optional trading-calendar lookback request, with no lookback request when omitted.",
             "properties": {
               "field": {
+                "description": "Requirement date column to which the requested lookback applies.",
                 "maxLength": 128,
                 "minLength": 1,
                 "type": "string"
               },
               "lookbackDays": {
+                "description": "Requested number of trading-calendar days rather than wall-clock days, from 1 to 3650, with 1 requesting a single trading day and no date-boundary resolution enforced by the schema.",
                 "exclusiveMinimum": 0,
                 "maximum": 3650,
                 "type": "integer"
@@ -2046,26 +2313,32 @@
     },
     "meta": {
       "additionalProperties": false,
+      "description": "Application name, description, version, and optional presentation and audit metadata.",
       "properties": {
         "description": {
+          "description": "Plain-language application description shown on the card and in the header.",
           "maxLength": 400,
           "minLength": 1,
           "type": "string"
         },
         "icon": {
+          "description": "Optional icon name checked against the supported icon list, with no icon specified when omitted.",
           "maxLength": 40,
           "minLength": 1,
           "type": "string"
         },
         "name": {
+          "description": "Application name shown to the person.",
           "maxLength": 80,
           "minLength": 1,
           "type": "string"
         },
         "provenance": {
           "additionalProperties": false,
+          "description": "Optional audit metadata, with no provenance recorded when omitted.",
           "properties": {
             "created_by": {
+              "description": "Audit origin category, either platform or external, which does not change document installation behaviour.",
               "enum": [
                 "platform",
                 "external"
@@ -2073,16 +2346,19 @@
               "type": "string"
             },
             "imported_at": {
+              "description": "Optional audit timestamp text of 1 to 40 characters, with no timestamp recorded when omitted.",
               "maxLength": 40,
               "minLength": 1,
               "type": "string"
             },
             "model": {
+              "description": "Optional audit label of 1 to 120 characters, absent when omitted.",
               "maxLength": 120,
               "minLength": 1,
               "type": "string"
             },
             "tool": {
+              "description": "Optional audit label of 1 to 120 characters, absent when omitted.",
               "maxLength": 120,
               "minLength": 1,
               "type": "string"
@@ -2094,11 +2370,13 @@
           "type": "object"
         },
         "spec_version": {
+          "description": "Specification version string, required to match the supported version by the validator.",
           "maxLength": 16,
           "minLength": 1,
           "type": "string"
         },
         "theme": {
+          "description": "Optional theme choice, with no application theme specified when omitted.",
           "enum": [
             "daylight",
             "night",
@@ -2108,6 +2386,7 @@
           "type": "string"
         },
         "updated_at": {
+          "description": "Optional update timestamp text of 1 to 40 characters, with no timestamp recorded when omitted.",
           "maxLength": 40,
           "minLength": 1,
           "type": "string"
@@ -2121,6 +2400,7 @@
       "type": "object"
     },
     "params": {
+      "description": "Declared settings referenced by controls and calculations, allowing an empty array for no settings.",
       "items": {
         "additionalProperties": false,
         "properties": {
@@ -2148,36 +2428,45 @@
                 "maxItems": 500,
                 "type": "array"
               }
-            ]
+            ],
+            "description": "Initial value used when no run value is supplied, leaving the value undefined when omitted."
           },
           "key": {
+            "description": "Unique parameter name used by controls, filters, and parameter references.",
             "pattern": "^[a-z][a-z0-9_]{0,39}$",
             "type": "string"
           },
           "label": {
+            "description": "Display label for this setting.",
             "maxLength": 80,
             "minLength": 1,
             "type": "string"
           },
           "list": {
+            "description": "Whether a text setting holds a list of strings, treating it as a scalar when omitted.",
             "type": "boolean"
           },
           "max": {
+            "description": "Optional maximum numeric value in the parameter units, with no declared upper bound when omitted.",
             "type": "number"
           },
           "min": {
+            "description": "Optional minimum numeric value in the parameter units, with no declared lower bound when omitted.",
             "type": "number"
           },
           "options": {
+            "description": "Allowed text choices shown as a dropdown, with no fixed choices when omitted and disallowed for list settings.",
             "items": {
               "additionalProperties": false,
               "properties": {
                 "label": {
+                  "description": "Display label for this choice.",
                   "maxLength": 200,
                   "minLength": 1,
                   "type": "string"
                 },
                 "value": {
+                  "description": "Stored non-empty text value for this choice, unique within the setting.",
                   "maxLength": 200,
                   "minLength": 1,
                   "type": "string"
@@ -2194,10 +2483,12 @@
             "type": "array"
           },
           "step": {
+            "description": "Optional positive numeric increment in the parameter units, with no increment declared when omitted.",
             "exclusiveMinimum": 0,
             "type": "number"
           },
           "type": {
+            "description": "Value type of the setting, either text, number, date, or boolean.",
             "enum": [
               "text",
               "number",
@@ -2207,6 +2498,7 @@
             "type": "string"
           },
           "unit": {
+            "description": "Optional unit label of 1 to 16 characters, with no unit label when omitted.",
             "maxLength": 16,
             "minLength": 1,
             "type": "string"
@@ -2223,6 +2515,7 @@
       "type": "array"
     },
     "triggers": {
+      "description": "One to eight declared ways to run the application, with manual running always available.",
       "items": {
         "oneOf": [
           {
@@ -2230,6 +2523,7 @@
             "properties": {
               "kind": {
                 "const": "manual",
+                "description": "Trigger discriminator selecting manual, schedule, market, or alert.",
                 "type": "string"
               }
             },
@@ -2242,15 +2536,18 @@
             "additionalProperties": false,
             "properties": {
               "cron": {
+                "description": "Five-field schedule in minute, hour, day-of-month, month, and weekday order.",
                 "pattern": "^\\s*\\S+(\\s+\\S+){4}\\s*$",
                 "type": "string"
               },
               "kind": {
                 "const": "schedule",
+                "description": "Trigger discriminator selecting manual, schedule, market, or alert.",
                 "type": "string"
               },
               "tz": {
                 "default": "Asia/Shanghai",
+                "description": "Schedule time zone, defaulting to Asia/Shanghai when omitted.",
                 "maxLength": 64,
                 "minLength": 1,
                 "type": "string"
@@ -2266,6 +2563,7 @@
             "additionalProperties": false,
             "properties": {
               "at": {
+                "description": "Market event to run near, either opening or closing.",
                 "enum": [
                   "open",
                   "close"
@@ -2275,14 +2573,17 @@
               "calendar": {
                 "const": "SSE",
                 "default": "SSE",
+                "description": "Trading calendar used for market events, restricted to SSE and defaulting to SSE when omitted.",
                 "type": "string"
               },
               "kind": {
                 "const": "market",
+                "description": "Trigger discriminator selecting manual, schedule, market, or alert.",
                 "type": "string"
               },
               "offsetMinutes": {
                 "default": 0,
+                "description": "Signed offset in minutes from the market event, with negative values before it and zero when omitted.",
                 "maximum": 240,
                 "minimum": -240,
                 "type": "integer"
@@ -2298,20 +2599,24 @@
             "additionalProperties": false,
             "properties": {
               "condition": {
+                "description": "Expression that must hold for a scheduled alert to raise a notification.",
                 "maxLength": 2000,
                 "minLength": 1,
                 "type": "string"
               },
               "cron": {
+                "description": "Five-field schedule in minute, hour, day-of-month, month, and weekday order.",
                 "pattern": "^\\s*\\S+(\\s+\\S+){4}\\s*$",
                 "type": "string"
               },
               "kind": {
                 "const": "alert",
+                "description": "Trigger discriminator selecting manual, schedule, market, or alert.",
                 "type": "string"
               },
               "tz": {
                 "default": "Asia/Shanghai",
+                "description": "Schedule time zone, defaulting to Asia/Shanghai when omitted.",
                 "maxLength": 64,
                 "minLength": 1,
                 "type": "string"
@@ -2332,6 +2637,7 @@
     },
     "ui": {
       "additionalProperties": false,
+      "description": "Screen element definitions and the root of their section tree.",
       "properties": {
         "elements": {
           "additionalProperties": {
@@ -2340,6 +2646,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "children": {
+                    "description": "Ordered element ids contained by this section.",
                     "items": {
                       "pattern": "^[a-z][a-z0-9_]{0,39}$",
                       "type": "string"
@@ -2362,14 +2669,17 @@
                         "type": "number"
                       }
                     ],
-                    "default": 1
+                    "default": 1,
+                    "description": "Number of section layout columns, defaulting to 1 when omitted."
                   },
                   "title": {
+                    "description": "Optional heading text for this element, with no heading specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -2381,6 +2691,7 @@
                   },
                   "type": {
                     "const": "Section",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -2395,6 +2706,7 @@
                 "properties": {
                   "emphasis": {
                     "default": "body",
+                    "description": "Text presentation role, defaulting to body when omitted.",
                     "enum": [
                       "heading",
                       "body",
@@ -2403,11 +2715,13 @@
                     "type": "string"
                   },
                   "text": {
+                    "description": "Text content displayed by the element.",
                     "maxLength": 4000,
                     "minLength": 1,
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -2419,6 +2733,7 @@
                   },
                   "type": {
                     "const": "Text",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -2432,12 +2747,14 @@
                 "additionalProperties": false,
                 "properties": {
                   "change": {
+                    "description": "Optional result column providing the metric change, with no change column when omitted.",
                     "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "format": {
                     "default": "number",
+                    "description": "Metric display format, defaulting to number when omitted.",
                     "enum": [
                       "number",
                       "money",
@@ -2447,15 +2764,18 @@
                     "type": "string"
                   },
                   "from": {
+                    "description": "Data requirement key or step id providing the displayed result.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "label": {
+                    "description": "Display label for this element.",
                     "maxLength": 60,
                     "minLength": 1,
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -2467,14 +2787,17 @@
                   },
                   "type": {
                     "const": "Metric",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   },
                   "unit": {
+                    "description": "Optional displayed unit label, with no unit label when omitted.",
                     "maxLength": 16,
                     "minLength": 1,
                     "type": "string"
                   },
                   "value": {
+                    "description": "Result column providing the metric value.",
                     "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
@@ -2492,15 +2815,18 @@
                 "additionalProperties": false,
                 "properties": {
                   "columns": {
+                    "description": "Ordered declarations of the result columns displayed in the table.",
                     "items": {
                       "additionalProperties": false,
                       "properties": {
                         "col": {
+                          "description": "Result column to display in this table column.",
                           "maxLength": 128,
                           "minLength": 1,
                           "type": "string"
                         },
                         "format": {
+                          "description": "Optional display format for this column, with no format specified when omitted.",
                           "enum": [
                             "text",
                             "number",
@@ -2512,6 +2838,7 @@
                           "type": "string"
                         },
                         "label": {
+                          "description": "Optional display label for the column, with no label specified when omitted.",
                           "maxLength": 60,
                           "minLength": 1,
                           "type": "string"
@@ -2527,26 +2854,31 @@
                     "type": "array"
                   },
                   "emptyHint": {
+                    "description": "Optional message for an empty result, with no custom message when omitted.",
                     "maxLength": 200,
                     "minLength": 1,
                     "type": "string"
                   },
                   "from": {
+                    "description": "Data requirement key or step id providing the displayed result.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "pageSize": {
                     "default": 25,
+                    "description": "Number of table rows per page, defaulting to 25 when omitted.",
                     "maximum": 200,
                     "minimum": 5,
                     "type": "integer"
                   },
                   "title": {
+                    "description": "Optional heading text for this element, with no heading specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -2558,6 +2890,7 @@
                   },
                   "type": {
                     "const": "Table",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -2572,6 +2905,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "chart": {
+                    "description": "Chart kind, either line, bar, candlestick, or heatmap.",
                     "enum": [
                       "line",
                       "bar",
@@ -2581,18 +2915,22 @@
                     "type": "string"
                   },
                   "from": {
+                    "description": "Data requirement key or step id providing the displayed result.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "heat": {
                     "additionalProperties": false,
+                    "description": "Second-axis and value result columns, required for heatmaps and otherwise optional.",
                     "properties": {
                       "value": {
+                        "description": "Result column supplying the heatmap cell value.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "y": {
+                        "description": "Result column supplying the heatmap second axis.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
@@ -2606,23 +2944,28 @@
                   },
                   "ohlc": {
                     "additionalProperties": false,
+                    "description": "Open, high, low, and close result columns, required for candlestick charts and otherwise optional.",
                     "properties": {
                       "close": {
+                        "description": "Result column containing each candle closing price.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "high": {
+                        "description": "Result column containing each candle highest price.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "low": {
+                        "description": "Result column containing each candle lowest price.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "open": {
+                        "description": "Result column containing each candle opening price.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
@@ -2637,14 +2980,17 @@
                     "type": "object"
                   },
                   "stacked": {
+                    "description": "Optional request to stack chart series, with no stacking request when omitted.",
                     "type": "boolean"
                   },
                   "title": {
+                    "description": "Optional heading text for this element, with no heading specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -2656,14 +3002,17 @@
                   },
                   "type": {
                     "const": "Chart",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   },
                   "x": {
+                    "description": "Result column supplying the horizontal axis.",
                     "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "y": {
+                    "description": "Result columns supplying line or bar series, required and non-empty for those chart kinds and otherwise optional.",
                     "items": {
                       "maxLength": 128,
                       "minLength": 1,
@@ -2685,16 +3034,19 @@
                 "additionalProperties": false,
                 "properties": {
                   "text": {
+                    "description": "Text content displayed by the element.",
                     "maxLength": 2000,
                     "minLength": 1,
                     "type": "string"
                   },
                   "title": {
+                    "description": "Optional heading text for this element, with no heading specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -2706,6 +3058,7 @@
                   },
                   "type": {
                     "const": "Callout",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -2719,45 +3072,54 @@
                 "additionalProperties": false,
                 "properties": {
                   "emptyHint": {
+                    "description": "Optional message for an empty result, with no custom message when omitted.",
                     "maxLength": 200,
                     "minLength": 1,
                     "type": "string"
                   },
                   "from": {
+                    "description": "Data requirement key or step id providing the displayed result.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "groupBy": {
+                    "description": "Optional result column used to group list items, with no grouping column when omitted.",
                     "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "itemBody": {
+                    "description": "Optional result column supplying each list item body, with no body column when omitted.",
                     "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "itemLink": {
+                    "description": "Optional result column supplying each list item link, with no link column when omitted.",
                     "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "itemTitle": {
+                    "description": "Result column supplying each list item title.",
                     "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "itemTone": {
+                    "description": "Optional result column supplying each list item tone, with no per-item tone column when omitted.",
                     "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "title": {
+                    "description": "Optional heading text for this element, with no heading specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -2769,6 +3131,7 @@
                   },
                   "type": {
                     "const": "List",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -2783,15 +3146,18 @@
                 "additionalProperties": false,
                 "properties": {
                   "label": {
+                    "description": "Display label for this element.",
                     "maxLength": 60,
                     "minLength": 1,
                     "type": "string"
                   },
                   "param": {
+                    "description": "Declared parameter key edited by this control.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -2803,6 +3169,7 @@
                   },
                   "type": {
                     "const": "NumberInput",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -2817,15 +3184,18 @@
                 "additionalProperties": false,
                 "properties": {
                   "label": {
+                    "description": "Display label for this element.",
                     "maxLength": 60,
                     "minLength": 1,
                     "type": "string"
                   },
                   "param": {
+                    "description": "Declared parameter key edited by this control.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -2837,6 +3207,7 @@
                   },
                   "type": {
                     "const": "SelectInput",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -2851,24 +3222,29 @@
                 "additionalProperties": false,
                 "properties": {
                   "label": {
+                    "description": "Display label for this element.",
                     "maxLength": 60,
                     "minLength": 1,
                     "type": "string"
                   },
                   "list": {
                     "default": false,
+                    "description": "Whether text input displays a string list as chips, defaulting to false when omitted.",
                     "type": "boolean"
                   },
                   "param": {
+                    "description": "Declared parameter key edited by this control.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "placeholder": {
+                    "description": "Optional text input hint, with no placeholder specified when omitted.",
                     "maxLength": 80,
                     "minLength": 1,
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -2880,6 +3256,7 @@
                   },
                   "type": {
                     "const": "TextInput",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -2894,19 +3271,23 @@
                 "additionalProperties": false,
                 "properties": {
                   "fromParam": {
+                    "description": "Declared parameter key edited as the start date of the range.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "label": {
+                    "description": "Display label for this element.",
                     "maxLength": 60,
                     "minLength": 1,
                     "type": "string"
                   },
                   "toParam": {
+                    "description": "Declared parameter key edited as the end date of the range.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -2918,6 +3299,7 @@
                   },
                   "type": {
                     "const": "DateRangeInput",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -2934,11 +3316,13 @@
                 "properties": {
                   "label": {
                     "default": "Run",
+                    "description": "Button label, defaulting to Run when omitted.",
                     "maxLength": 40,
                     "minLength": 1,
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -2950,6 +3334,7 @@
                   },
                   "type": {
                     "const": "RunButton",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -2960,6 +3345,7 @@
               }
             ]
           },
+          "description": "Map from element ids to their screen definitions, with section children linking the tree.",
           "propertyNames": {
             "pattern": "^[a-z][a-z0-9_]{0,39}$",
             "type": "string"
@@ -2967,6 +3353,7 @@
           "type": "object"
         },
         "root": {
+          "description": "Element id of the outermost section in the screen tree.",
           "pattern": "^[a-z][a-z0-9_]{0,39}$",
           "type": "string"
         }

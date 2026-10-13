@@ -59,7 +59,8 @@ Read a reference file instead of guessing. A guessed parameter name costs a whol
 These rules are checked by the validator. Breaking one makes the document invalid.
 
 - **Use only names that exist.** Every operation, screen element and property is listed in the reference files. There is nothing else. Do not invent one.
-- **Data requirements describe data; they never contain it.** A requirement lists the fields it needs with their types. Name fields as the dataset names them, and give `semantic` (for example `security_code`, `trade_date`) so binding is automatic.
+- **Data requirements describe data; they never contain it.** A requirement lists the fields it needs with their types. It does not name a dataset: `datasetHint` is only a suggestion, and the person connects the real data when the application is imported.
+- **Name fields as the dataset names them** (copy them from `references/data.md`) and give each a `semantic` tag (for example `security_code`, `trade_date`). Matching names connect automatically. A field with a name of your own (as in the example in section 6) still works, but the person must match it by hand when connecting data, so prefer the dataset's names.
 - **Filters name settings, never values.** A list of companies is a `params` entry with `"list": true`, and the filter points at it with `"param"`. A literal value in a filter cannot be written: the schema has no place for it.
 - **Every step reads results that exist.** A step's `input` is a data requirement `key` or an earlier step `id`. There are no cycles.
 - **Every screen element reads a step that exists**, through `from`. Every control names a declared setting through `param`.
@@ -80,7 +81,9 @@ The person using the application is not a programmer. `meta.description`, settin
 
 ## 5. The document skeleton
 
-```json
+The comments are explanations, not part of the document.
+
+```jsonc
 {
   "meta": {"name":"Harbor Prices","description":"Review invented daily price changes.","spec_version":"1.0"}, // object: Name and describe the application and declare its specification version.
   "params": [{"key":"harbor_limit","label":"Rows to show","type":"number","default":10,"min":1,"max":50}], // array of object: Declare settings that controls and calculations can read when the application runs.
@@ -364,11 +367,13 @@ Read only the file that answers your question. Each file starts with its own con
   "additionalProperties": false,
   "properties": {
     "$schema": {
+      "description": "Optional specification identifier in an exported document, ignored by document validation when omitted or present.",
       "maxLength": 200,
       "minLength": 1,
       "type": "string"
     },
     "compute": {
+      "description": "Named calculation steps and their dependencies, allowing an empty array for no calculations.",
       "items": {
         "anyOf": [
           {
@@ -377,28 +382,35 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "filter",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "where": {
+                        "description": "Boolean expression that keeps only input rows for which it is true.",
                         "maxLength": 2000,
                         "minLength": 1,
                         "type": "string"
@@ -410,6 +422,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -428,26 +441,32 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "derive",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "columns": {
                         "additionalProperties": {
@@ -455,6 +474,7 @@ Read only the file that answers your question. Each file starts with its own con
                           "minLength": 1,
                           "type": "string"
                         },
+                        "description": "Map from each new output column name to the expression calculated for every input row.",
                         "propertyNames": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -469,6 +489,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -487,28 +508,35 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "join",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "asof_on": {
+                        "description": "Ordered matching columns as [column in the input table, column in the right table], required for asof and adding no ordered match when omitted for other join kinds.",
                         "items": false,
                         "maxItems": 2,
                         "minItems": 2,
@@ -527,6 +555,7 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "array"
                       },
                       "direction": {
+                        "description": "As-of matching direction, defaulting to backward for the latest right row at or before the input row, with forward choosing the earliest at or after it and nearest currently unsupported.",
                         "enum": [
                           "backward",
                           "forward",
@@ -535,6 +564,7 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "string"
                       },
                       "how": {
+                        "description": "Join kind, retaining matching rows for inner or all input rows for left and asof.",
                         "enum": [
                           "inner",
                           "left",
@@ -543,6 +573,7 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "string"
                       },
                       "on": {
+                        "description": "Pairs of equality keys in the order [column in the input table, column in the right table].",
                         "items": {
                           "items": false,
                           "maxItems": 2,
@@ -566,6 +597,7 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "array"
                       },
                       "right": {
+                        "description": "Data requirement key or step id of the second table, while the step input names the first table.",
                         "pattern": "^[a-z][a-z0-9_]{0,39}$",
                         "type": "string"
                       }
@@ -578,6 +610,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -596,28 +629,35 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "aggregate",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "by": {
+                        "description": "Grouping columns, with an empty array producing one summary across the whole input.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -627,15 +667,18 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "array"
                       },
                       "metrics": {
+                        "description": "Summary definitions producing one output column each per group.",
                         "items": {
                           "additionalProperties": false,
                           "properties": {
                             "as": {
+                              "description": "Name of the output column holding this summary.",
                               "maxLength": 128,
                               "minLength": 1,
                               "type": "string"
                             },
                             "fn": {
+                              "description": "Summary function to apply, with stddev and var using sample statistics.",
                               "enum": [
                                 "sum",
                                 "mean",
@@ -651,11 +694,13 @@ Read only the file that answers your question. Each file starts with its own con
                               "type": "string"
                             },
                             "of": {
+                              "description": "Input column to summarise, required except for count, which counts all rows when omitted.",
                               "maxLength": 128,
                               "minLength": 1,
                               "type": "string"
                             },
                             "p": {
+                              "description": "Quantile fraction from 0 to 1, required for quantile and unused by other summary functions.",
                               "maximum": 1,
                               "minimum": 0,
                               "type": "number"
@@ -679,6 +724,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -697,37 +743,46 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "sort_limit",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "by": {
+                        "description": "Sort columns and directions in priority order.",
                         "items": {
                           "additionalProperties": false,
                           "properties": {
                             "col": {
+                              "description": "Input column used to order rows.",
                               "maxLength": 128,
                               "minLength": 1,
                               "type": "string"
                             },
                             "dir": {
+                              "description": "Sort direction, ascending for asc or descending for desc.",
                               "enum": [
                                 "asc",
                                 "desc"
@@ -756,6 +811,7 @@ Read only the file that answers your question. Each file starts with its own con
                             "additionalProperties": false,
                             "properties": {
                               "param": {
+                                "description": "Declared parameter key supplying the integer value at run time.",
                                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                 "type": "string"
                               }
@@ -765,7 +821,8 @@ Read only the file that answers your question. Each file starts with its own con
                             ],
                             "type": "object"
                           }
-                        ]
+                        ],
+                        "description": "Maximum number of output rows, supplied as an integer or parameter reference, with no row limit when omitted."
                       },
                       "offset": {
                         "anyOf": [
@@ -778,6 +835,7 @@ Read only the file that answers your question. Each file starts with its own con
                             "additionalProperties": false,
                             "properties": {
                               "param": {
+                                "description": "Declared parameter key supplying the integer value at run time.",
                                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                 "type": "string"
                               }
@@ -787,7 +845,8 @@ Read only the file that answers your question. Each file starts with its own con
                             ],
                             "type": "object"
                           }
-                        ]
+                        ],
+                        "description": "Number of sorted rows to skip, supplied as an integer or parameter reference, defaulting to zero when omitted."
                       }
                     },
                     "required": [
@@ -796,6 +855,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -814,33 +874,41 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "window",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "as": {
+                        "description": "Name of the new output column containing the window calculation.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "fn": {
+                        "description": "Calculation applied within each frame, with stddev using sample standard deviation and count counting non-null values.",
                         "enum": [
                           "sum",
                           "mean",
@@ -855,6 +923,7 @@ Read only the file that answers your question. Each file starts with its own con
                       },
                       "frame": {
                         "additionalProperties": false,
+                        "description": "Inclusive frame around the current row using row counts or ordered-value distances.",
                         "properties": {
                           "following": {
                             "anyOf": [
@@ -867,6 +936,7 @@ Read only the file that answers your question. Each file starts with its own con
                                 "additionalProperties": false,
                                 "properties": {
                                   "param": {
+                                    "description": "Declared parameter key supplying the integer value at run time.",
                                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                     "type": "string"
                                   }
@@ -876,9 +946,11 @@ Read only the file that answers your question. Each file starts with its own con
                                 ],
                                 "type": "object"
                               }
-                            ]
+                            ],
+                            "description": "Distance after the current row, as an integer or parameter reference, in rows for rows frames or order-column units for range frames, using days for dates and timestamps."
                           },
                           "kind": {
+                            "description": "Frame measure, using row counts for rows or ordered-value distances for range, measured in days for date or timestamp order columns.",
                             "enum": [
                               "rows",
                               "range"
@@ -896,6 +968,7 @@ Read only the file that answers your question. Each file starts with its own con
                                 "additionalProperties": false,
                                 "properties": {
                                   "param": {
+                                    "description": "Declared parameter key supplying the integer value at run time.",
                                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                     "type": "string"
                                   }
@@ -905,7 +978,8 @@ Read only the file that answers your question. Each file starts with its own con
                                 ],
                                 "type": "object"
                               }
-                            ]
+                            ],
+                            "description": "Distance before the current row, as an integer or parameter reference, in rows for rows frames or order-column units for range frames, using days for dates and timestamps."
                           }
                         },
                         "required": [
@@ -916,20 +990,24 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "object"
                       },
                       "of": {
+                        "description": "Input column whose values are calculated within each frame.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "order_by": {
+                        "description": "Columns and directions defining row order within each partition.",
                         "items": {
                           "additionalProperties": false,
                           "properties": {
                             "col": {
+                              "description": "Input column used to order rows.",
                               "maxLength": 128,
                               "minLength": 1,
                               "type": "string"
                             },
                             "dir": {
+                              "description": "Sort direction, ascending for asc or descending for desc.",
                               "enum": [
                                 "asc",
                                 "desc"
@@ -948,6 +1026,7 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "array"
                       },
                       "partition_by": {
+                        "description": "Columns separating independent row groups, with all rows in one group when omitted.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -967,6 +1046,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -985,33 +1065,41 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "lag_change",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "as": {
+                        "description": "Name of the new output column containing the change.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "mode": {
+                        "description": "Change calculation, using current minus earlier for diff, current divided by earlier minus one for pct as a fraction, or the natural logarithm of their positive ratio for log.",
                         "enum": [
                           "diff",
                           "pct",
@@ -1020,20 +1108,24 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "string"
                       },
                       "of": {
+                        "description": "Input column compared with its earlier value.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "order_by": {
+                        "description": "Columns and directions determining which rows are earlier.",
                         "items": {
                           "additionalProperties": false,
                           "properties": {
                             "col": {
+                              "description": "Input column used to order rows.",
                               "maxLength": 128,
                               "minLength": 1,
                               "type": "string"
                             },
                             "dir": {
+                              "description": "Sort direction, ascending for asc or descending for desc.",
                               "enum": [
                                 "asc",
                                 "desc"
@@ -1052,6 +1144,7 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "array"
                       },
                       "partition_by": {
+                        "description": "Columns separating independent histories, with all rows in one history when omitted.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -1071,6 +1164,7 @@ Read only the file that answers your question. Each file starts with its own con
                             "additionalProperties": false,
                             "properties": {
                               "param": {
+                                "description": "Declared parameter key supplying the integer value at run time.",
                                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                 "type": "string"
                               }
@@ -1080,7 +1174,8 @@ Read only the file that answers your question. Each file starts with its own con
                             ],
                             "type": "object"
                           }
-                        ]
+                        ],
+                        "description": "Number of ordered rows to look back within the partition, supplied as an integer or parameter reference."
                       }
                     },
                     "required": [
@@ -1093,6 +1188,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1111,38 +1207,47 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "rank",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "as": {
+                        "description": "Name of the new output column containing the rank.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "by": {
+                        "description": "Input column whose values determine the rank.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "direction": {
+                        "description": "Ascending or descending order used to assign ranks.",
                         "enum": [
                           "asc",
                           "desc"
@@ -1150,6 +1255,7 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "string"
                       },
                       "method": {
+                        "description": "Ranking rule, using gaps for rank, no gaps for dense, distinct row numbers for row_number, or a fraction from 0 to 1 for percentile.",
                         "enum": [
                           "rank",
                           "dense",
@@ -1159,6 +1265,7 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "string"
                       },
                       "within": {
+                        "description": "Columns separating independent ranking groups, with all rows ranked together when omitted.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -1177,6 +1284,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1195,47 +1303,58 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "zscore",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "as": {
+                        "description": "Name of the new output column containing the dimensionless standard score.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "of": {
+                        "description": "Input column standardised as its value minus the mean divided by sample standard deviation.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "order_by": {
+                        "description": "Columns and directions defining rolling row order, required when window is set and ignored otherwise.",
                         "items": {
                           "additionalProperties": false,
                           "properties": {
                             "col": {
+                              "description": "Input column used to order rows.",
                               "maxLength": 128,
                               "minLength": 1,
                               "type": "string"
                             },
                             "dir": {
+                              "description": "Sort direction, ascending for asc or descending for desc.",
                               "enum": [
                                 "asc",
                                 "desc"
@@ -1264,6 +1383,7 @@ Read only the file that answers your question. Each file starts with its own con
                             "additionalProperties": false,
                             "properties": {
                               "param": {
+                                "description": "Declared parameter key supplying the integer value at run time.",
                                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                 "type": "string"
                               }
@@ -1273,9 +1393,11 @@ Read only the file that answers your question. Each file starts with its own con
                             ],
                             "type": "object"
                           }
-                        ]
+                        ],
+                        "description": "Rolling frame size in rows including the current row, supplied as an integer or parameter reference, requiring that many non-null values and using the entire group when omitted."
                       },
                       "within": {
+                        "description": "Columns separating independent standardisation groups, with all rows in one group when omitted.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -1292,6 +1414,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1310,28 +1433,35 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "resample",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "by": {
+                        "description": "Additional grouping columns kept separate within each period, with no additional grouping when omitted.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -1341,20 +1471,24 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "array"
                       },
                       "date_col": {
+                        "description": "Input date column whose name is preserved in the output and whose value becomes the first day of each period.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "metrics": {
+                        "description": "Summary definitions calculated for each period and additional group.",
                         "items": {
                           "additionalProperties": false,
                           "properties": {
                             "as": {
+                              "description": "Name of the output column holding this summary.",
                               "maxLength": 128,
                               "minLength": 1,
                               "type": "string"
                             },
                             "fn": {
+                              "description": "Summary function to apply, with stddev and var using sample statistics.",
                               "enum": [
                                 "sum",
                                 "mean",
@@ -1370,11 +1504,13 @@ Read only the file that answers your question. Each file starts with its own con
                               "type": "string"
                             },
                             "of": {
+                              "description": "Input column to summarise, required except for count, which counts all rows when omitted.",
                               "maxLength": 128,
                               "minLength": 1,
                               "type": "string"
                             },
                             "p": {
+                              "description": "Quantile fraction from 0 to 1, required for quantile and unused by other summary functions.",
                               "maximum": 1,
                               "minimum": 0,
                               "type": "number"
@@ -1391,6 +1527,7 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "array"
                       },
                       "to": {
+                        "description": "Calendar period to aggregate into, with weeks starting on Monday.",
                         "enum": [
                           "week",
                           "month",
@@ -1408,6 +1545,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1426,28 +1564,35 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "pivot",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "agg": {
+                        "description": "Summary function for each pivot cell, with quantile currently unsupported.",
                         "enum": [
                           "sum",
                           "mean",
@@ -1463,6 +1608,7 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "string"
                       },
                       "index": {
+                        "description": "Columns identifying each output row and grouping the pivoted values.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -1473,11 +1619,13 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "array"
                       },
                       "on": {
+                        "description": "Input category column whose distinct values become output columns.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "values": {
+                        "description": "Input column whose values are summarised in each pivot cell.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
@@ -1492,6 +1640,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1510,28 +1659,35 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "describe",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "columns": {
+                        "description": "Numeric input columns to summarise, defaulting to all numeric input columns when omitted.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -1544,6 +1700,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1562,28 +1719,35 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "correlate",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "columns": {
+                        "description": "Input columns for which each distinct pair receives a correlation result.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -1594,6 +1758,7 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "array"
                       },
                       "method": {
+                        "description": "Correlation method, using raw values for pearson or average ranks for spearman.",
                         "enum": [
                           "pearson",
                           "spearman"
@@ -1601,6 +1766,7 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "string"
                       },
                       "min_periods": {
+                        "description": "Minimum count of rows with both values present before returning a correlation, with no additional count threshold when omitted.",
                         "maximum": 100000,
                         "minimum": 2,
                         "type": "integer"
@@ -1613,6 +1779,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1631,28 +1798,35 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "regress",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "by": {
+                        "description": "Columns separating independent regression groups, with one fit across the input when omitted.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -1662,6 +1836,7 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "array"
                       },
                       "x": {
+                        "description": "Predictor input columns for the regression, allowing 1 to 16 names in the schema.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -1672,6 +1847,7 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "array"
                       },
                       "y": {
+                        "description": "Dependent input column to fit.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
@@ -1684,6 +1860,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1702,32 +1879,40 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "adjust_price",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "base_date": {
+                        "description": "Forward adjustment cutoff in YYYY-MM-DD form, using the latest factor on or before this date or the latest available factor date per security when omitted and disallowed for backward adjustment.",
                         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                         "type": "string"
                       },
                       "date": {
+                        "description": "Trading date columns in the order [column in the input table, column in the factor table], matching the latest factor on or before each input date.",
                         "items": false,
                         "maxItems": 2,
                         "minItems": 2,
@@ -1746,15 +1931,18 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "array"
                       },
                       "factor_col": {
+                        "description": "Column in the factor table containing the cumulative multiplicative adjustment factor.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "factor_table": {
+                        "description": "Data requirement key or step id of the cumulative adjustment factor table, distinct from the input price table.",
                         "pattern": "^[a-z][a-z0-9_]{0,39}$",
                         "type": "string"
                       },
                       "key": {
+                        "description": "Security key columns in the order [column in the input table, column in the factor table].",
                         "items": false,
                         "maxItems": 2,
                         "minItems": 2,
@@ -1773,6 +1961,7 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "array"
                       },
                       "mode": {
+                        "description": "Adjustment direction, with backward multiplying prices by their dated factor and forward dividing that product by the base factor, using the latest factor date for each security when base_date is omitted.",
                         "enum": [
                           "forward",
                           "backward"
@@ -1780,6 +1969,7 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "string"
                       },
                       "price_cols": {
+                        "description": "Input price columns replaced by adjusted values under the same names and in the same price units.",
                         "items": {
                           "maxLength": 128,
                           "minLength": 1,
@@ -1801,6 +1991,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1819,42 +2010,52 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "irr",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "amount_col": {
+                        "description": "Cash flow amount column in a consistent monetary unit, with payments out negative and receipts positive.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "date_col": {
+                        "description": "Cash flow date column used to count elapsed days over a 365-day year.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "guess": {
+                        "description": "Initial annual rate as a fraction for the iterative solver, defaulting to 0.1 when omitted.",
                         "type": "number"
                       },
                       "max_iter": {
                         "default": 100,
+                        "description": "Maximum number of Newton iterations before the fallback solver, defaulting to 100 when omitted.",
                         "maximum": 100,
                         "minimum": 1,
                         "type": "integer"
@@ -1867,6 +2068,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1885,37 +2087,46 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "id": {
+                    "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
+                    "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "key": {
+                    "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                     "type": "boolean"
                   },
                   "kind": {
                     "const": "operation",
+                    "description": "Step discriminator identifying a named operation.",
                     "type": "string"
                   },
                   "op": {
                     "const": "factor",
+                    "description": "Named operation selected by this schema branch.",
                     "type": "string"
                   },
                   "params": {
                     "additionalProperties": false,
+                    "description": "Parameters for the selected operation.",
                     "properties": {
                       "as_of": {
+                        "description": "Latest eligible trading date in YYYY-MM-DD form, returning each security latest row on or before it or its latest available row when omitted.",
                         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                         "type": "string"
                       },
                       "factor": {
+                        "description": "Name of a supported market measure to calculate from the input daily rows.",
                         "maxLength": 60,
                         "minLength": 1,
                         "type": "string"
                       },
                       "universe": {
+                        "description": "Data requirement key or step id whose ts_code column restricts the securities, with no universe restriction when omitted.",
                         "pattern": "^[a-z][a-z0-9_]{0,39}$",
                         "type": "string"
                       }
@@ -1926,6 +2137,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "object"
                   },
                   "title": {
+                    "description": "Optional display title for the calculation, with no title specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
@@ -1946,10 +2158,12 @@ Read only the file that answers your question. Each file starts with its own con
             "additionalProperties": false,
             "properties": {
               "id": {
+                "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "input": {
+                "description": "Declared relation names available to the SQL query, with no relations declared when omitted.",
                 "items": {
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
@@ -1958,18 +2172,22 @@ Read only the file that answers your question. Each file starts with its own con
                 "type": "array"
               },
               "key": {
+                "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                 "type": "boolean"
               },
               "kind": {
                 "const": "sql",
+                "description": "Step discriminator identifying a SQL calculation.",
                 "type": "string"
               },
               "sql": {
+                "description": "Read-only SQL query checked by the SQL validator against declared inputs.",
                 "maxLength": 20000,
                 "minLength": 1,
                 "type": "string"
               },
               "title": {
+                "description": "Optional display title for the calculation, with no title specified when omitted.",
                 "maxLength": 120,
                 "minLength": 1,
                 "type": "string"
@@ -1986,26 +2204,32 @@ Read only the file that answers your question. Each file starts with its own con
             "additionalProperties": false,
             "properties": {
               "expr": {
+                "description": "Formula intended to produce a single value addressable by this step id.",
                 "maxLength": 2000,
                 "minLength": 1,
                 "type": "string"
               },
               "id": {
+                "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "input": {
+                "description": "Optional data requirement key or step id declared as input, with no input declared when omitted.",
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "key": {
+                "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                 "type": "boolean"
               },
               "kind": {
                 "const": "expression",
+                "description": "Step discriminator identifying a scalar expression.",
                 "type": "string"
               },
               "title": {
+                "description": "Optional display title for the calculation, with no title specified when omitted.",
                 "maxLength": 120,
                 "minLength": 1,
                 "type": "string"
@@ -2022,30 +2246,37 @@ Read only the file that answers your question. Each file starts with its own con
             "additionalProperties": false,
             "properties": {
               "id": {
+                "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "input": {
+                "description": "Data requirement key or step id providing the input rows.",
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "key": {
+                "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                 "type": "boolean"
               },
               "kind": {
                 "const": "ai",
+                "description": "Step discriminator identifying a row interpretation step.",
                 "type": "string"
               },
               "params": {
                 "additionalProperties": false,
+                "description": "Processing limits, instructions, output shape, and error policy for this step.",
                 "properties": {
                   "instructions": {
+                    "description": "Instructions for interpreting the input rows, containing 1 to 4000 characters.",
                     "maxLength": 4000,
                     "minLength": 1,
                     "type": "string"
                   },
                   "max_input_chars": {
                     "default": 20000,
+                    "description": "Maximum input text length in characters, defaulting to 20000 when omitted.",
                     "maximum": 60000,
                     "minimum": 100,
                     "type": "integer"
@@ -2061,6 +2292,7 @@ Read only the file that answers your question. Each file starts with its own con
                         "additionalProperties": false,
                         "properties": {
                           "param": {
+                            "description": "Declared parameter key supplying the integer value at run time.",
                             "pattern": "^[a-z][a-z0-9_]{0,39}$",
                             "type": "string"
                           }
@@ -2071,9 +2303,11 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "object"
                       }
                     ],
-                    "default": 50
+                    "default": 50,
+                    "description": "Maximum input row count as an integer or parameter reference, defaulting to 50 when omitted."
                   },
                   "mode": {
+                    "description": "Requested processing scope, either the whole input or each row separately.",
                     "enum": [
                       "whole",
                       "per_row"
@@ -2082,6 +2316,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "on_error": {
                     "default": "null",
+                    "description": "Declared error policy, either null or fail, defaulting to null when omitted.",
                     "enum": [
                       "null",
                       "fail"
@@ -2089,12 +2324,14 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "string"
                   },
                   "output": {
+                    "description": "Declared result shape, either text, an enumerated string, or an object of typed fields.",
                     "oneOf": [
                       {
                         "additionalProperties": false,
                         "properties": {
                           "kind": {
                             "const": "text",
+                            "description": "Result shape discriminator selecting text, enum, or object.",
                             "type": "string"
                           }
                         },
@@ -2108,9 +2345,11 @@ Read only the file that answers your question. Each file starts with its own con
                         "properties": {
                           "kind": {
                             "const": "enum",
+                            "description": "Result shape discriminator selecting text, enum, or object.",
                             "type": "string"
                           },
                           "values": {
+                            "description": "Allowed non-empty string result values for an enum output, containing 2 to 32 entries.",
                             "items": {
                               "minLength": 1,
                               "type": "string"
@@ -2138,6 +2377,7 @@ Read only the file that answers your question. Each file starts with its own con
                               ],
                               "type": "string"
                             },
+                            "description": "Map of output column names to string, number, or boolean types, containing 1 to 32 fields.",
                             "propertyNames": {
                               "maxLength": 128,
                               "minLength": 1,
@@ -2147,6 +2387,7 @@ Read only the file that answers your question. Each file starts with its own con
                           },
                           "kind": {
                             "const": "object",
+                            "description": "Result shape discriminator selecting text, enum, or object.",
                             "type": "string"
                           }
                         },
@@ -2167,6 +2408,7 @@ Read only the file that answers your question. Each file starts with its own con
                 "type": "object"
               },
               "title": {
+                "description": "Optional display title for the calculation, with no title specified when omitted.",
                 "maxLength": 120,
                 "minLength": 1,
                 "type": "string"
@@ -2184,19 +2426,23 @@ Read only the file that answers your question. Each file starts with its own con
             "additionalProperties": false,
             "properties": {
               "body": {
+                "description": "Sandboxed JavaScript body containing 1 to 40000 characters.",
                 "maxLength": 40000,
                 "minLength": 1,
                 "type": "string"
               },
               "carry_state": {
                 "default": false,
+                "description": "Whether state from the previous successful run is available, capped at 64 KB and defaulting to false when omitted.",
                 "type": "boolean"
               },
               "id": {
+                "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "input": {
+                "description": "One to three declared input relation names.",
                 "items": {
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
@@ -2206,25 +2452,31 @@ Read only the file that answers your question. Each file starts with its own con
                 "type": "array"
               },
               "key": {
+                "description": "Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently.",
                 "type": "boolean"
               },
               "kind": {
                 "const": "code",
+                "description": "Step discriminator identifying a sandboxed code calculation.",
                 "type": "string"
               },
               "output": {
                 "additionalProperties": false,
+                "description": "Declared columns and types for the result table.",
                 "properties": {
                   "columns": {
+                    "description": "One to 64 column declarations for the result table.",
                     "items": {
                       "additionalProperties": false,
                       "properties": {
                         "name": {
+                          "description": "Output table column name.",
                           "maxLength": 128,
                           "minLength": 1,
                           "type": "string"
                         },
                         "type": {
+                          "description": "Output table column data type.",
                           "enum": [
                             "text",
                             "number",
@@ -2251,6 +2503,7 @@ Read only the file that answers your question. Each file starts with its own con
                 "type": "object"
               },
               "title": {
+                "description": "Optional display title for the calculation, with no title specified when omitted.",
                 "maxLength": 120,
                 "minLength": 1,
                 "type": "string"
@@ -2271,32 +2524,39 @@ Read only the file that answers your question. Each file starts with its own con
       "type": "array"
     },
     "data": {
+      "description": "Named data requirements to bind before running, allowing an empty array for no requirements.",
       "items": {
         "additionalProperties": false,
         "properties": {
           "datasetHint": {
+            "description": "Optional dataset suggestion for the person or resolver, with no suggestion when omitted and no binding established by this field.",
             "maxLength": 100,
             "minLength": 1,
             "type": "string"
           },
           "fields": {
+            "description": "Columns requested from the bound dataset with their types and mapping requirements.",
             "items": {
               "additionalProperties": false,
               "properties": {
                 "name": {
+                  "description": "Column name exposed to calculations after mapping the bound dataset.",
                   "maxLength": 128,
                   "minLength": 1,
                   "type": "string"
                 },
                 "required": {
+                  "description": "Whether this column is required for the data requirement.",
                   "type": "boolean"
                 },
                 "semantic": {
+                  "description": "Optional shared meaning such as security_code or trade_date used to help column mapping, with no semantic hint when omitted.",
                   "maxLength": 40,
                   "minLength": 1,
                   "type": "string"
                 },
                 "type": {
+                  "description": "Required data type for the mapped column.",
                   "enum": [
                     "text",
                     "number",
@@ -2318,15 +2578,18 @@ Read only the file that answers your question. Each file starts with its own con
             "type": "array"
           },
           "filters": {
+            "description": "Parameter-based filter requests, with no filters requested when omitted.",
             "items": {
               "additionalProperties": false,
               "properties": {
                 "field": {
+                  "description": "Requirement column on which the filter operates.",
                   "maxLength": 128,
                   "minLength": 1,
                   "type": "string"
                 },
                 "op": {
+                  "description": "Comparison applied between the field and the named parameter value.",
                   "enum": [
                     "eq",
                     "neq",
@@ -2341,6 +2604,7 @@ Read only the file that answers your question. Each file starts with its own con
                   "type": "string"
                 },
                 "param": {
+                  "description": "Declared parameter key supplying the filter value rather than a literal in the document.",
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
                 }
@@ -2356,6 +2620,7 @@ Read only the file that answers your question. Each file starts with its own con
             "type": "array"
           },
           "grain": {
+            "description": "Optional declared time granularity of the requested rows, with none specified when omitted.",
             "enum": [
               "daily",
               "weekly",
@@ -2367,23 +2632,28 @@ Read only the file that answers your question. Each file starts with its own con
             "type": "string"
           },
           "key": {
+            "description": "Unique relation name used to reference this data requirement from calculations.",
             "pattern": "^[a-z][a-z0-9_]{0,39}$",
             "type": "string"
           },
           "purpose": {
+            "description": "Optional explanation of why this data is needed, with no explanation when omitted.",
             "maxLength": 200,
             "minLength": 1,
             "type": "string"
           },
           "window": {
             "additionalProperties": false,
+            "description": "Optional trading-calendar lookback request, with no lookback request when omitted.",
             "properties": {
               "field": {
+                "description": "Requirement date column to which the requested lookback applies.",
                 "maxLength": 128,
                 "minLength": 1,
                 "type": "string"
               },
               "lookbackDays": {
+                "description": "Requested number of trading-calendar days rather than wall-clock days, from 1 to 3650, with 1 requesting a single trading day and no date-boundary resolution enforced by the schema.",
                 "exclusiveMinimum": 0,
                 "maximum": 3650,
                 "type": "integer"
@@ -2407,26 +2677,32 @@ Read only the file that answers your question. Each file starts with its own con
     },
     "meta": {
       "additionalProperties": false,
+      "description": "Application name, description, version, and optional presentation and audit metadata.",
       "properties": {
         "description": {
+          "description": "Plain-language application description shown on the card and in the header.",
           "maxLength": 400,
           "minLength": 1,
           "type": "string"
         },
         "icon": {
+          "description": "Optional icon name checked against the supported icon list, with no icon specified when omitted.",
           "maxLength": 40,
           "minLength": 1,
           "type": "string"
         },
         "name": {
+          "description": "Application name shown to the person.",
           "maxLength": 80,
           "minLength": 1,
           "type": "string"
         },
         "provenance": {
           "additionalProperties": false,
+          "description": "Optional audit metadata, with no provenance recorded when omitted.",
           "properties": {
             "created_by": {
+              "description": "Audit origin category, either platform or external, which does not change document installation behaviour.",
               "enum": [
                 "platform",
                 "external"
@@ -2434,16 +2710,19 @@ Read only the file that answers your question. Each file starts with its own con
               "type": "string"
             },
             "imported_at": {
+              "description": "Optional audit timestamp text of 1 to 40 characters, with no timestamp recorded when omitted.",
               "maxLength": 40,
               "minLength": 1,
               "type": "string"
             },
             "model": {
+              "description": "Optional audit label of 1 to 120 characters, absent when omitted.",
               "maxLength": 120,
               "minLength": 1,
               "type": "string"
             },
             "tool": {
+              "description": "Optional audit label of 1 to 120 characters, absent when omitted.",
               "maxLength": 120,
               "minLength": 1,
               "type": "string"
@@ -2455,11 +2734,13 @@ Read only the file that answers your question. Each file starts with its own con
           "type": "object"
         },
         "spec_version": {
+          "description": "Specification version string, required to match the supported version by the validator.",
           "maxLength": 16,
           "minLength": 1,
           "type": "string"
         },
         "theme": {
+          "description": "Optional theme choice, with no application theme specified when omitted.",
           "enum": [
             "daylight",
             "night",
@@ -2469,6 +2750,7 @@ Read only the file that answers your question. Each file starts with its own con
           "type": "string"
         },
         "updated_at": {
+          "description": "Optional update timestamp text of 1 to 40 characters, with no timestamp recorded when omitted.",
           "maxLength": 40,
           "minLength": 1,
           "type": "string"
@@ -2482,6 +2764,7 @@ Read only the file that answers your question. Each file starts with its own con
       "type": "object"
     },
     "params": {
+      "description": "Declared settings referenced by controls and calculations, allowing an empty array for no settings.",
       "items": {
         "additionalProperties": false,
         "properties": {
@@ -2509,36 +2792,45 @@ Read only the file that answers your question. Each file starts with its own con
                 "maxItems": 500,
                 "type": "array"
               }
-            ]
+            ],
+            "description": "Initial value used when no run value is supplied, leaving the value undefined when omitted."
           },
           "key": {
+            "description": "Unique parameter name used by controls, filters, and parameter references.",
             "pattern": "^[a-z][a-z0-9_]{0,39}$",
             "type": "string"
           },
           "label": {
+            "description": "Display label for this setting.",
             "maxLength": 80,
             "minLength": 1,
             "type": "string"
           },
           "list": {
+            "description": "Whether a text setting holds a list of strings, treating it as a scalar when omitted.",
             "type": "boolean"
           },
           "max": {
+            "description": "Optional maximum numeric value in the parameter units, with no declared upper bound when omitted.",
             "type": "number"
           },
           "min": {
+            "description": "Optional minimum numeric value in the parameter units, with no declared lower bound when omitted.",
             "type": "number"
           },
           "options": {
+            "description": "Allowed text choices shown as a dropdown, with no fixed choices when omitted and disallowed for list settings.",
             "items": {
               "additionalProperties": false,
               "properties": {
                 "label": {
+                  "description": "Display label for this choice.",
                   "maxLength": 200,
                   "minLength": 1,
                   "type": "string"
                 },
                 "value": {
+                  "description": "Stored non-empty text value for this choice, unique within the setting.",
                   "maxLength": 200,
                   "minLength": 1,
                   "type": "string"
@@ -2555,10 +2847,12 @@ Read only the file that answers your question. Each file starts with its own con
             "type": "array"
           },
           "step": {
+            "description": "Optional positive numeric increment in the parameter units, with no increment declared when omitted.",
             "exclusiveMinimum": 0,
             "type": "number"
           },
           "type": {
+            "description": "Value type of the setting, either text, number, date, or boolean.",
             "enum": [
               "text",
               "number",
@@ -2568,6 +2862,7 @@ Read only the file that answers your question. Each file starts with its own con
             "type": "string"
           },
           "unit": {
+            "description": "Optional unit label of 1 to 16 characters, with no unit label when omitted.",
             "maxLength": 16,
             "minLength": 1,
             "type": "string"
@@ -2584,6 +2879,7 @@ Read only the file that answers your question. Each file starts with its own con
       "type": "array"
     },
     "triggers": {
+      "description": "One to eight declared ways to run the application, with manual running always available.",
       "items": {
         "oneOf": [
           {
@@ -2591,6 +2887,7 @@ Read only the file that answers your question. Each file starts with its own con
             "properties": {
               "kind": {
                 "const": "manual",
+                "description": "Trigger discriminator selecting manual, schedule, market, or alert.",
                 "type": "string"
               }
             },
@@ -2603,15 +2900,18 @@ Read only the file that answers your question. Each file starts with its own con
             "additionalProperties": false,
             "properties": {
               "cron": {
+                "description": "Five-field schedule in minute, hour, day-of-month, month, and weekday order.",
                 "pattern": "^\\s*\\S+(\\s+\\S+){4}\\s*$",
                 "type": "string"
               },
               "kind": {
                 "const": "schedule",
+                "description": "Trigger discriminator selecting manual, schedule, market, or alert.",
                 "type": "string"
               },
               "tz": {
                 "default": "Asia/Shanghai",
+                "description": "Schedule time zone, defaulting to Asia/Shanghai when omitted.",
                 "maxLength": 64,
                 "minLength": 1,
                 "type": "string"
@@ -2627,6 +2927,7 @@ Read only the file that answers your question. Each file starts with its own con
             "additionalProperties": false,
             "properties": {
               "at": {
+                "description": "Market event to run near, either opening or closing.",
                 "enum": [
                   "open",
                   "close"
@@ -2636,14 +2937,17 @@ Read only the file that answers your question. Each file starts with its own con
               "calendar": {
                 "const": "SSE",
                 "default": "SSE",
+                "description": "Trading calendar used for market events, restricted to SSE and defaulting to SSE when omitted.",
                 "type": "string"
               },
               "kind": {
                 "const": "market",
+                "description": "Trigger discriminator selecting manual, schedule, market, or alert.",
                 "type": "string"
               },
               "offsetMinutes": {
                 "default": 0,
+                "description": "Signed offset in minutes from the market event, with negative values before it and zero when omitted.",
                 "maximum": 240,
                 "minimum": -240,
                 "type": "integer"
@@ -2659,20 +2963,24 @@ Read only the file that answers your question. Each file starts with its own con
             "additionalProperties": false,
             "properties": {
               "condition": {
+                "description": "Expression that must hold for a scheduled alert to raise a notification.",
                 "maxLength": 2000,
                 "minLength": 1,
                 "type": "string"
               },
               "cron": {
+                "description": "Five-field schedule in minute, hour, day-of-month, month, and weekday order.",
                 "pattern": "^\\s*\\S+(\\s+\\S+){4}\\s*$",
                 "type": "string"
               },
               "kind": {
                 "const": "alert",
+                "description": "Trigger discriminator selecting manual, schedule, market, or alert.",
                 "type": "string"
               },
               "tz": {
                 "default": "Asia/Shanghai",
+                "description": "Schedule time zone, defaulting to Asia/Shanghai when omitted.",
                 "maxLength": 64,
                 "minLength": 1,
                 "type": "string"
@@ -2693,6 +3001,7 @@ Read only the file that answers your question. Each file starts with its own con
     },
     "ui": {
       "additionalProperties": false,
+      "description": "Screen element definitions and the root of their section tree.",
       "properties": {
         "elements": {
           "additionalProperties": {
@@ -2701,6 +3010,7 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "children": {
+                    "description": "Ordered element ids contained by this section.",
                     "items": {
                       "pattern": "^[a-z][a-z0-9_]{0,39}$",
                       "type": "string"
@@ -2723,14 +3033,17 @@ Read only the file that answers your question. Each file starts with its own con
                         "type": "number"
                       }
                     ],
-                    "default": 1
+                    "default": 1,
+                    "description": "Number of section layout columns, defaulting to 1 when omitted."
                   },
                   "title": {
+                    "description": "Optional heading text for this element, with no heading specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -2742,6 +3055,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "type": {
                     "const": "Section",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -2756,6 +3070,7 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "emphasis": {
                     "default": "body",
+                    "description": "Text presentation role, defaulting to body when omitted.",
                     "enum": [
                       "heading",
                       "body",
@@ -2764,11 +3079,13 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "string"
                   },
                   "text": {
+                    "description": "Text content displayed by the element.",
                     "maxLength": 4000,
                     "minLength": 1,
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -2780,6 +3097,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "type": {
                     "const": "Text",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -2793,12 +3111,14 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "change": {
+                    "description": "Optional result column providing the metric change, with no change column when omitted.",
                     "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "format": {
                     "default": "number",
+                    "description": "Metric display format, defaulting to number when omitted.",
                     "enum": [
                       "number",
                       "money",
@@ -2808,15 +3128,18 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "string"
                   },
                   "from": {
+                    "description": "Data requirement key or step id providing the displayed result.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "label": {
+                    "description": "Display label for this element.",
                     "maxLength": 60,
                     "minLength": 1,
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -2828,14 +3151,17 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "type": {
                     "const": "Metric",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   },
                   "unit": {
+                    "description": "Optional displayed unit label, with no unit label when omitted.",
                     "maxLength": 16,
                     "minLength": 1,
                     "type": "string"
                   },
                   "value": {
+                    "description": "Result column providing the metric value.",
                     "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
@@ -2853,15 +3179,18 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "columns": {
+                    "description": "Ordered declarations of the result columns displayed in the table.",
                     "items": {
                       "additionalProperties": false,
                       "properties": {
                         "col": {
+                          "description": "Result column to display in this table column.",
                           "maxLength": 128,
                           "minLength": 1,
                           "type": "string"
                         },
                         "format": {
+                          "description": "Optional display format for this column, with no format specified when omitted.",
                           "enum": [
                             "text",
                             "number",
@@ -2873,6 +3202,7 @@ Read only the file that answers your question. Each file starts with its own con
                           "type": "string"
                         },
                         "label": {
+                          "description": "Optional display label for the column, with no label specified when omitted.",
                           "maxLength": 60,
                           "minLength": 1,
                           "type": "string"
@@ -2888,26 +3218,31 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "array"
                   },
                   "emptyHint": {
+                    "description": "Optional message for an empty result, with no custom message when omitted.",
                     "maxLength": 200,
                     "minLength": 1,
                     "type": "string"
                   },
                   "from": {
+                    "description": "Data requirement key or step id providing the displayed result.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "pageSize": {
                     "default": 25,
+                    "description": "Number of table rows per page, defaulting to 25 when omitted.",
                     "maximum": 200,
                     "minimum": 5,
                     "type": "integer"
                   },
                   "title": {
+                    "description": "Optional heading text for this element, with no heading specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -2919,6 +3254,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "type": {
                     "const": "Table",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -2933,6 +3269,7 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "chart": {
+                    "description": "Chart kind, either line, bar, candlestick, or heatmap.",
                     "enum": [
                       "line",
                       "bar",
@@ -2942,18 +3279,22 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "string"
                   },
                   "from": {
+                    "description": "Data requirement key or step id providing the displayed result.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "heat": {
                     "additionalProperties": false,
+                    "description": "Second-axis and value result columns, required for heatmaps and otherwise optional.",
                     "properties": {
                       "value": {
+                        "description": "Result column supplying the heatmap cell value.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "y": {
+                        "description": "Result column supplying the heatmap second axis.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
@@ -2967,23 +3308,28 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "ohlc": {
                     "additionalProperties": false,
+                    "description": "Open, high, low, and close result columns, required for candlestick charts and otherwise optional.",
                     "properties": {
                       "close": {
+                        "description": "Result column containing each candle closing price.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "high": {
+                        "description": "Result column containing each candle highest price.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "low": {
+                        "description": "Result column containing each candle lowest price.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
                       },
                       "open": {
+                        "description": "Result column containing each candle opening price.",
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
@@ -2998,14 +3344,17 @@ Read only the file that answers your question. Each file starts with its own con
                     "type": "object"
                   },
                   "stacked": {
+                    "description": "Optional request to stack chart series, with no stacking request when omitted.",
                     "type": "boolean"
                   },
                   "title": {
+                    "description": "Optional heading text for this element, with no heading specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -3017,14 +3366,17 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "type": {
                     "const": "Chart",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   },
                   "x": {
+                    "description": "Result column supplying the horizontal axis.",
                     "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "y": {
+                    "description": "Result columns supplying line or bar series, required and non-empty for those chart kinds and otherwise optional.",
                     "items": {
                       "maxLength": 128,
                       "minLength": 1,
@@ -3046,16 +3398,19 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "text": {
+                    "description": "Text content displayed by the element.",
                     "maxLength": 2000,
                     "minLength": 1,
                     "type": "string"
                   },
                   "title": {
+                    "description": "Optional heading text for this element, with no heading specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -3067,6 +3422,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "type": {
                     "const": "Callout",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -3080,45 +3436,54 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "emptyHint": {
+                    "description": "Optional message for an empty result, with no custom message when omitted.",
                     "maxLength": 200,
                     "minLength": 1,
                     "type": "string"
                   },
                   "from": {
+                    "description": "Data requirement key or step id providing the displayed result.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "groupBy": {
+                    "description": "Optional result column used to group list items, with no grouping column when omitted.",
                     "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "itemBody": {
+                    "description": "Optional result column supplying each list item body, with no body column when omitted.",
                     "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "itemLink": {
+                    "description": "Optional result column supplying each list item link, with no link column when omitted.",
                     "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "itemTitle": {
+                    "description": "Result column supplying each list item title.",
                     "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "itemTone": {
+                    "description": "Optional result column supplying each list item tone, with no per-item tone column when omitted.",
                     "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "title": {
+                    "description": "Optional heading text for this element, with no heading specified when omitted.",
                     "maxLength": 120,
                     "minLength": 1,
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -3130,6 +3495,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "type": {
                     "const": "List",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -3144,15 +3510,18 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "label": {
+                    "description": "Display label for this element.",
                     "maxLength": 60,
                     "minLength": 1,
                     "type": "string"
                   },
                   "param": {
+                    "description": "Declared parameter key edited by this control.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -3164,6 +3533,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "type": {
                     "const": "NumberInput",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -3178,15 +3548,18 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "label": {
+                    "description": "Display label for this element.",
                     "maxLength": 60,
                     "minLength": 1,
                     "type": "string"
                   },
                   "param": {
+                    "description": "Declared parameter key edited by this control.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -3198,6 +3571,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "type": {
                     "const": "SelectInput",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -3212,24 +3586,29 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "label": {
+                    "description": "Display label for this element.",
                     "maxLength": 60,
                     "minLength": 1,
                     "type": "string"
                   },
                   "list": {
                     "default": false,
+                    "description": "Whether text input displays a string list as chips, defaulting to false when omitted.",
                     "type": "boolean"
                   },
                   "param": {
+                    "description": "Declared parameter key edited by this control.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "placeholder": {
+                    "description": "Optional text input hint, with no placeholder specified when omitted.",
                     "maxLength": 80,
                     "minLength": 1,
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -3241,6 +3620,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "type": {
                     "const": "TextInput",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -3255,19 +3635,23 @@ Read only the file that answers your question. Each file starts with its own con
                 "additionalProperties": false,
                 "properties": {
                   "fromParam": {
+                    "description": "Declared parameter key edited as the start date of the range.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "label": {
+                    "description": "Display label for this element.",
                     "maxLength": 60,
                     "minLength": 1,
                     "type": "string"
                   },
                   "toParam": {
+                    "description": "Declared parameter key edited as the end date of the range.",
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -3279,6 +3663,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "type": {
                     "const": "DateRangeInput",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -3295,11 +3680,13 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "label": {
                     "default": "Run",
+                    "description": "Button label, defaulting to Run when omitted.",
                     "maxLength": 40,
                     "minLength": 1,
                     "type": "string"
                   },
                   "tone": {
+                    "description": "Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.",
                     "enum": [
                       "default",
                       "positive",
@@ -3311,6 +3698,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "type": {
                     "const": "RunButton",
+                    "description": "Element type discriminator selecting the declared screen component.",
                     "type": "string"
                   }
                 },
@@ -3321,6 +3709,7 @@ Read only the file that answers your question. Each file starts with its own con
               }
             ]
           },
+          "description": "Map from element ids to their screen definitions, with section children linking the tree.",
           "propertyNames": {
             "pattern": "^[a-z][a-z0-9_]{0,39}$",
             "type": "string"
@@ -3328,6 +3717,7 @@ Read only the file that answers your question. Each file starts with its own con
           "type": "object"
         },
         "root": {
+          "description": "Element id of the outermost section in the screen tree.",
           "pattern": "^[a-z][a-z0-9_]{0,39}$",
           "type": "string"
         }
@@ -3475,17 +3865,17 @@ Name and describe the application and declare its specification version.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| description | string | yes | description; minLength: 1; maxLength: 400 |
-| icon | string | no | icon; minLength: 1; maxLength: 40 |
-| name | string | yes | name; minLength: 1; maxLength: 80 |
-| provenance | object | no | provenance |
-| provenance.created_by | "platform" / "external" | yes | created by |
-| provenance.imported_at | string | no | imported at; minLength: 1; maxLength: 40 |
-| provenance.model | string | no | model; minLength: 1; maxLength: 120 |
-| provenance.tool | string | no | tool; minLength: 1; maxLength: 120 |
-| spec_version | string | yes | spec version; minLength: 1; maxLength: 16 |
-| theme | "daylight" / "night" / "paper" / "desk" | no | theme |
-| updated_at | string | no | updated at; minLength: 1; maxLength: 40 |
+| description | string; minLength: 1; maxLength: 400 | yes | Plain-language application description shown on the card and in the header. |
+| icon | string; minLength: 1; maxLength: 40 | no | Optional icon name checked against the supported icon list, with no icon specified when omitted. |
+| name | string; minLength: 1; maxLength: 80 | yes | Application name shown to the person. |
+| provenance | object | no | Optional audit metadata, with no provenance recorded when omitted. |
+| provenance.created_by | "platform" / "external" | yes | Audit origin category, either platform or external, which does not change document installation behaviour. |
+| provenance.imported_at | string; minLength: 1; maxLength: 40 | no | Optional audit timestamp text of 1 to 40 characters, with no timestamp recorded when omitted. |
+| provenance.model | string; minLength: 1; maxLength: 120 | no | Optional audit label of 1 to 120 characters, absent when omitted. |
+| provenance.tool | string; minLength: 1; maxLength: 120 | no | Optional audit label of 1 to 120 characters, absent when omitted. |
+| spec_version | string; minLength: 1; maxLength: 16 | yes | Specification version string, required to match the supported version by the validator. |
+| theme | "daylight" / "night" / "paper" / "desk" | no | Optional theme choice, with no application theme specified when omitted. |
+| updated_at | string; minLength: 1; maxLength: 40 | no | Optional update timestamp text of 1 to 40 characters, with no timestamp recorded when omitted. |
 
 Example:
 
@@ -3503,18 +3893,18 @@ Declare settings that controls and calculations can read when the application ru
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| default | string or number or boolean or array of string | no | default |
-| key | string | yes | key; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| label | string | yes | label; minLength: 1; maxLength: 80 |
-| list | boolean | no | list |
-| max | number | no | max |
-| min | number | no | min |
-| options | array of object | no | options; minItems: 1; maxItems: 100 |
-| options[].label | string | yes | label; minLength: 1; maxLength: 200 |
-| options[].value | string | yes | value; minLength: 1; maxLength: 200 |
-| step | number | no | step |
-| type | "text" / "number" / "date" / "boolean" | yes | type |
-| unit | string | no | unit; minLength: 1; maxLength: 16 |
+| default | string or number or boolean or array of string | no | Initial value used when no run value is supplied, leaving the value undefined when omitted. |
+| key | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique parameter name used by controls, filters, and parameter references. |
+| label | string; minLength: 1; maxLength: 80 | yes | Display label for this setting. |
+| list | boolean | no | Whether a text setting holds a list of strings, treating it as a scalar when omitted. |
+| max | number | no | Optional maximum numeric value in the parameter units, with no declared upper bound when omitted. |
+| min | number | no | Optional minimum numeric value in the parameter units, with no declared lower bound when omitted. |
+| options | array of object; minItems: 1; maxItems: 100 | no | Allowed text choices shown as a dropdown, with no fixed choices when omitted and disallowed for list settings. |
+| options[].label | string; minLength: 1; maxLength: 200 | yes | Display label for this choice. |
+| options[].value | string; minLength: 1; maxLength: 200 | yes | Stored non-empty text value for this choice, unique within the setting. |
+| step | number; exclusiveMinimum: 0 | no | Optional positive numeric increment in the parameter units, with no increment declared when omitted. |
+| type | "text" / "number" / "date" / "boolean" | yes | Value type of the setting, either text, number, date, or boolean. |
+| unit | string; minLength: 1; maxLength: 16 | no | Optional unit label of 1 to 16 characters, with no unit label when omitted. |
 
 Example:
 
@@ -3537,22 +3927,22 @@ Declare required fields and optional windows or parameter filters without embedd
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| datasetHint | string | no | dataset Hint; minLength: 1; maxLength: 100 |
-| fields | array of object | yes | fields; minItems: 1; maxItems: 100 |
-| fields[].name | string | yes | name; minLength: 1; maxLength: 128 |
-| fields[].required | boolean | yes | required |
-| fields[].semantic | string | no | semantic; minLength: 1; maxLength: 40 |
-| fields[].type | "text" / "number" / "date" / "boolean" | yes | type |
-| filters | array of object | no | filters; maxItems: 20 |
-| filters[].field | string | yes | field; minLength: 1; maxLength: 128 |
-| filters[].op | "eq" / "neq" / "gt" / "gte" / "lt" / "lte" / "in" / "not_in" / "contains" | yes | op |
-| filters[].param | string | yes | param; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| grain | "daily" / "weekly" / "monthly" / "quarterly" / "yearly" / "snapshot" | no | grain |
-| key | string | yes | key; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| purpose | string | no | purpose; minLength: 1; maxLength: 200 |
-| window | object | no | window |
-| window.field | string | yes | field; minLength: 1; maxLength: 128 |
-| window.lookbackDays | integer | yes | lookback Days; maximum: 3650 |
+| datasetHint | string; minLength: 1; maxLength: 100 | no | Optional dataset suggestion for the person or resolver, with no suggestion when omitted and no binding established by this field. |
+| fields | array of object; minItems: 1; maxItems: 100 | yes | Columns requested from the bound dataset with their types and mapping requirements. |
+| fields[].name | string; minLength: 1; maxLength: 128 | yes | Column name exposed to calculations after mapping the bound dataset. |
+| fields[].required | boolean | yes | Whether this column is required for the data requirement. |
+| fields[].semantic | string; minLength: 1; maxLength: 40 | no | Optional shared meaning such as security_code or trade_date used to help column mapping, with no semantic hint when omitted. |
+| fields[].type | "text" / "number" / "date" / "boolean" | yes | Required data type for the mapped column. |
+| filters | array of object; maxItems: 20 | no | Parameter-based filter requests, with no filters requested when omitted. |
+| filters[].field | string; minLength: 1; maxLength: 128 | yes | Requirement column on which the filter operates. |
+| filters[].op | "eq" / "neq" / "gt" / "gte" / "lt" / "lte" / "in" / "not_in" / "contains" | yes | Comparison applied between the field and the named parameter value. |
+| filters[].param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the filter value rather than a literal in the document. |
+| grain | "daily" / "weekly" / "monthly" / "quarterly" / "yearly" / "snapshot" | no | Optional declared time granularity of the requested rows, with none specified when omitted. |
+| key | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique relation name used to reference this data requirement from calculations. |
+| purpose | string; minLength: 1; maxLength: 200 | no | Optional explanation of why this data is needed, with no explanation when omitted. |
+| window | object | no | Optional trading-calendar lookback request, with no lookback request when omitted. |
+| window.field | string; minLength: 1; maxLength: 128 | yes | Requirement date column to which the requested lookback applies. |
+| window.lookbackDays | integer; maximum: 3650; exclusiveMinimum: 0 | yes | Requested number of trading-calendar days rather than wall-clock days, from 1 to 3650, with 1 requesting a single trading day and no date-boundary resolution enforced by the schema. |
 
 Example:
 
@@ -3578,18 +3968,18 @@ Declare when the application runs, by hand, by schedule or around trading hours.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| choice 1.kind | "manual" | yes | kind |
-| choice 2.cron | string | yes | cron; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" |
-| choice 2.kind | "schedule" | yes | kind |
-| choice 2.tz | string | no | tz; minLength: 1; maxLength: 64; default: "Asia/Shanghai" |
-| choice 3.at | "open" / "close" | yes | at |
-| choice 3.calendar | "SSE" | no | calendar; default: "SSE" |
-| choice 3.kind | "market" | yes | kind |
-| choice 3.offsetMinutes | integer | no | offset Minutes; minimum: -240; maximum: 240; default: 0 |
-| choice 4.condition | string | yes | condition; minLength: 1; maxLength: 2000 |
-| choice 4.cron | string | yes | cron; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" |
-| choice 4.kind | "alert" | yes | kind |
-| choice 4.tz | string | no | tz; minLength: 1; maxLength: 64; default: "Asia/Shanghai" |
+| choice 1.kind | "manual" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
+| choice 2.cron | string; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
+| choice 2.kind | "schedule" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
+| choice 2.tz | string; minLength: 1; maxLength: 64; default: "Asia/Shanghai" | no | Schedule time zone, defaulting to Asia/Shanghai when omitted. |
+| choice 3.at | "open" / "close" | yes | Market event to run near, either opening or closing. |
+| choice 3.calendar | "SSE"; default: "SSE" | no | Trading calendar used for market events, restricted to SSE and defaulting to SSE when omitted. |
+| choice 3.kind | "market" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
+| choice 3.offsetMinutes | integer; minimum: -240; maximum: 240; default: 0 | no | Signed offset in minutes from the market event, with negative values before it and zero when omitted. |
+| choice 4.condition | string; minLength: 1; maxLength: 2000 | yes | Expression that must hold for a scheduled alert to raise a notification. |
+| choice 4.cron | string; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
+| choice 4.kind | "alert" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
+| choice 4.tz | string; minLength: 1; maxLength: 64; default: "Asia/Shanghai" | no | Schedule time zone, defaulting to Asia/Shanghai when omitted. |
 
 Example:
 
@@ -3607,12 +3997,12 @@ Run a single allowed SELECT or WITH query over declared input relations.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| id | string | yes | id; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| input | array of string | no | input; maxItems: 8 |
-| key | boolean | no | key |
-| kind | "sql" | yes | kind |
-| sql | string | yes | sql; minLength: 1; maxLength: 20000 |
-| title | string | no | title; minLength: 1; maxLength: 120 |
+| id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| input | array of string; maxItems: 8 | no | Declared relation names available to the SQL query, with no relations declared when omitted. |
+| key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
+| kind | "sql" | yes | Step discriminator identifying a SQL calculation. |
+| sql | string; minLength: 1; maxLength: 20000 | yes | Read-only SQL query checked by the SQL validator against declared inputs. |
+| title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
 
 Example:
 
@@ -3633,12 +4023,12 @@ Evaluate a one-line formula to produce a single value for later calculations.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| expr | string | yes | expr; minLength: 1; maxLength: 2000 |
-| id | string | yes | id; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| input | string | no | input; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| key | boolean | no | key |
-| kind | "expression" | yes | kind |
-| title | string | no | title; minLength: 1; maxLength: 120 |
+| expr | string; minLength: 1; maxLength: 2000 | yes | Formula intended to produce a single value addressable by this step id. |
+| id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Optional data requirement key or step id declared as input, with no input declared when omitted. |
+| key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
+| kind | "expression" | yes | Step discriminator identifying a scalar expression. |
+| title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
 
 Example:
 
@@ -3656,24 +4046,24 @@ Ask the configured model about input rows and declare the shape of its response.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| id | string | yes | id; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| input | string | yes | input; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| key | boolean | no | key |
-| kind | "ai" | yes | kind |
-| params | object | yes | params |
-| params.instructions | string | yes | instructions; minLength: 1; maxLength: 4000 |
-| params.max_input_chars | integer | no | max input chars; minimum: 100; maximum: 60000; default: 20000 |
-| params.max_rows | integer or object | no | max rows; default: 50 |
-| params.max_rows.choice 2.param | string | yes | param; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| params.mode | "whole" / "per_row" | yes | mode |
-| params.on_error | "null" / "fail" | no | on error; default: "null" |
-| params.output | object or object or object | yes | output |
-| params.output.choice 1.kind | "text" | yes | kind |
-| params.output.choice 2.kind | "enum" | yes | kind |
-| params.output.choice 2.values | array of string | yes | values; minItems: 2; maxItems: 32 |
-| params.output.choice 3.fields | object | yes | fields |
-| params.output.choice 3.kind | "object" | yes | kind |
-| title | string | no | title; minLength: 1; maxLength: 120 |
+| id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the input rows. |
+| key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
+| kind | "ai" | yes | Step discriminator identifying a row interpretation step. |
+| params | object | yes | Processing limits, instructions, output shape, and error policy for this step. |
+| params.instructions | string; minLength: 1; maxLength: 4000 | yes | Instructions for interpreting the input rows, containing 1 to 4000 characters. |
+| params.max_input_chars | integer; minimum: 100; maximum: 60000; default: 20000 | no | Maximum input text length in characters, defaulting to 20000 when omitted. |
+| params.max_rows | integer or object; default: 50 | no | Maximum input row count as an integer or parameter reference, defaulting to 50 when omitted. |
+| params.max_rows.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| params.mode | "whole" / "per_row" | yes | Requested processing scope, either the whole input or each row separately. |
+| params.on_error | "null" / "fail"; default: "null" | no | Declared error policy, either null or fail, defaulting to null when omitted. |
+| params.output | object or object or object | yes | Declared result shape, either text, an enumerated string, or an object of typed fields. |
+| params.output.choice 1.kind | "text" | yes | Result shape discriminator selecting text, enum, or object. |
+| params.output.choice 2.kind | "enum" | yes | Result shape discriminator selecting text, enum, or object. |
+| params.output.choice 2.values | array of string; minItems: 2; maxItems: 32 | yes | Allowed non-empty string result values for an enum output, containing 2 to 32 entries. |
+| params.output.choice 3.fields | object | yes | Map of output column names to string, number, or boolean types, containing 1 to 32 fields. |
+| params.output.choice 3.kind | "object" | yes | Result shape discriminator selecting text, enum, or object. |
+| title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
 
 Example:
 
@@ -3701,17 +4091,17 @@ Run sandboxed JavaScript with declared inputs and output columns, optionally car
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| body | string | yes | body; minLength: 1; maxLength: 40000 |
-| carry_state | boolean | no | carry state; default: false |
-| id | string | yes | id; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| input | array of string | yes | input; minItems: 1; maxItems: 3 |
-| key | boolean | no | key |
-| kind | "code" | yes | kind |
-| output | object | yes | output |
-| output.columns | array of object | yes | columns; minItems: 1; maxItems: 64 |
-| output.columns[].name | string | yes | name; minLength: 1; maxLength: 128 |
-| output.columns[].type | "text" / "number" / "date" / "boolean" | yes | type |
-| title | string | no | title; minLength: 1; maxLength: 120 |
+| body | string; minLength: 1; maxLength: 40000 | yes | Sandboxed JavaScript body containing 1 to 40000 characters. |
+| carry_state | boolean; default: false | no | Whether state from the previous successful run is available, capped at 64 KB and defaulting to false when omitted. |
+| id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| input | array of string; minItems: 1; maxItems: 3 | yes | One to three declared input relation names. |
+| key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
+| kind | "code" | yes | Step discriminator identifying a sandboxed code calculation. |
+| output | object | yes | Declared columns and types for the result table. |
+| output.columns | array of object; minItems: 1; maxItems: 64 | yes | One to 64 column declarations for the result table. |
+| output.columns[].name | string; minLength: 1; maxLength: 128 | yes | Output table column name. |
+| output.columns[].type | "text" / "number" / "date" / "boolean" | yes | Output table column data type. |
+| title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
 
 Example:
 
@@ -3741,7 +4131,7 @@ Allow a person to run the application with its current settings.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| kind | "manual" | yes | kind |
+| kind | "manual" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
 
 Example:
 
@@ -3757,9 +4147,9 @@ Run on a five-field cron schedule in the named time zone.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| cron | string | yes | cron; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" |
-| kind | "schedule" | yes | kind |
-| tz | string | no | tz; minLength: 1; maxLength: 64; default: "Asia/Shanghai" |
+| cron | string; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
+| kind | "schedule" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
+| tz | string; minLength: 1; maxLength: 64; default: "Asia/Shanghai" | no | Schedule time zone, defaulting to Asia/Shanghai when omitted. |
 
 Example:
 
@@ -3777,10 +4167,10 @@ Run before or after market opening or closing on actual trading days in the SSE 
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| at | "open" / "close" | yes | at |
-| calendar | "SSE" | no | calendar; default: "SSE" |
-| kind | "market" | yes | kind |
-| offsetMinutes | integer | no | offset Minutes; minimum: -240; maximum: 240; default: 0 |
+| at | "open" / "close" | yes | Market event to run near, either opening or closing. |
+| calendar | "SSE"; default: "SSE" | no | Trading calendar used for market events, restricted to SSE and defaulting to SSE when omitted. |
+| kind | "market" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
+| offsetMinutes | integer; minimum: -240; maximum: 240; default: 0 | no | Signed offset in minutes from the market event, with negative values before it and zero when omitted. |
 
 Example:
 
@@ -3799,10 +4189,10 @@ Run on a schedule and raise a notification only when the result condition holds.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| condition | string | yes | condition; minLength: 1; maxLength: 2000 |
-| cron | string | yes | cron; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" |
-| kind | "alert" | yes | kind |
-| tz | string | no | tz; minLength: 1; maxLength: 64; default: "Asia/Shanghai" |
+| condition | string; minLength: 1; maxLength: 2000 | yes | Expression that must hold for a scheduled alert to raise a notification. |
+| cron | string; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
+| kind | "alert" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
+| tz | string; minLength: 1; maxLength: 64; default: "Asia/Shanghai" | no | Schedule time zone, defaulting to Asia/Shanghai when omitted. |
 
 Example:
 
@@ -4768,18 +5158,18 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| instructions | string | yes | instructions; minLength: 1; maxLength: 4000 |
-| max_input_chars | integer | no | max input chars; minimum: 100; maximum: 60000; default: 20000 |
-| max_rows | integer or object | no | max rows; default: 50 |
-| max_rows.choice 2.param | string | yes | param; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| mode | "whole" / "per_row" | yes | mode |
-| on_error | "null" / "fail" | no | on error; default: "null" |
-| output | object or object or object | yes | output |
-| output.choice 1.kind | "text" | yes | kind |
-| output.choice 2.kind | "enum" | yes | kind |
-| output.choice 2.values | array of string | yes | values; minItems: 2; maxItems: 32 |
-| output.choice 3.fields | object | yes | fields |
-| output.choice 3.kind | "object" | yes | kind |
+| instructions | string; minLength: 1; maxLength: 4000 | yes | Instructions for interpreting the input rows, containing 1 to 4000 characters. |
+| max_input_chars | integer; minimum: 100; maximum: 60000; default: 20000 | no | Maximum input text length in characters, defaulting to 20000 when omitted. |
+| max_rows | integer or object; default: 50 | no | Maximum input row count as an integer or parameter reference, defaulting to 50 when omitted. |
+| max_rows.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| mode | "whole" / "per_row" | yes | Requested processing scope, either the whole input or each row separately. |
+| on_error | "null" / "fail"; default: "null" | no | Declared error policy, either null or fail, defaulting to null when omitted. |
+| output | object or object or object | yes | Declared result shape, either text, an enumerated string, or an object of typed fields. |
+| output.choice 1.kind | "text" | yes | Result shape discriminator selecting text, enum, or object. |
+| output.choice 2.kind | "enum" | yes | Result shape discriminator selecting text, enum, or object. |
+| output.choice 2.values | array of string; minItems: 2; maxItems: 32 | yes | Allowed non-empty string result values for an enum output, containing 2 to 32 entries. |
+| output.choice 3.fields | object | yes | Map of output column names to string, number, or boolean types, containing 1 to 32 fields. |
+| output.choice 3.kind | "object" | yes | Result shape discriminator selecting text, enum, or object. |
 
 Example step:
 
@@ -4813,9 +5203,9 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| as_of | string | no | as of; pattern: "^\\d{4}-\\d{2}-\\d{2}$" |
-| factor | string | yes | factor; minLength: 1; maxLength: 60 |
-| universe | string | no | universe; pattern: "^[a-z][a-z0-9_]{0,39}$" |
+| as_of | string; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Latest eligible trading date in YYYY-MM-DD form, returning each security latest row on or before it or its latest available row when omitted. |
+| factor | string; minLength: 1; maxLength: 60 | yes | Name of a supported market measure to calculate from the input daily rows. |
+| universe | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Data requirement key or step id whose ts_code column restricts the securities, with no universe restriction when omitted. |
 
 Example step:
 
@@ -4863,10 +5253,10 @@ Inputs: 1. Output shape: scalar.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| amount_col | string | yes | amount col; minLength: 1; maxLength: 128 |
-| date_col | string | yes | date col; minLength: 1; maxLength: 128 |
-| guess | number | no | guess |
-| max_iter | integer | no | max iter; minimum: 1; maximum: 100; default: 100 |
+| amount_col | string; minLength: 1; maxLength: 128 | yes | Cash flow amount column in a consistent monetary unit, with payments out negative and receipts positive. |
+| date_col | string; minLength: 1; maxLength: 128 | yes | Cash flow date column used to count elapsed days over a 365-day year. |
+| guess | number | no | Initial annual rate as a fraction for the iterative solver, defaulting to 0.1 when omitted. |
+| max_iter | integer; minimum: 1; maximum: 100; default: 100 | no | Maximum number of Newton iterations before the fallback solver, defaulting to 100 when omitted. |
 
 Example step:
 
@@ -4906,12 +5296,12 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| by | array of string | yes | by; maxItems: 8 |
-| metrics | array of object | yes | metrics; minItems: 1; maxItems: 32 |
-| metrics[].as | string | yes | as; minLength: 1; maxLength: 128 |
-| metrics[].fn | "sum" / "mean" / "median" / "min" / "max" / "count" / "count_distinct" / "stddev" / "var" / "quantile" | yes | fn |
-| metrics[].of | string | no | of; minLength: 1; maxLength: 128 |
-| metrics[].p | number | no | p; minimum: 0; maximum: 1 |
+| by | array of string; maxItems: 8 | yes | Grouping columns, with an empty array producing one summary across the whole input. |
+| metrics | array of object; minItems: 1; maxItems: 32 | yes | Summary definitions producing one output column each per group. |
+| metrics[].as | string; minLength: 1; maxLength: 128 | yes | Name of the output column holding this summary. |
+| metrics[].fn | "sum" / "mean" / "median" / "min" / "max" / "count" / "count_distinct" / "stddev" / "var" / "quantile" | yes | Summary function to apply, with stddev and var using sample statistics. |
+| metrics[].of | string; minLength: 1; maxLength: 128 | no | Input column to summarise, required except for count, which counts all rows when omitted. |
+| metrics[].p | number; minimum: 0; maximum: 1 | no | Quantile fraction from 0 to 1, required for quantile and unused by other summary functions. |
 
 Example step:
 
@@ -4945,7 +5335,7 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| columns | object | yes | columns |
+| columns | object | yes | Map from each new output column name to the expression calculated for every input row. |
 
 Example step:
 
@@ -4972,7 +5362,7 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| where | string | yes | where; minLength: 1; maxLength: 2000 |
+| where | string; minLength: 1; maxLength: 2000 | yes | Boolean expression that keeps only input rows for which it is true. |
 
 Example step:
 
@@ -4997,11 +5387,11 @@ Inputs: 2. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| asof_on | array of value | no | asof on; minItems: 2; maxItems: 2 |
-| direction | "backward" / "forward" / "nearest" | no | direction |
-| how | "inner" / "left" / "asof" | yes | how |
-| on | array of array of value | yes | on; minItems: 1; maxItems: 8 |
-| right | string | yes | right; pattern: "^[a-z][a-z0-9_]{0,39}$" |
+| asof_on | [string, string]; minItems: 2; maxItems: 2 | no | Ordered matching columns as [column in the input table, column in the right table], required for asof and adding no ordered match when omitted for other join kinds. |
+| direction | "backward" / "forward" / "nearest" | no | As-of matching direction, defaulting to backward for the latest right row at or before the input row, with forward choosing the earliest at or after it and nearest currently unsupported. |
+| how | "inner" / "left" / "asof" | yes | Join kind, retaining matching rows for inner or all input rows for left and asof. |
+| on | array of [string, string]; minItems: 1; maxItems: 8 | yes | Pairs of equality keys in the order [column in the input table, column in the right table]. |
+| right | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the second table, while the step input names the first table. |
 
 Example step:
 
@@ -5033,10 +5423,10 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| agg | "sum" / "mean" / "median" / "min" / "max" / "count" / "count_distinct" / "stddev" / "var" / "quantile" | yes | agg |
-| index | array of string | yes | index; minItems: 1; maxItems: 4 |
-| on | string | yes | on; minLength: 1; maxLength: 128 |
-| values | string | yes | values; minLength: 1; maxLength: 128 |
+| agg | "sum" / "mean" / "median" / "min" / "max" / "count" / "count_distinct" / "stddev" / "var" / "quantile" | yes | Summary function for each pivot cell, with quantile currently unsupported. |
+| index | array of string; minItems: 1; maxItems: 4 | yes | Columns identifying each output row and grouping the pivoted values. |
+| on | string; minLength: 1; maxLength: 128 | yes | Input category column whose distinct values become output columns. |
+| values | string; minLength: 1; maxLength: 128 | yes | Input column whose values are summarised in each pivot cell. |
 
 Example step:
 
@@ -5066,13 +5456,13 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| by | array of object | yes | by; minItems: 1; maxItems: 8 |
-| by[].col | string | yes | col; minLength: 1; maxLength: 128 |
-| by[].dir | "asc" / "desc" | yes | dir |
-| limit | integer or object | no | limit |
-| limit.choice 2.param | string | yes | param; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| offset | integer or object | no | offset |
-| offset.choice 2.param | string | yes | param; pattern: "^[a-z][a-z0-9_]{0,39}$" |
+| by | array of object; minItems: 1; maxItems: 8 | yes | Sort columns and directions in priority order. |
+| by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
+| by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
+| limit | integer or object | no | Maximum number of output rows, supplied as an integer or parameter reference, with no row limit when omitted. |
+| limit.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| offset | integer or object | no | Number of sorted rows to skip, supplied as an integer or parameter reference, defaulting to zero when omitted. |
+| offset.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 
 Example step:
 
@@ -5115,9 +5505,9 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| columns | array of string | yes | columns; minItems: 2; maxItems: 32 |
-| method | "pearson" / "spearman" | yes | method |
-| min_periods | integer | no | min periods; minimum: 2; maximum: 100000 |
+| columns | array of string; minItems: 2; maxItems: 32 | yes | Input columns for which each distinct pair receives a correlation result. |
+| method | "pearson" / "spearman" | yes | Correlation method, using raw values for pearson or average ranks for spearman. |
+| min_periods | integer; minimum: 2; maximum: 100000 | no | Minimum count of rows with both values present before returning a correlation, with no additional count threshold when omitted. |
 
 Example step:
 
@@ -5147,7 +5537,7 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| columns | array of string | no | columns; maxItems: 64 |
+| columns | array of string; maxItems: 64 | no | Numeric input columns to summarise, defaulting to all numeric input columns when omitted. |
 
 Example step:
 
@@ -5175,11 +5565,11 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| as | string | yes | as; minLength: 1; maxLength: 128 |
-| by | string | yes | by; minLength: 1; maxLength: 128 |
-| direction | "asc" / "desc" | yes | direction |
-| method | "rank" / "dense" / "row_number" / "percentile" | yes | method |
-| within | array of string | no | within; maxItems: 4 |
+| as | string; minLength: 1; maxLength: 128 | yes | Name of the new output column containing the rank. |
+| by | string; minLength: 1; maxLength: 128 | yes | Input column whose values determine the rank. |
+| direction | "asc" / "desc" | yes | Ascending or descending order used to assign ranks. |
+| method | "rank" / "dense" / "row_number" / "percentile" | yes | Ranking rule, using gaps for rank, no gaps for dense, distinct row numbers for row_number, or a fraction from 0 to 1 for percentile. |
+| within | array of string; maxItems: 4 | no | Columns separating independent ranking groups, with all rows ranked together when omitted. |
 
 Example step:
 
@@ -5210,9 +5600,9 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| by | array of string | no | by; maxItems: 4 |
-| x | array of string | yes | x; minItems: 1; maxItems: 16 |
-| y | string | yes | y; minLength: 1; maxLength: 128 |
+| by | array of string; maxItems: 4 | no | Columns separating independent regression groups, with one fit across the input when omitted. |
+| x | array of string; minItems: 1; maxItems: 16 | yes | Predictor input columns for the regression, allowing 1 to 16 names in the schema. |
+| y | string; minLength: 1; maxLength: 128 | yes | Dependent input column to fit. |
 
 Example step:
 
@@ -5244,14 +5634,14 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| as | string | yes | as; minLength: 1; maxLength: 128 |
-| of | string | yes | of; minLength: 1; maxLength: 128 |
-| order_by | array of object | no | order by; minItems: 1; maxItems: 8 |
-| order_by[].col | string | yes | col; minLength: 1; maxLength: 128 |
-| order_by[].dir | "asc" / "desc" | yes | dir |
-| window | integer or object | no | window |
-| window.choice 2.param | string | yes | param; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| within | array of string | no | within; maxItems: 4 |
+| as | string; minLength: 1; maxLength: 128 | yes | Name of the new output column containing the dimensionless standard score. |
+| of | string; minLength: 1; maxLength: 128 | yes | Input column standardised as its value minus the mean divided by sample standard deviation. |
+| order_by | array of object; minItems: 1; maxItems: 8 | no | Columns and directions defining rolling row order, required when window is set and ignored otherwise. |
+| order_by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
+| order_by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
+| window | integer or object | no | Rolling frame size in rows including the current row, supplied as an integer or parameter reference, requiring that many non-null values and using the entire group when omitted. |
+| window.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| within | array of string; maxItems: 4 | no | Columns separating independent standardisation groups, with all rows in one group when omitted. |
 
 Example step:
 
@@ -5297,13 +5687,13 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| base_date | string | no | base date; pattern: "^\\d{4}-\\d{2}-\\d{2}$" |
-| date | array of value | yes | date; minItems: 2; maxItems: 2 |
-| factor_col | string | yes | factor col; minLength: 1; maxLength: 128 |
-| factor_table | string | yes | factor table; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| key | array of value | yes | key; minItems: 2; maxItems: 2 |
-| mode | "forward" / "backward" | yes | mode |
-| price_cols | array of string | yes | price cols; minItems: 1; maxItems: 8 |
+| base_date | string; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Forward adjustment cutoff in YYYY-MM-DD form, using the latest factor on or before this date or the latest available factor date per security when omitted and disallowed for backward adjustment. |
+| date | [string, string]; minItems: 2; maxItems: 2 | yes | Trading date columns in the order [column in the input table, column in the factor table], matching the latest factor on or before each input date. |
+| factor_col | string; minLength: 1; maxLength: 128 | yes | Column in the factor table containing the cumulative multiplicative adjustment factor. |
+| factor_table | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the cumulative adjustment factor table, distinct from the input price table. |
+| key | [string, string]; minItems: 2; maxItems: 2 | yes | Security key columns in the order [column in the input table, column in the factor table]. |
+| mode | "forward" / "backward" | yes | Adjustment direction, with backward multiplying prices by their dated factor and forward dividing that product by the base factor, using the latest factor date for each security when base_date is omitted. |
+| price_cols | array of string; minItems: 1; maxItems: 8 | yes | Input price columns replaced by adjusted values under the same names and in the same price units. |
 
 Example step:
 
@@ -5342,15 +5732,15 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| as | string | yes | as; minLength: 1; maxLength: 128 |
-| mode | "diff" / "pct" / "log" | yes | mode |
-| of | string | yes | of; minLength: 1; maxLength: 128 |
-| order_by | array of object | yes | order by; minItems: 1; maxItems: 8 |
-| order_by[].col | string | yes | col; minLength: 1; maxLength: 128 |
-| order_by[].dir | "asc" / "desc" | yes | dir |
-| partition_by | array of string | no | partition by; maxItems: 4 |
-| periods | integer or object | yes | periods |
-| periods.choice 2.param | string | yes | param; pattern: "^[a-z][a-z0-9_]{0,39}$" |
+| as | string; minLength: 1; maxLength: 128 | yes | Name of the new output column containing the change. |
+| mode | "diff" / "pct" / "log" | yes | Change calculation, using current minus earlier for diff, current divided by earlier minus one for pct as a fraction, or the natural logarithm of their positive ratio for log. |
+| of | string; minLength: 1; maxLength: 128 | yes | Input column compared with its earlier value. |
+| order_by | array of object; minItems: 1; maxItems: 8 | yes | Columns and directions determining which rows are earlier. |
+| order_by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
+| order_by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
+| partition_by | array of string; maxItems: 4 | no | Columns separating independent histories, with all rows in one history when omitted. |
+| periods | integer or object | yes | Number of ordered rows to look back within the partition, supplied as an integer or parameter reference. |
+| periods.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 
 Example step:
 
@@ -5387,14 +5777,14 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| by | array of string | no | by; maxItems: 4 |
-| date_col | string | yes | date col; minLength: 1; maxLength: 128 |
-| metrics | array of object | yes | metrics; minItems: 1; maxItems: 32 |
-| metrics[].as | string | yes | as; minLength: 1; maxLength: 128 |
-| metrics[].fn | "sum" / "mean" / "median" / "min" / "max" / "count" / "count_distinct" / "stddev" / "var" / "quantile" | yes | fn |
-| metrics[].of | string | no | of; minLength: 1; maxLength: 128 |
-| metrics[].p | number | no | p; minimum: 0; maximum: 1 |
-| to | "week" / "month" / "quarter" / "year" | yes | to |
+| by | array of string; maxItems: 4 | no | Additional grouping columns kept separate within each period, with no additional grouping when omitted. |
+| date_col | string; minLength: 1; maxLength: 128 | yes | Input date column whose name is preserved in the output and whose value becomes the first day of each period. |
+| metrics | array of object; minItems: 1; maxItems: 32 | yes | Summary definitions calculated for each period and additional group. |
+| metrics[].as | string; minLength: 1; maxLength: 128 | yes | Name of the output column holding this summary. |
+| metrics[].fn | "sum" / "mean" / "median" / "min" / "max" / "count" / "count_distinct" / "stddev" / "var" / "quantile" | yes | Summary function to apply, with stddev and var using sample statistics. |
+| metrics[].of | string; minLength: 1; maxLength: 128 | no | Input column to summarise, required except for count, which counts all rows when omitted. |
+| metrics[].p | number; minimum: 0; maximum: 1 | no | Quantile fraction from 0 to 1, required for quantile and unused by other summary functions. |
+| to | "week" / "month" / "quarter" / "year" | yes | Calendar period to aggregate into, with weeks starting on Monday. |
 
 Example step:
 
@@ -5430,19 +5820,19 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| as | string | yes | as; minLength: 1; maxLength: 128 |
-| fn | "sum" / "mean" / "min" / "max" / "count" / "stddev" / "first" / "last" | yes | fn |
-| frame | object | yes | frame |
-| frame.following | integer or object | yes | following |
-| frame.following.choice 2.param | string | yes | param; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| frame.kind | "rows" / "range" | yes | kind |
-| frame.preceding | integer or object | yes | preceding |
-| frame.preceding.choice 2.param | string | yes | param; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| of | string | yes | of; minLength: 1; maxLength: 128 |
-| order_by | array of object | yes | order by; minItems: 1; maxItems: 8 |
-| order_by[].col | string | yes | col; minLength: 1; maxLength: 128 |
-| order_by[].dir | "asc" / "desc" | yes | dir |
-| partition_by | array of string | no | partition by; maxItems: 4 |
+| as | string; minLength: 1; maxLength: 128 | yes | Name of the new output column containing the window calculation. |
+| fn | "sum" / "mean" / "min" / "max" / "count" / "stddev" / "first" / "last" | yes | Calculation applied within each frame, with stddev using sample standard deviation and count counting non-null values. |
+| frame | object | yes | Inclusive frame around the current row using row counts or ordered-value distances. |
+| frame.following | integer or object | yes | Distance after the current row, as an integer or parameter reference, in rows for rows frames or order-column units for range frames, using days for dates and timestamps. |
+| frame.following.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| frame.kind | "rows" / "range" | yes | Frame measure, using row counts for rows or ordered-value distances for range, measured in days for date or timestamp order columns. |
+| frame.preceding | integer or object | yes | Distance before the current row, as an integer or parameter reference, in rows for rows frames or order-column units for range frames, using days for dates and timestamps. |
+| frame.preceding.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| of | string; minLength: 1; maxLength: 128 | yes | Input column whose values are calculated within each frame. |
+| order_by | array of object; minItems: 1; maxItems: 8 | yes | Columns and directions defining row order within each partition. |
+| order_by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
+| order_by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
+| partition_by | array of string; maxItems: 4 | no | Columns separating independent row groups, with all rows in one group when omitted. |
 
 Example step:
 
@@ -5488,22 +5878,22 @@ Plot daily results as a line, bar, candlestick or heatmap chart.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| chart | "line" / "bar" / "candlestick" / "heatmap" | yes | chart |
-| from | string | yes | from; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| heat | object | no | heat |
-| heat.value | string | yes | value; minLength: 1; maxLength: 128 |
-| heat.y | string | yes | y; minLength: 1; maxLength: 128 |
-| ohlc | object | no | ohlc |
-| ohlc.close | string | yes | close; minLength: 1; maxLength: 128 |
-| ohlc.high | string | yes | high; minLength: 1; maxLength: 128 |
-| ohlc.low | string | yes | low; minLength: 1; maxLength: 128 |
-| ohlc.open | string | yes | open; minLength: 1; maxLength: 128 |
-| stacked | boolean | no | stacked |
-| title | string | no | title; minLength: 1; maxLength: 120 |
-| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | tone |
-| type | "Chart" | yes | type |
-| x | string | yes | x; minLength: 1; maxLength: 128 |
-| y | array of string | no | y; maxItems: 8 |
+| chart | "line" / "bar" / "candlestick" / "heatmap" | yes | Chart kind, either line, bar, candlestick, or heatmap. |
+| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| heat | object | no | Second-axis and value result columns, required for heatmaps and otherwise optional. |
+| heat.value | string; minLength: 1; maxLength: 128 | yes | Result column supplying the heatmap cell value. |
+| heat.y | string; minLength: 1; maxLength: 128 | yes | Result column supplying the heatmap second axis. |
+| ohlc | object | no | Open, high, low, and close result columns, required for candlestick charts and otherwise optional. |
+| ohlc.close | string; minLength: 1; maxLength: 128 | yes | Result column containing each candle closing price. |
+| ohlc.high | string; minLength: 1; maxLength: 128 | yes | Result column containing each candle highest price. |
+| ohlc.low | string; minLength: 1; maxLength: 128 | yes | Result column containing each candle lowest price. |
+| ohlc.open | string; minLength: 1; maxLength: 128 | yes | Result column containing each candle opening price. |
+| stacked | boolean | no | Optional request to stack chart series, with no stacking request when omitted. |
+| title | string; minLength: 1; maxLength: 120 | no | Optional heading text for this element, with no heading specified when omitted. |
+| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
+| type | "Chart" | yes | Element type discriminator selecting the declared screen component. |
+| x | string; minLength: 1; maxLength: 128 | yes | Result column supplying the horizontal axis. |
+| y | array of string; maxItems: 8 | no | Result columns supplying line or bar series, required and non-empty for those chart kinds and otherwise optional. |
 
 Example:
 
@@ -5537,11 +5927,11 @@ Edit the two named parameters that define a date range.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| fromParam | string | yes | from Param; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| label | string | yes | label; minLength: 1; maxLength: 60 |
-| toParam | string | yes | to Param; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | tone |
-| type | "DateRangeInput" | yes | type |
+| fromParam | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited as the start date of the range. |
+| label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
+| toParam | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited as the end date of the range. |
+| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
+| type | "DateRangeInput" | yes | Element type discriminator selecting the declared screen component. |
 
 Example:
 
@@ -5560,10 +5950,10 @@ Edit a named numeric parameter.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| label | string | yes | label; minLength: 1; maxLength: 60 |
-| param | string | yes | param; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | tone |
-| type | "NumberInput" | yes | type |
+| label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
+| param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
+| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
+| type | "NumberInput" | yes | Element type discriminator selecting the declared screen component. |
 
 Example:
 
@@ -5581,9 +5971,9 @@ Run the application with its current settings.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| label | string | no | label; minLength: 1; maxLength: 40; default: "Run" |
-| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | tone |
-| type | "RunButton" | yes | type |
+| label | string; minLength: 1; maxLength: 40; default: "Run" | no | Button label, defaulting to Run when omitted. |
+| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
+| type | "RunButton" | yes | Element type discriminator selecting the declared screen component. |
 
 Example:
 
@@ -5600,10 +5990,10 @@ Choose among the declared options of a named text parameter.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| label | string | yes | label; minLength: 1; maxLength: 60 |
-| param | string | yes | param; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | tone |
-| type | "SelectInput" | yes | type |
+| label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
+| param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
+| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
+| type | "SelectInput" | yes | Element type discriminator selecting the declared screen component. |
 
 Example:
 
@@ -5621,12 +6011,12 @@ Edit a named text parameter or list of text values.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| label | string | yes | label; minLength: 1; maxLength: 60 |
-| list | boolean | no | list; default: false |
-| param | string | yes | param; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| placeholder | string | no | placeholder; minLength: 1; maxLength: 80 |
-| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | tone |
-| type | "TextInput" | yes | type |
+| label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
+| list | boolean; default: false | no | Whether text input displays a string list as chips, defaulting to false when omitted. |
+| param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
+| placeholder | string; minLength: 1; maxLength: 80 | no | Optional text input hint, with no placeholder specified when omitted. |
+| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
+| type | "TextInput" | yes | Element type discriminator selecting the declared screen component. |
 
 Example:
 
@@ -5656,10 +6046,10 @@ Show a note with an optional title and semantic tone.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| text | string | yes | text; minLength: 1; maxLength: 2000 |
-| title | string | no | title; minLength: 1; maxLength: 120 |
-| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | tone |
-| type | "Callout" | yes | type |
+| text | string; minLength: 1; maxLength: 2000 | yes | Text content displayed by the element. |
+| title | string; minLength: 1; maxLength: 120 | no | Optional heading text for this element, with no heading specified when omitted. |
+| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
+| type | "Callout" | yes | Element type discriminator selecting the declared screen component. |
 
 Example:
 
@@ -5676,16 +6066,16 @@ Show result rows as items with titles and optional bodies, links, tones and grou
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| emptyHint | string | no | empty Hint; minLength: 1; maxLength: 200 |
-| from | string | yes | from; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| groupBy | string | no | group By; minLength: 1; maxLength: 128 |
-| itemBody | string | no | item Body; minLength: 1; maxLength: 128 |
-| itemLink | string | no | item Link; minLength: 1; maxLength: 128 |
-| itemTitle | string | yes | item Title; minLength: 1; maxLength: 128 |
-| itemTone | string | no | item Tone; minLength: 1; maxLength: 128 |
-| title | string | no | title; minLength: 1; maxLength: 120 |
-| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | tone |
-| type | "List" | yes | type |
+| emptyHint | string; minLength: 1; maxLength: 200 | no | Optional message for an empty result, with no custom message when omitted. |
+| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| groupBy | string; minLength: 1; maxLength: 128 | no | Optional result column used to group list items, with no grouping column when omitted. |
+| itemBody | string; minLength: 1; maxLength: 128 | no | Optional result column supplying each list item body, with no body column when omitted. |
+| itemLink | string; minLength: 1; maxLength: 128 | no | Optional result column supplying each list item link, with no link column when omitted. |
+| itemTitle | string; minLength: 1; maxLength: 128 | yes | Result column supplying each list item title. |
+| itemTone | string; minLength: 1; maxLength: 128 | no | Optional result column supplying each list item tone, with no per-item tone column when omitted. |
+| title | string; minLength: 1; maxLength: 120 | no | Optional heading text for this element, with no heading specified when omitted. |
+| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
+| type | "List" | yes | Element type discriminator selecting the declared screen component. |
 
 Example:
 
@@ -5703,14 +6093,14 @@ Show one formatted result value with an optional change and unit.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| change | string | no | change; minLength: 1; maxLength: 128 |
-| format | "number" / "money" / "percent" / "integer" | no | format; default: "number" |
-| from | string | yes | from; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| label | string | yes | label; minLength: 1; maxLength: 60 |
-| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | tone |
-| type | "Metric" | yes | type |
-| unit | string | no | unit; minLength: 1; maxLength: 16 |
-| value | string | yes | value; minLength: 1; maxLength: 128 |
+| change | string; minLength: 1; maxLength: 128 | no | Optional result column providing the metric change, with no change column when omitted. |
+| format | "number" / "money" / "percent" / "integer"; default: "number" | no | Metric display format, defaulting to number when omitted. |
+| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
+| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
+| type | "Metric" | yes | Element type discriminator selecting the declared screen component. |
+| unit | string; minLength: 1; maxLength: 16 | no | Optional displayed unit label, with no unit label when omitted. |
+| value | string; minLength: 1; maxLength: 128 | yes | Result column providing the metric value. |
 
 Example:
 
@@ -5729,16 +6119,16 @@ Show result rows in named, formatted columns with pagination.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| columns | array of object | yes | columns; minItems: 1; maxItems: 40 |
-| columns[].col | string | yes | col; minLength: 1; maxLength: 128 |
-| columns[].format | "text" / "number" / "money" / "percent" / "date" / "integer" | no | format |
-| columns[].label | string | no | label; minLength: 1; maxLength: 60 |
-| emptyHint | string | no | empty Hint; minLength: 1; maxLength: 200 |
-| from | string | yes | from; pattern: "^[a-z][a-z0-9_]{0,39}$" |
-| pageSize | integer | no | page Size; minimum: 5; maximum: 200; default: 25 |
-| title | string | no | title; minLength: 1; maxLength: 120 |
-| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | tone |
-| type | "Table" | yes | type |
+| columns | array of object; minItems: 1; maxItems: 40 | yes | Ordered declarations of the result columns displayed in the table. |
+| columns[].col | string; minLength: 1; maxLength: 128 | yes | Result column to display in this table column. |
+| columns[].format | "text" / "number" / "money" / "percent" / "date" / "integer" | no | Optional display format for this column, with no format specified when omitted. |
+| columns[].label | string; minLength: 1; maxLength: 60 | no | Optional display label for the column, with no label specified when omitted. |
+| emptyHint | string; minLength: 1; maxLength: 200 | no | Optional message for an empty result, with no custom message when omitted. |
+| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| pageSize | integer; minimum: 5; maximum: 200; default: 25 | no | Number of table rows per page, defaulting to 25 when omitted. |
+| title | string; minLength: 1; maxLength: 120 | no | Optional heading text for this element, with no heading specified when omitted. |
+| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
+| type | "Table" | yes | Element type discriminator selecting the declared screen component. |
 
 Example:
 
@@ -5760,10 +6150,10 @@ Show prose as a heading, body or caption.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| emphasis | "heading" / "body" / "caption" | no | emphasis; default: "body" |
-| text | string | yes | text; minLength: 1; maxLength: 4000 |
-| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | tone |
-| type | "Text" | yes | type |
+| emphasis | "heading" / "body" / "caption"; default: "body" | no | Text presentation role, defaulting to body when omitted. |
+| text | string; minLength: 1; maxLength: 4000 | yes | Text content displayed by the element. |
+| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
+| type | "Text" | yes | Element type discriminator selecting the declared screen component. |
 
 Example:
 
@@ -5788,11 +6178,11 @@ Arrange child elements in one, two or three columns with an optional title.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| children | array of string | yes | children; maxItems: 32 |
-| columns | 1 or 2 or 3 | no | columns; default: 1 |
-| title | string | no | title; minLength: 1; maxLength: 120 |
-| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | tone |
-| type | "Section" | yes | type |
+| children | array of string; maxItems: 32 | yes | Ordered element ids contained by this section. |
+| columns | 1 or 2 or 3; default: 1 | no | Number of section layout columns, defaulting to 1 when omitted. |
+| title | string; minLength: 1; maxLength: 120 | no | Optional heading text for this element, with no heading specified when omitted. |
+| tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
+| type | "Section" | yes | Element type discriminator selecting the declared screen component. |
 
 Example:
 
@@ -5810,20 +6200,20 @@ Example:
 ```json
 {
   "files": {
-    "SKILL.md": "f772126c4c00ebef1d3acdffb15af697aa8d44abe899bbb95e40c50ca62b4bab",
-    "application.schema.json": "ee0c79a629776bc56118594125aa15c7d57d466ba00ad1df92a5cfa0d92bdba0",
+    "SKILL.md": "123777dc90457300ff4023dd2aa55c3986451292871354be16da0d42585fd466",
+    "application.schema.json": "d770ea81e6973c4ecb1981a80577b192d79ea18dc08a14f59b884c8105cdb782",
     "examples/ex-01-daily-movers.json": "555ab54c1c19b5ad9344c589eb3ebe5b9eb152e6b378f9019394cd0d7e960233",
-    "references/blocks.md": "2b1307eb3552282bd4b10d29439271980d7d5c4a8543069d2fdea2cd22b5971c",
+    "references/blocks.md": "69398d89184ae2585dbdf9a47fb1a23409ff6c5c1666f30ad3f9b7143811709e",
     "references/data.md": "cb5a7ef9fb5e0c6c6f33f374d7fc6ae794f8a8dd97ca38c5d62b1bb98457481b",
     "references/errors.md": "270c5b9b7adeac635b4add4c6eda9a8933d28829106a645854a1917c65c9f0ca",
-    "references/ops-finance.md": "da1c0e1b176502aeff360d5ae057f5e4b4689405b631056281a184232071ba59",
-    "references/ops-shaping.md": "280b4ed1f6d49a09438a03950ebf4c99553800ff4313f2bc9aedd15e21a2121c",
-    "references/ops-statistics.md": "a07074687c92373197bc6787a82fcfcc1570d1a7ecfeef6f9627a2cb70ab7d9d",
-    "references/ops-time-series.md": "81ec1e21a150187dee239a9cf3c5186c1a11270cafb42ca3cbdfa06ec6056655",
-    "references/screen-charts.md": "d15284354029bb842077160b28ff21ef0e78c8ca9d7984ef5bb14aa1c3e09ba4",
-    "references/screen-controls.md": "3eb087caf1e49be762bf2b68b5347a4093bc98d37a9a41c3fe18ffd24feb892c",
-    "references/screen-display.md": "a89150dc99db8eaa1a292c5629f1e6ce61c2f3c2f9ac732f87bf8e690e386f68",
-    "references/screen-layout.md": "e5c259a9b329395ef53bfd38889677cbd989f671c9835c9fa2eca7823d3eff35"
+    "references/ops-finance.md": "923055c9ca76c0696d46b471dde00c78b3ea7c898fe41c9040f4535c170c35ef",
+    "references/ops-shaping.md": "e632080919cd973339c13dc1d6ff7e39ab2ca76c3d5c113c1ce8463f6fb1f15c",
+    "references/ops-statistics.md": "8f10e89218fa5a33b2f54425438fc100c8724dfaf1913714f47dbb6bda81dc5b",
+    "references/ops-time-series.md": "d54490b400d272d809a247cf3617887d3232562e3e50562b9439ec5858e6b7a9",
+    "references/screen-charts.md": "f4c133cad18296964ee599074656ce2e9b50c61fa32b3d88d3ea0b7280f1fed7",
+    "references/screen-controls.md": "5b6af7e0a7d139b944df45f3b283682031da2b3a7d9ee046a7b8684a7eff3cbb",
+    "references/screen-display.md": "854d94e476c5da761f8631185161b041b8018130bb6b81c0810a90443352f434",
+    "references/screen-layout.md": "30135a5f243ebfaff4823b68011cd418a16c46cb2378ba9e97f6dfe05a1664b5"
   },
   "spec_version": "1.0"
 }

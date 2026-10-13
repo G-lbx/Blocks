@@ -146,3 +146,56 @@ test('spec routes serve the published files and a complete bundle', async () => 
   assert.equal(bundle.response.statusCode, 200);
   assert.deepEqual(JSON.parse(bundle.body), expected);
 });
+
+test('every schema property retains its meaning in JSON Schema, including nested alternatives', async () => {
+  const { schema } = await import('../src/spec/render.ts');
+  const { FieldSpec, intOrParam } = await import('../src/app-schema/fields.ts');
+  const visit = (value: unknown, path: string): void => {
+    if (value === null || typeof value !== 'object') return;
+    if (Array.isArray(value)) {
+      value.forEach((item, i) => visit(item, `${path}[${i}]`));
+      return;
+    }
+    const object = value as Record<string, unknown>;
+    for (const [name, prop] of Object.entries(object.properties ?? {})) {
+      const description = (prop as { description?: unknown }).description;
+      assert.equal(typeof description, 'string', `${path}.${name} has no meaning`);
+      assert.ok((description as string).trim(), `${path}.${name} has an empty meaning`);
+    }
+    for (const [key, item] of Object.entries(object)) visit(item, `${path}.${key}`);
+  };
+  for (const [name, value] of Object.entries({
+    application: schema(ExportEnvelope), fields: schema(FieldSpec), integer: schema(intOrParam(0, 10)),
+    ...Object.fromEntries(Object.entries(OperationParams).map(([name, value]) => [name, schema(value)])),
+  })) visit(value, name);
+});
+
+test('every generated parameter and property table has a non-empty meaning for every row', async () => {
+  const { buildSkill } = await import('../src/skill/build.ts');
+  const documents = new Map([
+    ['spec/SPEC.md', published('SPEC.md')],
+    ...[...buildSkill()].filter(([path]) => path.startsWith('references/')),
+  ]);
+  let tables = 0;
+  let rows = 0;
+  for (const [path, markdown] of documents) {
+    let meaningIndex = -1;
+    let fenced = false;
+    for (const line of markdown.split('\n')) {
+      if (line.startsWith('```')) { fenced = !fenced; continue; }
+      if (fenced) continue;
+      if (!line.startsWith('|')) { meaningIndex = -1; continue; }
+      const cells = line.split(/(?<!\\)\|/).slice(1, -1).map((cell) => cell.trim());
+      if (cells.includes('Required')) {
+        meaningIndex = cells.indexOf('Meaning');
+        assert.ok(meaningIndex >= 0, `${path}: missing meaning column`);
+        tables++;
+      } else if (meaningIndex >= 0 && !cells.every((cell) => /^[-: ]+$/.test(cell))) {
+        assert.ok(cells[meaningIndex], `${path}: empty meaning for ${cells[0]}`);
+        rows++;
+      }
+    }
+  }
+  assert.ok(tables > 0);
+  assert.ok(rows > 0);
+});

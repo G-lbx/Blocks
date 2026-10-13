@@ -9,7 +9,7 @@ import { ELEMENT_SCHEMA } from '../app-schema/ui.ts';
 import { FACTORS, SUPPORTED_FACTORS } from '../compute/ops/factor.ts';
 import { listAllDatasets } from '../data/catalogue.ts';
 import { ERROR_CODES, validateApplication } from '../validate/index.ts';
-import { fenced, json, schema } from '../spec/render.ts';
+import { fenced, json, schema, propertyTable, typeOf, type Shape } from '../spec/render.ts';
 import { BANNED_WORDS } from './vocabulary.ts';
 
 export const SKILL_FAMILIES = [
@@ -29,41 +29,6 @@ export function readSkillFamily(name: string): string | undefined {
 
 const read = (path: string): string => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const ordered = <T>(items: Record<string, T>): [string, T][] => Object.entries(items).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
-const cell = (text: string): string => text.replaceAll('|', '\\|').replaceAll('\n', ' ');
-type Shape = {
-  type?: string | string[]; const?: unknown; enum?: unknown[]; description?: string;
-  properties?: Record<string, Shape>; required?: string[]; items?: Shape;
-  anyOf?: Shape[]; oneOf?: Shape[]; additionalProperties?: Shape | boolean;
-  default?: unknown; minimum?: number; maximum?: number; minLength?: number; maxLength?: number;
-  minItems?: number; maxItems?: number; pattern?: string;
-};
-const typeOf = (value: Shape): string => {
-  if (value.const !== undefined) return JSON.stringify(value.const);
-  if (value.enum) return value.enum.map((item) => JSON.stringify(item)).join(' / ');
-  if (value.anyOf || value.oneOf) return (value.anyOf ?? value.oneOf)!.map(typeOf).join(' or ');
-  if (value.type === 'array') return `array of ${typeOf(value.items ?? {})}`;
-  return Array.isArray(value.type) ? value.type.join(' or ') : value.type ?? 'value';
-};
-
-function table(value: Shape): string {
-  const rows = ['| Name | Type | Required | Meaning |', '| --- | --- | --- | --- |'];
-  const visit = (shape: Shape, prefix = ''): void => {
-    if (shape.anyOf || shape.oneOf) {
-      for (const [i, branch] of (shape.anyOf ?? shape.oneOf)!.entries()) visit(branch, `${prefix}choice ${i + 1}.`);
-    }
-    for (const [name, prop] of ordered(shape.properties ?? {})) {
-      const constraints = ['minimum', 'maximum', 'minLength', 'maxLength', 'minItems', 'maxItems', 'pattern', 'default'] as const;
-      const meaning = [prop.description ?? name.replaceAll('_', ' ').replace(/([a-z])([A-Z])/g, '$1 $2'),
-        ...constraints.filter((key) => prop[key] !== undefined).map((key) => `${key}: ${JSON.stringify(prop[key])}`)].join('; ');
-      rows.push(`| ${prefix}${name} | ${cell(typeOf(prop))} | ${shape.required?.includes(name) ? 'yes' : 'no'} | ${cell(meaning)} |`);
-      if (prop.properties || prop.anyOf || prop.oneOf) visit(prop, `${prefix}${name}.`);
-      if (prop.items) visit(prop.items, `${prefix}${name}[].`);
-      if (typeof prop.additionalProperties === 'object') visit(prop.additionalProperties, `${prefix}${name}.*.`);
-    }
-  };
-  visit(value);
-  return rows.join('\n') + '\n';
-}
 
 function reference(title: string, sections: string[]): string {
   const contents = sections.flatMap((section) => section.split('\n').filter((line) => line.startsWith('## ')))
@@ -176,22 +141,22 @@ export function buildSkill(): Map<string, string> {
       const op = name as OperationName;
       const example = { id: 'result', kind: op === 'ai' ? 'ai' : 'operation', ...(op === 'ai' ? {} : { op }), input: 'source', params: info.example };
       const factors = op === 'factor' ? ['Supported factors (every factor also needs ts_code and trade_date):', '', '| Factor | Meaning | Needed columns |', '| --- | --- | --- |', ...SUPPORTED_FACTORS.map((factor) => `| ${factor} | ${FACTORS[factor]!.meaning} | ${FACTORS[factor]!.needs.join(', ')} |`)].join('\n') : '';
-      return [`## ${name}`, '', info.summary, '', `Inputs: ${OPERATION_SHAPE[op].inputs}. Output shape: ${info.output}.`, '', table(schema(OperationParams[op]) as Shape), 'Example step:', '', fenced(example), factors].join('\n');
+      return [`## ${name}`, '', info.summary, '', `Inputs: ${OPERATION_SHAPE[op].inputs}. Output shape: ${info.output}.`, '', propertyTable(schema(OperationParams[op]) as Shape), 'Example step:', '', fenced(example), factors].join('\n');
     }));
   }
   for (const [family, file] of [['display', 'display'], ['chart', 'charts'], ['control', 'controls'], ['layout', 'layout']] as const) {
     const items = ordered(COMPONENT_INFO).filter(([, info]) => info.family === family);
-    add(`screen-${file}`, `You need ${file} on screen`, items.map(([name]) => name), items.map(([name, info]) => [`## ${name}`, '', info.summary, '', table(schema(ELEMENT_SCHEMA[name]!) as Shape), 'Example:', '', fenced(elementExamples[name])].join('\n')));
+    add(`screen-${file}`, `You need ${file} on screen`, items.map(([name]) => name), items.map(([name, info]) => [`## ${name}`, '', info.summary, '', propertyTable(schema(ELEMENT_SCHEMA[name]!) as Shape), 'Example:', '', fenced(elementExamples[name])].join('\n')));
   }
   const blocks: string[] = [];
   for (const name of ['meta', 'params', 'data', 'triggers'] as const) {
     const shape = schema(AppDocument.shape[name]) as Shape;
-    blocks.push([`## ${name}`, '', BLOCK_INFO.sections[name].en, '', table(shape.items ?? shape), 'Example:', '', fenced(BLOCK_INFO.sections[name].example)].join('\n'));
+    blocks.push([`## ${name}`, '', BLOCK_INFO.sections[name].en, '', propertyTable(shape.items ?? shape), 'Example:', '', fenced(BLOCK_INFO.sections[name].example)].join('\n'));
   }
-  for (const name of ['sql', 'expression', 'ai', 'code'] as const) blocks.push([`## Step kind: ${name}`, '', BLOCK_INFO.steps[name].en, '', table(schema(STEP_SCHEMA[name]) as Shape), 'Example:', '', fenced(BLOCK_INFO.steps[name].example)].join('\n'));
+  for (const name of ['sql', 'expression', 'ai', 'code'] as const) blocks.push([`## Step kind: ${name}`, '', BLOCK_INFO.steps[name].en, '', propertyTable(schema(STEP_SCHEMA[name]) as Shape), 'Example:', '', fenced(BLOCK_INFO.steps[name].example)].join('\n'));
   for (const option of TriggerSpec.options) {
     const name = option.shape.kind.value;
-    blocks.push([`## ${name}`, '', BLOCK_INFO.triggers[name].en, '', table(schema(option) as Shape), 'Example:', '', fenced(BLOCK_INFO.triggers[name].example)].join('\n'));
+    blocks.push([`## ${name}`, '', BLOCK_INFO.triggers[name].en, '', propertyTable(schema(option) as Shape), 'Example:', '', fenced(BLOCK_INFO.triggers[name].example)].join('\n'));
   }
   add('blocks', 'You need application sections or special step kinds', ['meta', 'params', 'data', 'triggers', 'sql', 'expression', 'ai', 'code', ...Object.keys(BLOCK_INFO.triggers).sort()], blocks);
   const catalogue = listAllDatasets().filter((item) => item.source !== 'upload').sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -200,7 +165,7 @@ export function buildSkill(): Map<string, string> {
     ...catalogue.map((item) => [`## ${item.id}`, '', `Name: ${item.name}.`, '', `Coverage: ${item.coverageStart ?? 'not specified'} to ${item.coverageEnd ?? 'not specified'}.`, '', '| Name | Type |', '| --- | --- |', ...[...item.fields].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0).map((field) => `| ${field.name} | ${field.type} |`)].join('\n')),
   ]);
   add('errors', 'A check reports an error or warning', Object.keys(ERROR_CODES).sort(), ordered(ERROR_CODES).map(([code, meaning]) => [`## ${code}`, '', meaning, '', `Hint: ${errorHints[code as keyof typeof ERROR_CODES]}`].join('\n')));
-  const skeleton = ['```json', '{', ...Object.keys(AppDocument.shape).map((key, i, keys) => {
+  const skeleton = ['The comments are explanations, not part of the document.', '', '```jsonc', '{', ...Object.keys(AppDocument.shape).map((key, i, keys) => {
     const name = key as keyof typeof AppDocument.shape;
     const shape = schema(AppDocument.shape[name]) as Shape;
     const value = BLOCK_INFO.sections[name].example;
