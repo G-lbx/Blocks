@@ -15,19 +15,21 @@ import { issue, type ValidationIssue } from '../validate/errors.ts';
  * jsep configuration
  * ------------------------------------------------------------------ */
 
-let configured = false;
-
-/** `and`, `or` and `not` are what a person writes. jsep does not know them by default. */
+/**
+ * `and`, `or` and `not` are what a person writes. jsep does not know them by default.
+ *
+ * jsep is a singleton shared with anything else that imports it, so this only ADDS
+ * operators and never removes any. An earlier version removed the bitwise operators,
+ * which broke every other consumer of the parser; they are refused by the walker
+ * instead, which gives the same answer without reaching outside this module.
+ *
+ * It also re-applies on every call rather than guarding with a flag, so that if some
+ * other code removes one of these operators, the next formula still parses correctly.
+ */
 export function configureJsep(): void {
-  if (configured) return;
   jsep.addBinaryOp('and', 2);
   jsep.addBinaryOp('or', 1);
   jsep.addUnaryOp('not');
-  // Bitwise operators are meaningless on prices and are removed rather than rejected
-  // later, so they never reach the walker at all.
-  for (const op of ['|', '^', '&', '<<', '>>', '>>>']) jsep.removeBinaryOp(op);
-  jsep.removeUnaryOp('~');
-  configured = true;
 }
 
 /* ------------------------------------------------------------------ *
@@ -57,8 +59,16 @@ export const FUNCTIONS: Record<string, Fn> = {
   lower: { arity: 1, sql: (a) => `lower(${a[0]})` },
   contains: { arity: 2, sql: (a) => `(strpos(${a[0]}, ${a[1]}) > 0)` },
   starts_with: { arity: 2, sql: (a) => `starts_with(${a[0]}, ${a[1]})` },
-  /** `date_diff(later, earlier)` is whole days from the earlier date to the later one. */
-  date_diff: { arity: 2, sql: (a) => `date_diff('day', ${a[1]}, ${a[0]})` },
+  /**
+   * `date_diff(later, earlier)` is whole days from the earlier date to the later one.
+   *
+   * Written as a subtraction rather than as `date_diff('day', earlier, later)`, because
+   * swapping the arguments in the SQL text does NOT swap the bound values that go with
+   * them: the placeholders are filled in the order the arguments were compiled, so the
+   * reordered version returned the right number with the wrong sign.
+   * **No function here may reorder its arguments.**
+   */
+  date_diff: { arity: 2, sql: (a) => `(${a[0]}::DATE - ${a[1]}::DATE)` },
 };
 
 /** Binary and logical operators, and how each is written in SQL. */
@@ -77,6 +87,9 @@ const UNARY_SQL: Record<string, string> = { '-': '-', '+': '+', '!': 'NOT ', 'no
  */
 const ALLOWED_BINARY = new Set([...Object.keys(BINARY_SQL), '??']);
 
+/** Comparison operators, which interact badly with a word-form `not`. See the walker. */
+const COMPARISON = new Set(['==', '===', '!=', '!==', '<', '>', '<=', '>=']);
+
 /** The parameter namespace. `$params.move_threshold` is the only member access allowed. */
 export const PARAMS_OBJECT = '$params';
 
@@ -93,12 +106,17 @@ export type ExprScope = {
   scalars?: Iterable<string>;
 };
 
-type Resolved = { columns: Set<string>; params: Set<string>; scalars: Set<string> };
+type Resolved = {
+  /** `undefined` means "not known yet, do not check". An empty set means "nothing is declared". */
+  columns: Set<string> | undefined;
+  params: Set<string> | undefined;
+  scalars: Set<string> | undefined;
+};
 
 const resolve = (s: ExprScope): Resolved => ({
-  columns: new Set(s.columns ?? []),
-  params: new Set(s.params ?? []),
-  scalars: new Set(s.scalars ?? []),
+  columns: s.columns === undefined ? undefined : new Set(s.columns),
+  params: s.params === undefined ? undefined : new Set(s.params),
+  scalars: s.scalars === undefined ? undefined : new Set(s.scalars),
 });
 
 /* ------------------------------------------------------------------ *
@@ -135,19 +153,33 @@ export function checkExpression(expr: string, scope: ExprScope = {}): ExprProble
 
   const say = (message: string, hint?: string) => problems.push({ message, hint });
 
-  const walk = (node: jsep.Expression): void => {
+  /** Deep enough for any real formula, shallow enough that the walk cannot blow the stack. */
+  const MAX_DEPTH = 100;
+
+  const walk = (node: jsep.Expression, depth = 0): void => {
+    if (depth > MAX_DEPTH) {
+      say(
+        `This formula is nested more than ${MAX_DEPTH} levels deep, which is too complicated to check.`,
+        'Split it into two steps.',
+      );
+      return;
+    }
     switch (node.type) {
       case 'Literal':
         return;
 
       case 'Identifier': {
         const name = (node as unknown as { name: string }).name;
-        if (known.columns.size === 0 && known.scalars.size === 0) return;  // nothing to check against
-        if (known.columns.has(name) || known.scalars.has(name)) return;
-        const pool = [...known.columns, ...known.scalars];
+        // Both unknown means the relation's columns are not known yet, which is the
+        // normal case at validation time: a requirement is bound to a dataset later.
+        if (known.columns === undefined && known.scalars === undefined) return;
+        if (known.columns?.has(name) || known.scalars?.has(name)) return;
+        const pool = [...(known.columns ?? []), ...(known.scalars ?? [])];
         say(
           `This formula uses "${name}", which is not a column of its data and not an earlier step.`,
-          pool.length > 0 ? `Available: ${pool.slice(0, 12).join(', ')}${pool.length > 12 ? ', …' : ''}.` : undefined,
+          pool.length > 0
+            ? `Available: ${pool.slice(0, 12).join(', ')}${pool.length > 12 ? ', …' : ''}.`
+            : 'Nothing is available to this formula.',
         );
         return;
       }
@@ -166,10 +198,12 @@ export function checkExpression(expr: string, scope: ExprScope = {}): ExprProble
           return;
         }
         const name = property.name!;
-        if (known.params.size > 0 && !known.params.has(name)) {
+        if (known.params !== undefined && !known.params.has(name)) {
           say(
             `This formula uses a setting called "${name}", which is not declared.`,
-            `Declared settings: ${[...known.params].join(', ')}.`,
+            known.params.size > 0
+              ? `Declared settings: ${[...known.params].join(', ')}.`
+              : 'No settings are declared.',
           );
         }
         return;
@@ -177,10 +211,10 @@ export function checkExpression(expr: string, scope: ExprScope = {}): ExprProble
 
       case 'UnaryExpression': {
         const u = node as unknown as { operator: string; argument: jsep.Expression };
-        if (!(u.operator in UNARY_SQL)) {
+        if (!Object.hasOwn(UNARY_SQL, u.operator)) {
           say(`The operator "${u.operator}" is not allowed in a formula.`, 'Use -, + or not.');
         }
-        walk(u.argument);
+        walk(u.argument, depth + 1);
         return;
       }
 
@@ -190,14 +224,29 @@ export function checkExpression(expr: string, scope: ExprScope = {}): ExprProble
         if (!ALLOWED_BINARY.has(b.operator)) {
           say(`The operator "${b.operator}" is not allowed in a formula.`, `Allowed: ${[...ALLOWED_BINARY].join(' ')}.`);
         }
-        walk(b.left);
-        walk(b.right);
+        // `not` and `!` bind tighter than a comparison in this parser, and less tightly
+        // in SQL. `not a > b` therefore means `(not a) > b` here and `not (a > b)` to
+        // anyone reading it. Rather than silently answering the wrong question, demand
+        // the brackets.
+        if (COMPARISON.has(b.operator)) {
+          for (const side of [b.left, b.right]) {
+            const u = side as unknown as { type: string; operator?: string };
+            if (u.type === 'UnaryExpression' && (u.operator === 'not' || u.operator === '!')) {
+              say(
+                `"${u.operator}" next to a comparison is ambiguous, so it is not allowed without brackets.`,
+                `Write it as ${u.operator} ( ... ) so it is clear what is being reversed.`,
+              );
+            }
+          }
+        }
+        walk(b.left, depth + 1);
+        walk(b.right, depth + 1);
         return;
       }
 
       case 'ConditionalExpression': {
         const c = node as unknown as { test: jsep.Expression; consequent: jsep.Expression; alternate: jsep.Expression };
-        walk(c.test); walk(c.consequent); walk(c.alternate);
+        walk(c.test, depth + 1); walk(c.consequent, depth + 1); walk(c.alternate, depth + 1);
         return;
       }
 
@@ -220,7 +269,7 @@ export function checkExpression(expr: string, scope: ExprScope = {}): ExprProble
             say(`"${name}" takes ${want} values, not ${n}.`);
           }
         }
-        for (const a of call.arguments) walk(a);
+        for (const a of call.arguments) walk(a, depth + 1);
         return;
       }
 
@@ -245,8 +294,25 @@ export function checkExpression(expr: string, scope: ExprScope = {}): ExprProble
     }
   };
 
-  walk(tree);
-  return problems;
+  const dedupe = (list: ExprProblem[]): ExprProblem[] => {
+    const seen = new Set<string>();
+    return list.filter((p) => (seen.has(p.message) ? false : (seen.add(p.message), true)));
+  };
+
+  try {
+    walk(tree);
+  } catch (e) {
+    // Belt and braces: the depth cap should prevent this, but a formula from a model is
+    // untrusted input and must never be able to throw out of the check.
+    if (e instanceof RangeError) {
+      return [{
+        message: 'This formula is too complicated to check.',
+        hint: 'Split it into two steps.',
+      }];
+    }
+    throw e;
+  }
+  return dedupe(problems);
 }
 
 /** The same check, reported as validation issues at a given location. */
@@ -271,25 +337,41 @@ export function quoteIdentifier(name: string): string {
 
 export type CompiledExpr = { sql: string; bindings: unknown[] };
 
+export type CompileInput = {
+  /** What the formula is allowed to mention. */
+  scope?: ExprScope;
+  /** Resolved values of the declared settings, for every `$params.name` used. */
+  params?: ReadonlyMap<string, unknown>;
+  /**
+   * Resolved values of earlier steps that produce a single value.
+   *
+   * These must be bound, not written out as column names: a scalar step's output is not
+   * a column of the relation this formula runs against, so emitting its id as an
+   * identifier produced SQL that referred to a column which does not exist.
+   */
+  scalars?: ReadonlyMap<string, unknown>;
+};
+
 /**
  * Turn a checked formula into SQL.
  *
- * Every literal and every parameter value becomes a `?` placeholder with its value in
- * `bindings`, so no value from a document or from a person is ever pasted into SQL text.
- * Column names are quoted identifiers, and they were checked against the relation's real
- * columns first.
+ * Every literal, every setting value and every earlier single value becomes a `?`
+ * placeholder with its value in `bindings`, so nothing from a document and nothing from
+ * a person is ever pasted into SQL text. Column names become quoted identifiers, and
+ * they were checked against the relation's real columns first.
  */
-export function compileExpression(
-  expr: string,
-  values: ReadonlyMap<string, unknown> = new Map(),
-  scope: ExprScope = {},
-): CompiledExpr {
+export function compileExpression(expr: string, input: CompileInput = {}): CompiledExpr {
   configureJsep();
+  const scope = input.scope ?? {};
+  const params = input.params ?? new Map<string, unknown>();
+  const scalars = input.scalars ?? new Map<string, unknown>();
+
   const problems = checkExpression(expr, scope);
   if (problems.length > 0) {
     throw new Error(`refusing to compile an invalid formula: ${problems[0]!.message}`);
   }
 
+  const scalarNames = new Set(scope.scalars ?? scalars.keys());
   const bindings: unknown[] = [];
   const bind = (value: unknown): string => { bindings.push(value); return '?'; };
 
@@ -298,13 +380,19 @@ export function compileExpression(
       case 'Literal':
         return bind((node as unknown as { value: unknown }).value);
 
-      case 'Identifier':
-        return quoteIdentifier((node as unknown as { name: string }).name);
+      case 'Identifier': {
+        const name = (node as unknown as { name: string }).name;
+        if (scalarNames.has(name)) {
+          if (!scalars.has(name)) throw new Error(`no value supplied for the earlier step "${name}"`);
+          return bind(scalars.get(name));
+        }
+        return quoteIdentifier(name);
+      }
 
       case 'MemberExpression': {
         const name = ((node as unknown as { property: { name: string } }).property).name;
-        if (!values.has(name)) throw new Error(`no value supplied for the setting "${name}"`);
-        return bind(values.get(name));
+        if (!params.has(name)) throw new Error(`no value supplied for the setting "${name}"`);
+        return bind(params.get(name));
       }
 
       case 'UnaryExpression': {
@@ -326,6 +414,8 @@ export function compileExpression(
 
       case 'CallExpression': {
         const call = node as unknown as { callee: { name: string }; arguments: jsep.Expression[] };
+        // Arguments are compiled left to right and each `sql` builder must use them in
+        // that same order, because a placeholder is filled by position. See date_diff.
         return FUNCTIONS[call.callee.name]!.sql(call.arguments.map(sqlFor));
       }
 

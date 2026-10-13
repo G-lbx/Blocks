@@ -15,7 +15,8 @@
     "spec:check": "node scripts/spec-check.mjs",
     "validate": "node scripts/validate.ts",
     "test": "node --test \"test/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify": "npm run typecheck && npm test"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.68",
