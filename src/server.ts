@@ -1,4 +1,5 @@
 import express from 'express';
+import { fileURLToPath } from 'node:url';
 import { loadServerConfig } from './platform/config.ts';
 
 function main(): void {
@@ -22,10 +23,18 @@ function main(): void {
 
   app.get('/', (_request, response) => {
     response.type('html').send(`<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Blocks</title></head>
-<body><main><h1>Blocks</h1><p>The platform server is running.</p><p>Application features are not available yet.</p></main></body>
+<html lang="en" data-theme="daylight" data-convention="cn">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Blocks</title><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/platform.css"></head>
+<body><main class="platform-status"><h1>Blocks</h1><p>The platform server is running.</p><p>Application features are not available yet.</p></main></body>
 </html>`);
+  });
+
+  app.get('/assets/theme.css', (_request, response) => {
+    response.sendFile(fileURLToPath(new URL('../web/src/theme.css', import.meta.url)));
+  });
+
+  app.get('/assets/platform.css', (_request, response) => {
+    response.sendFile(fileURLToPath(new URL('../web/src/platform.css', import.meta.url)));
   });
 
   app.get('/health', (_request, response) => {

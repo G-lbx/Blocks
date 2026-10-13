@@ -17,7 +17,7 @@ const runtimeEnvironment = createRuntimeEnvironment(runtime.executable);
 const dependencyProbe = spawnSync(runtime.executable, [
   '--input-type=module',
   '-e',
-  "import express from 'express'; import { createRequire } from 'node:module'; const require = createRequire(import.meta.url); if (typeof express !== 'function' || !require('express/package.json').version.startsWith('5.')) process.exit(1);",
+  "import { checkRuntimeDependencies } from './src/platform/dependencies.ts'; if (!checkRuntimeDependencies().ok) process.exit(1);",
 ], { cwd: projectRoot, env: runtimeEnvironment, stdio: 'ignore', timeout: 10000 });
 
 if (dependencyProbe.status !== 0) {

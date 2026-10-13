@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Node.js 24 and npm.
+- Node.js 24.11.0 or later within Node 24, and npm.
 - Access to the npm registry when dependencies need to be installed.
 
 The project declares Node 24 in `.node-version` and `package.json`. A version
@@ -17,7 +17,7 @@ From the repository directory, run:
 npm run go
 ```
 
-When Express is missing, this command installs runtime dependencies from
+When a runtime dependency is missing or differs from the lockfile, this command installs runtime dependencies from
 `package-lock.json` before starting the server. Open `http://127.0.0.1:3000` in
 your browser. Keep the terminal running while using the server. Press Ctrl+C
 to stop it.
@@ -42,12 +42,21 @@ server status and Node version. Unavailable endpoints return a JSON error.
 
 ## Development checks
 
-With Node 24 active, install development dependencies and run the type checker:
+With Node 24.11.0 or later within Node 24 active, install dependencies after
+pulling team updates and run the type checker:
 
 ```sh
-npm ci
+npm install
 npm run typecheck
+npm test
 ```
+
+`npm run typecheck` checks the team's source configuration and the frontend
+configuration in `scripts/tsconfig.web.json`. Keep the existing dependencies and
+scripts when adding packages. React, React DOM and ECharts are development
+dependencies; production browser assets must be built and committed before the
+complete frontend can be delivered with `npm ci --omit=dev`. The current status
+page uses static CSS and does not require a browser build.
 
 ## Configuration and service verification
 
@@ -58,7 +67,7 @@ writing their values to source files or shell history. Run:
 npm run check
 ```
 
-The command selects Node 24, checks Express and dependency-lock consistency,
+The command selects Node 24, checks every declared runtime dependency and dependency-lock consistency,
 validates the local server configuration, and verifies external service access.
 It does not install dependencies or start a server. It can run while the server
 is already running.
@@ -86,5 +95,39 @@ application features have been implemented.
 ## Current functionality
 
 This version provides the Express startup entry point, a local status page, and
-the configuration and external-service check.
-Application creation, data access, execution, and storage are not integrated.
+the configuration and external-service check. The status page loads the shared
+theme from `/assets/theme.css` and uses its variables through `/assets/platform.css`.
+Application creation, data access and execution are not integrated.
+
+## Shared interfaces during integration
+
+`src/platform/index.ts` exports `StoredApp`, `RunRecord` and the eight storage
+functions from `docs/CONTRACTS.md` section 4. It uses the real `AppDocument`
+schema and `appVersion` from `src/app-schema/index.ts`. Unknown document keys
+are rejected. Optional data `window` and `filters` are preserved; this module
+does not resolve parameter names or fetch data.
+
+The storage adapter is an integration placeholder with `STUB = true`. It keeps
+state only in process memory, so restarting the process loses its records.
+SQLite persistence and restart acceptance testing remain pending.
+
+- `saveApp` creates a new application ID on each call.
+- Lists are separated by local profile. Run history is newest-first; an omitted
+  limit returns all records in this temporary adapter.
+- Saving an existing run ID replaces its in-memory record.
+- Deleting an application also removes its in-memory runs and state.
+- `getApp` returns `null` for a missing application. Missing state returns `{}`.
+- `setState` replaces the previous state and requires the application's owning
+  profile. Saving a run requires an existing application.
+- Returned values are copies; modifying them does not change stored records.
+
+`src/api/routes-apps.ts` exports the placeholder `appRoutes` array. Its `STUB`
+flag is true and it provides no HTTP application endpoints yet. The shared route
+entry format and ownership of `src/api/index.ts` still require team agreement.
+
+`web/src/app-types.ts` re-exports the real document and element types for the
+frontend. The shared `web/src/theme.css` provides every agreed visual variable
+for `daylight`, `night`, `paper` and `desk`. The initial theme is `daylight`;
+price colors default to the required `cn` convention. Set `data-theme` and
+`data-convention` independently on the document root. Interface and chart code
+must use these variables instead of defining their own colors or pixel sizes.

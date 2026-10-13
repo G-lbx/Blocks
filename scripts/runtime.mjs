@@ -17,12 +17,13 @@ export function resolveNode24() {
   for (const executable of new Set(candidates)) {
     const probe = spawnSync(executable, ['--version'], { encoding: 'utf8', timeout: 3000 });
     const version = probe.stdout?.trim() ?? '';
-    if (probe.status === 0 && /^v24\./.test(version)) {
+    const match = /^v24\.(\d+)\.(\d+)$/.exec(version);
+    if (probe.status === 0 && match && Number(match[1]) >= 11) {
       return { executable, version };
     }
   }
 
-  throw new Error('Node.js 24 is required. Activate Node 24 or set BLOCKS_NODE_PATH to its executable.');
+  throw new Error('Node.js 24.11.0 or later within Node 24 is required. Activate Node 24 or set BLOCKS_NODE_PATH to its executable.');
 }
 
 export function createRuntimeEnvironment(executable) {
