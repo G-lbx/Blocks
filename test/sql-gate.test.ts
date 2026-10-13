@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { RunContext } from '../src/compute/context.ts';
-import { checkSqlStep, stripCommentsAndStrings, tableFunctionsIn } from '../src/compute/sql.ts';
+import { checkSqlStep, stripCommentsAndStrings, referencedNames, forbiddenNameIn } from '../src/compute/sql.ts';
 
 /**
  * The gate is a security boundary: a document's SQL may have been written by a model or
@@ -112,14 +112,20 @@ test('a keyword hidden behind a comment is still refused', async () => {
 });
 
 test('reading a file through a table function is refused', async () => {
-  await no("SELECT * FROM read_csv('/etc/passwd')", 'table function');
-  await no("SELECT * FROM read_parquet('/tmp/x.parquet')", 'table function');
-  await no("SELECT * FROM glob('/**')", 'table function');
+  await no("SELECT * FROM read_csv('/etc/passwd')", 'may not use');
+  await no("SELECT * FROM read_parquet('/tmp/x.parquet')", 'may not use');
+  await no("SELECT * FROM glob('/**')", 'may not use');
 });
 
 test('the engine\'s own metadata functions are refused', async () => {
-  await no('SELECT * FROM duckdb_settings()', 'table function');
-  await no('SELECT * FROM duckdb_tables()', 'table function');
+  await no('SELECT * FROM duckdb_settings()', 'may not use');
+  await no('SELECT * FROM duckdb_tables()', 'may not use');
+  // Every way of writing it that walked past the old FROM/JOIN check.
+  await no('SELECT * FROM a, duckdb_settings()', 'may not use');
+  await no('SELECT * FROM LATERAL duckdb_settings()', 'may not use');
+  await no('SELECT * FROM main.duckdb_settings()', 'may not use');
+  await no('SELECT * FROM "duckdb_settings"()', 'may not use');
+  await no('SELECT * FROM information_schema.tables', 'may not use');
 });
 
 test('a relation the step did not declare cannot be reached', async () => {
@@ -136,16 +142,44 @@ test('nonsense is reported as unparseable, not allowed through', async () => {
 test('comments and string values are stripped, quoted names are kept', () => {
   assert.equal(stripCommentsAndStrings('SELECT 1 -- note').trim(), 'SELECT 1');
   assert.equal(stripCommentsAndStrings("SELECT 'abc'"), "SELECT ''");
-  assert.ok(stripCommentsAndStrings('SELECT "my col" FROM t').includes('"my col"'));
+  // The quotes are dropped so a name cannot hide from the checks by being quoted.
+  assert.ok(stripCommentsAndStrings('SELECT "my col" FROM t').includes('my col'));
+  assert.ok(stripCommentsAndStrings('SELECT "duckdb_settings"() FROM t').includes('duckdb_settings'));
   assert.equal(stripCommentsAndStrings("SELECT 'it''s'"), "SELECT ''");
 });
 
-test('a table function is found only in a FROM or JOIN position', () => {
-  assert.deepEqual(tableFunctionsIn('SELECT * FROM range(3)'), ['range']);
-  assert.deepEqual(tableFunctionsIn('SELECT abs(px) FROM prices'), [],
-    'a scalar function in the select list is not a table function');
-  assert.deepEqual(
-    tableFunctionsIn('SELECT * FROM prices JOIN read_csv(\'x\') ON true'),
-    ['read_csv'],
-  );
+test('a forbidden name is found wherever it appears, however it is written', () => {
+  for (const sql of [
+    'SELECT * FROM duckdb_settings()',
+    'SELECT * FROM a, duckdb_settings()',
+    'SELECT * FROM LATERAL duckdb_settings()',
+    'SELECT * FROM main.duckdb_settings()',
+    'SELECT * FROM "duckdb_settings"()',
+    'SELECT * FROM information_schema.tables',
+    "SELECT * FROM read_csv('/etc/passwd')",
+    'SELECT (SELECT count(*) FROM duckdb_tables()) AS n',
+  ]) {
+    assert.ok(forbiddenNameIn(sql) !== undefined, `should be caught: ${sql}`);
+  }
+
+  for (const sql of [
+    'SELECT abs(px) FROM prices',
+    'SELECT * FROM range(3)',
+    'SELECT * FROM generate_series(1, 10)',
+    'SELECT count(*) FROM prices',
+  ]) {
+    assert.equal(forbiddenNameIn(sql), undefined, `should be allowed: ${sql}`);
+  }
+});
+
+test('a nested block comment is stripped whole', () => {
+  const stripped = stripCommentsAndStrings('/* outer /* inner */ SELECT */ PRAGMA version');
+  assert.ok(!stripped.includes('SELECT'), `the comment must not leak a keyword: ${stripped}`);
+  assert.ok(stripped.includes('PRAGMA'), 'the real statement must survive');
+});
+
+test('a dollar-quoted string does not swallow the rest of the statement', () => {
+  const stripped = stripCommentsAndStrings("SELECT $$it's$$ AS s FROM duckdb_settings()");
+  assert.ok(stripped.includes('duckdb_settings'), `the tail must survive: ${stripped}`);
+  assert.deepEqual(referencedNames("SELECT $$it's$$ AS s FROM duckdb_settings()"), ['duckdb_settings']);
 });

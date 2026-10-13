@@ -280,3 +280,40 @@ test('a join refuses to join a relation to itself', () => {
     /itself/,
   );
 });
+
+test('a join alias never collides with a column that already has that name', async () => {
+  /**
+   * With a left `px` and a right holding both `px` and `px_notes`, the renamed `px` and
+   * the real `px_notes` both claimed `px_notes`, and reading it returned the wrong one.
+   */
+  await ctx.query(`CREATE TABLE twin AS SELECT * FROM (VALUES
+    ('AAA', 30, 40)
+  ) AS t(code, px, px_notes)`);
+
+  const withTwin: OpCompileInput = {
+    inputs: ['prices', 'twin'],
+    columns: new Map([
+      ['prices', priceCols],
+      ['twin', [
+        { name: 'code', type: 'VARCHAR' },
+        { name: 'px', type: 'INTEGER' },
+        { name: 'px_notes', type: 'INTEGER' },
+      ]],
+    ]),
+    params: new Map(),
+    scalars: new Map(),
+  };
+
+  const res = await run(compileJoin({ right: 'twin', on: [['code', 'code']], how: 'inner' }, withTwin));
+  const names = res.columns.map((c) => c.name);
+  assert.equal(new Set(names).size, names.length, `names must be unique: ${names.join(', ')}`);
+
+  const row = res.rows[0];
+  assert.equal(Number(row?.px_twin), 30, 'the right-hand px is renamed after its relation');
+  assert.equal(
+    Number(row?.px_notes),
+    40,
+    'the right-hand px_notes keeps its own name and its own value',
+  );
+  assert.deepEqual(names, ['code', 'd', 'px', 'vol', 'px_twin', 'px_notes']);
+});

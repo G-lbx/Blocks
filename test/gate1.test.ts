@@ -155,3 +155,47 @@ test('a step that reads itself, a duplicate id, and a dangling name are all refu
   assert.throws(() => orderSteps([{ id: 'a', deps: ['nope'] }], []), /nothing provides/);
   assert.throws(() => orderSteps([{ id: 'prices', deps: [] }], ['prices']), /same name as a data requirement/);
 });
+
+// ------------------------------------------------- defects found in review, 2026-10-14
+
+test('a SQL step cannot read a relation it did not declare', async () => {
+  /**
+   * It used to be checked against the run's own connection, which holds everything
+   * loaded so far, so declaring one requirement gave access to all of them.
+   */
+  const outcome = await runApplication(
+    {
+      data: [{ key: 'public' }, { key: 'secret' }],
+      compute: [{ id: 'leak', kind: 'sql', input: 'public', sql: 'SELECT * FROM secret', key: true }],
+    },
+    {
+      slices: {
+        public: { columns: [{ name: 'x', type: 'integer' }], rows: [{ x: 1 }] },
+        secret: { columns: [{ name: 'x', type: 'integer' }], rows: [{ x: 999 }] },
+      },
+    },
+  );
+  assert.equal(outcome.status, 'failed');
+  assert.match(outcome.failure ?? '', /cannot use/);
+  assert.equal(outcome.results.get('leak'), undefined);
+});
+
+test('a SQL step reading only what it declared still works', async () => {
+  const outcome = await runApplication(
+    {
+      data: [{ key: 'public' }],
+      compute: [{ id: 'kept', kind: 'sql', input: 'public', sql: 'SELECT x * 2 AS doubled FROM public', key: true }],
+    },
+    { slices: { public: { columns: [{ name: 'x', type: 'integer' }], rows: [{ x: 21 }] } } },
+  );
+  assert.equal(outcome.status, 'ok', outcome.failure);
+  assert.equal(Number(outcome.results.get('kept')?.rows[0]?.doubled), 42);
+});
+
+test('the first ready step in declaration order is always the next one taken', () => {
+  assert.deepEqual(
+    orderSteps([{ id: 'a', deps: ['b'] }, { id: 'b', deps: [] }, { id: 'c', deps: [] }], []).map((s) => s.id),
+    ['b', 'a', 'c'],
+    'once b is done, a is declared before c and must run first',
+  );
+});

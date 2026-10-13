@@ -182,6 +182,49 @@ export async function runApplication(
   }
 }
 
+/**
+ * Check a step's SQL in a database that contains only the relations it declared.
+ *
+ * The tables are created empty and the statement is only prepared, never run, so this is
+ * a parse-and-bind check and nothing more.
+ */
+async function checkSqlInIsolation(
+  sql: string,
+  declared: readonly string[],
+  relations: Map<string, readonly ResultColumn[]>,
+): Promise<{ message: string; hint?: string }[]> {
+  const scratch = await RunContext.create();
+  try {
+    for (const name of declared) {
+      const columns = relations.get(name);
+      if (!columns) {
+        return [{
+          message: `step reads '${name}', which the run has not created`,
+          hint: 'name a data requirement key or an earlier step id',
+        }];
+      }
+      const decls = columns
+        .map((c) => `"${c.name.replaceAll('"', '""')}" ${safeTypeName(c.type)}`)
+        .join(', ');
+      await scratch.query(`CREATE TABLE "${name.replaceAll('"', '""')}" (${decls})`);
+    }
+    return await checkSqlStep((scratch as unknown as { connection: never }).connection, sql);
+  } finally {
+    scratch.close();
+  }
+}
+
+/**
+ * A column type name, reduced to something that cannot carry syntax.
+ *
+ * The names come from the engine's own description of a relation it already built, but
+ * they are written into a CREATE TABLE here, so anything unexpected becomes VARCHAR
+ * rather than being trusted.
+ */
+function safeTypeName(type: string): string {
+  return /^[A-Za-z][A-Za-z0-9 _]*(\(\d+(,\s*\d+)?\))?$/.test(type) ? type : 'VARCHAR';
+}
+
 async function compileStep(
   ctx: RunContext,
   step: NonNullable<Doc['compute']>[number],
@@ -192,10 +235,19 @@ async function compileStep(
     if (typeof step.sql !== 'string') {
       throw new OpCompileError(`step '${step.id}' is a SQL step but carries no SQL`);
     }
-    const problems = await checkSqlStep(
-      (ctx as unknown as { connection: never }).connection,
-      step.sql,
-    );
+
+    /**
+     * Checked against a context holding ONLY this step's declared relations, and holding
+     * them empty.
+     *
+     * It used to be checked against the run's own connection, which holds every relation
+     * loaded so far — so a step declaring `public` could read `secret` and the gate saw
+     * nothing wrong. Found in review, 2026-10-14. The scratch database costs almost
+     * nothing because the tables are created with no rows; all it has to do is make a
+     * name either resolve or fail.
+     */
+    const declared = depsOf(step);
+    const problems = await checkSqlInIsolation(step.sql, declared, relations);
     if (problems.length > 0) {
       throw new OpCompileError(problems[0]!.message, problems[0]!.hint);
     }

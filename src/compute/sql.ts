@@ -52,12 +52,39 @@ export function stripCommentsAndStrings(sql: string): string {
       i = nl === -1 ? sql.length : nl;
       continue;
     }
+
     if (two === '/*') {
-      const end = sql.indexOf('*/', i + 2);
-      i = end === -1 ? sql.length : end + 2;
+      /**
+       * Block comments nest in DuckDB. Stopping at the first `*/` left the tail of an
+       * outer comment in the text, so `/* outer /* inner *\/ SELECT *\/ PRAGMA version`
+       * presented a SELECT to the keyword check while the engine saw only the PRAGMA.
+       * Found in review, 2026-10-14.
+       */
+      let depth = 0;
+      while (i < sql.length) {
+        if (sql.slice(i, i + 2) === '/*') { depth++; i += 2; continue; }
+        if (sql.slice(i, i + 2) === '*/') { depth--; i += 2; if (depth === 0) break; continue; }
+        i++;
+      }
       out += ' ';
       continue;
     }
+
+    /**
+     * A dollar-quoted string, `$$...$$` or `$tag$...$tag$`. Its contents are not escaped,
+     * so an apostrophe inside one used to be read as the start of an ordinary string and
+     * everything after it was stripped away, hiding the rest of the statement.
+     */
+    if (sql[i] === '$') {
+      const tag = /^\$[A-Za-z_][A-Za-z0-9_]*\$|^\$\$/.exec(sql.slice(i));
+      if (tag) {
+        const close = sql.indexOf(tag[0], i + tag[0].length);
+        i = close === -1 ? sql.length : close + tag[0].length;
+        out += "''";
+        continue;
+      }
+    }
+
     if (sql[i] === "'") {
       i++;
       while (i < sql.length) {
@@ -68,16 +95,19 @@ export function stripCommentsAndStrings(sql: string): string {
       out += "''";
       continue;
     }
+
     if (sql[i] === '"') {
-      // A quoted identifier is kept: it is a name, not a value.
-      const start = i;
+      // A quoted identifier is a name, not a value, so it is kept -- but the quotes are
+      // dropped so a name cannot hide from the checks below by being quoted.
       i++;
+      let name = '';
       while (i < sql.length) {
-        if (sql[i] === '"' && sql[i + 1] === '"') { i += 2; continue; }
+        if (sql[i] === '"' && sql[i + 1] === '"') { name += '"'; i += 2; continue; }
         if (sql[i] === '"') { i++; break; }
+        name += sql[i];
         i++;
       }
-      out += sql.slice(start, i);
+      out += name;
       continue;
     }
 
@@ -88,16 +118,56 @@ export function stripCommentsAndStrings(sql: string): string {
   return out;
 }
 
-/** Every function called in a FROM or JOIN position, lower-cased. */
-export function tableFunctionsIn(sql: string): string[] {
+/**
+ * Name patterns no step may mention, as a function or as a schema.
+ *
+ * Restricting the search to a FROM or JOIN position was not enough: a comma join,
+ * LATERAL, a schema qualifier and a quoted name all walked straight past it, and
+ * `information_schema` needs no function call at all. Found in review, 2026-10-14. These
+ * are matched against every identifier in the statement instead.
+ */
+const FORBIDDEN_NAME = [
+  /^duckdb_/,          // the engine's own metadata: settings, tables, extensions
+  /^pg_/,              // the postgres compatibility catalog
+  /^read_/,            // read_csv, read_parquet, read_json, ...
+  /^scan_/,
+  /^sniff_/,
+  /^glob$/,
+  /^parquet_/,
+  /^iceberg_/,
+  /^delta_/,
+  /^postgres_/,
+  /^mysql_/,
+  /^sqlite_/,
+  /^information_schema$/,
+  /^pg_catalog$/,
+  /^system$/,          // the system catalog
+  /^temp$/,
+];
+
+/** Every identifier used as a function call or as a schema qualifier, lower-cased. */
+export function referencedNames(sql: string): string[] {
   const clean = stripCommentsAndStrings(sql);
-  const found: string[] = [];
-  const re = /\b(?:from|join)\s+([a-z_][a-z0-9_]*)\s*\(/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(clean)) !== null) {
-    if (m[1]) found.push(m[1].toLowerCase());
+  const found = new Set<string>();
+
+  // A call: `name(`
+  for (const m of clean.matchAll(/([A-Za-z_][A-Za-z0-9_$]*)\s*\(/g)) {
+    if (m[1]) found.add(m[1].toLowerCase());
   }
-  return found;
+  // A qualifier: `name.`
+  for (const m of clean.matchAll(/([A-Za-z_][A-Za-z0-9_$]*)\s*\./g)) {
+    if (m[1]) found.add(m[1].toLowerCase());
+  }
+
+  return [...found];
+}
+
+/** The first forbidden name in the statement, if any. */
+export function forbiddenNameIn(sql: string): string | undefined {
+  for (const name of referencedNames(sql)) {
+    if (FORBIDDEN_NAME.some((re) => re.test(name))) return name;
+  }
+  return undefined;
 }
 
 /**
@@ -148,13 +218,13 @@ export async function checkSqlStep(
     }];
   }
 
-  // 4. Only the three pure table functions.
-  const offending = tableFunctionsIn(trimmed).filter((f) => !ALLOWED_TABLE_FUNCTIONS.has(f));
-  if (offending.length > 0) {
+  // 4. No forbidden function or schema, anywhere in the statement.
+  const forbidden = forbiddenNameIn(trimmed);
+  if (forbidden !== undefined) {
     return [{
       code: 'E_BAD_SQL',
-      message: `a step may not call the table function '${offending[0]}'`,
-      hint: `only ${[...ALLOWED_TABLE_FUNCTIONS].join(', ')} may be called in a FROM clause`,
+      message: `a step may not use '${forbidden}'`,
+      hint: 'a step reads the relations it declared; it may not reach the engine\'s own catalogue, the file system or another database',
     }];
   }
 

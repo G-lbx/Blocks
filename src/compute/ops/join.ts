@@ -82,7 +82,32 @@ export const compileJoin: OpCompiler<z.infer<typeof OperationParams.join>> = (pa
   const rightKeys = new Set(pairs.map(([, r]) => r.toLowerCase()));
   if (asof) rightKeys.add(asof[1].toLowerCase());
 
-  const leftTaken = new Set(leftCols.map((n) => n.toLowerCase()));
+  /**
+   * Output names are allocated against every name already taken, including aliases
+   * allocated earlier in this same join.
+   *
+   * Checking only the left-hand names was not enough: with a left `px` and a right
+   * holding both `px` and `px_notes`, the renamed `px` and the real `px_notes` both
+   * claimed the name `px_notes`, and reading it returned the wrong column. Found in
+   * review, 2026-10-14. Comparison is case-insensitive because the engine's own
+   * duplicate handling is.
+   */
+  const taken = new Set(leftCols.map((n) => n.toLowerCase()));
+
+  const allocate = (wanted: string): string => {
+    if (!taken.has(wanted.toLowerCase())) {
+      taken.add(wanted.toLowerCase());
+      return wanted;
+    }
+    let candidate = `${wanted}_${right}`;
+    let n = 2;
+    while (taken.has(candidate.toLowerCase())) {
+      candidate = `${wanted}_${right}_${n}`;
+      n++;
+    }
+    taken.add(candidate.toLowerCase());
+    return candidate;
+  };
 
   const builder = new SqlBuilder().keyword('SELECT');
 
@@ -90,8 +115,8 @@ export const compileJoin: OpCompiler<z.infer<typeof OperationParams.join>> = (pa
   for (const name of leftCols) projected.push({ side: 'l', column: name });
   for (const name of rightCols) {
     if (rightKeys.has(name.toLowerCase())) continue;
-    const alias = leftTaken.has(name.toLowerCase()) ? `${name}_${right}` : undefined;
-    projected.push({ side: 'r', column: name, as: alias });
+    const alias = allocate(name);
+    projected.push({ side: 'r', column: name, as: alias === name ? undefined : alias });
   }
 
   builder.list(projected, ',', (p, b) => {

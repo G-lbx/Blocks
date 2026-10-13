@@ -47,11 +47,28 @@ export class IngestError extends Error {
  * by hand is how an injection gets in.
  */
 export function jsonSchemaArgument(columns: readonly IngestColumn[]): string {
-  const shape: Record<string, string> = {};
+  /**
+   * A null-prototype object, because `shape['__proto__'] = v` on an ordinary object
+   * sets the prototype instead of creating a property, and the column vanished from
+   * the schema. `__proto__` is a legal column name in a spreadsheet.
+   */
+  const shape: Record<string, string> = Object.create(null);
   for (const col of columns) {
     shape[col.name] = TYPE_SQL[col.type];
   }
   return JSON.stringify([shape]);
+}
+
+/**
+ * Escape a string for a single-quoted SQL literal by doubling its quotes.
+ *
+ * `JSON.stringify` escapes for JSON, which does nothing to an apostrophe. A column named
+ * `x'||error('INJECTED')||'` therefore closed the literal and the rest became SQL
+ * expression text. Found in review, 2026-10-14. DuckDB does not process backslash
+ * escapes inside an ordinary single-quoted string, so doubling the quote is enough.
+ */
+export function quoteSqlLiteral(value: string): string {
+  return `'${value.replaceAll("'", "''")}'`;
 }
 
 export type IngestResult = {
@@ -140,7 +157,7 @@ export async function createRelationFromRows(
     await ctx.query(
       `CREATE TABLE ${quoted} AS
        SELECT ${projection}
-       FROM (SELECT unnest(from_json(?, '${schema}')) AS r)`,
+       FROM (SELECT unnest(from_json(?, ${quoteSqlLiteral(schema)})) AS r)`,
       [payload] as never[],
     );
   } catch (e) {

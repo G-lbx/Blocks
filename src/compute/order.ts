@@ -75,12 +75,16 @@ export function orderSteps(
 
   while (remaining.size > 0) {
     /**
-     * Declaration order is preserved by scanning the original array rather than a queue,
-     * so the first ready step in the document is always the next one taken.
+     * The FIRST ready step in declaration order, then readiness is recomputed.
+     *
+     * Taking a whole batch of ready steps before recomputing broke the very guarantee
+     * above: with `a` depending on `b`, and `c` independent, finishing `b` made both `a`
+     * and `c` ready, but the batch had already been fixed and `c` ran first. Found in
+     * review, 2026-10-14.
      */
     const ready = steps.filter(
       (s) => remaining.has(s.id) && s.deps.every((d) => done.has(d)),
-    );
+    ).slice(0, 1);
 
     if (ready.length === 0) {
       // Everything left is waiting on something else that is also left: a cycle.
