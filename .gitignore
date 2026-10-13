@@ -1,17 +1,51 @@
+# Dependencies and build outputs
 node_modules/
+/dist/
+/build/
+coverage/
+*.tsbuildinfo
+
+# Credentials and local configuration
 .env
 .env.*
 !.env.example
-*.log
-npm-debug.log*
-.DS_Store
-Thumbs.db
-coverage/
-*.tsbuildinfo
-tmp/
-.cache/
+secrets/
+credentials/
+*.pem
+*.key
+
+# Runtime data and caches
 data/
 uploads/
-*.sqlite
-*.sqlite-journal
+cache/
+.cache/
+logs/
+*.log
+npm-debug.log*
 *.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Data files; fixtures contain invented examples only
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.parquet
+!fixtures/**/*.csv
+!fixtures/**/*.tsv
+!fixtures/**/*.xlsx
+!fixtures/**/*.xls
+
+# Competition materials and local working folders
+2026CD80/
+Preparing/
+tmp/
+output/
+
+# Operating-system files
+.DS_Store
+Thumbs.db
