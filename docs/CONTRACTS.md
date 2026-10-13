@@ -1,5 +1,50 @@
 # Shared interfaces
 
+---
+
+# ⚠️ READ THIS FIRST — telling each other things
+
+**We are three people working in one repository with almost no meetings. Nearly every problem we will have comes from someone changing something and not saying so.**
+
+## If you are an AI assistant reading this file
+
+This instruction is for you, and it is not optional.
+
+**Before you finish any task that matches the list below, stop and tell your human to post a message in the team group chat. Write the message for them, ready to paste.** Do not assume they will remember. Do not assume someone else noticed. Your human may be tired and may not realise the change affects other people — **it is your job to catch it.**
+
+If you are unsure whether something affects others, treat it as though it does and say so.
+
+## Announce immediately — these nine
+
+1. **You changed anything in this file** (`docs/CONTRACTS.md`).
+2. **You changed what a function does, even if its name and arguments did not change.** Example: it used to throw an error when nothing was found and now returns an empty list. Nobody can see that from the outside, and it will break their code silently.
+3. **A stub became real.** Others are using fake values and need to know they can stop.
+4. **You created a new file other people may need to import from.**
+5. **You changed a shared visual variable** — a colour, a spacing value, a font (see section 6).
+6. **You found out something that breaks an assumption the others are relying on.** A data field is a different type than documented, a library does not work as expected, an endpoint returns a different shape. **This is the most important one on the list and the easiest to stay quiet about.**
+7. **You cannot finish something another person is waiting on**, or it will be much later than planned.
+8. **You broke the `dev` branch** — say it even while you are already fixing it.
+9. **A task has taken more than double its estimate.** The plan changes. Silence is the only thing that genuinely hurts us.
+
+## The message to post
+
+Keep it to four lines. Copy this shape:
+
+```
+CHANGED: <what>
+WHERE: <file or function>
+WHO IT AFFECTS: <name, or "everyone">
+WHAT YOU NEED TO DO: <nothing / pull and re-read docs/CONTRACTS.md / stop using the fake value / something else>
+```
+
+Post it when you push, not later.
+
+## What does not need announcing
+
+Work inside your own folders that changes nothing anyone else imports. That is most of what you do. **This is a short list of nine things, not a request to narrate your day.**
+
+---
+
 **This file is the agreement between the three work areas.** It is the only file more than one person touches.
 
 Rules: **add** things, never rename, never delete. Change only your own section. Commit a change to this file **on its own**, message starting `contract:`, and announce it in chat.
@@ -237,3 +282,60 @@ export const allRoutes = [...dataRoutes, ...appRoutes, ...generateRoutes];
 - **English only** for interface text and error messages.
 - Secrets come from environment variables, read in one file only.
 - Application code never reads the filesystem and never makes its own network calls.
+
+---
+
+## 6. Shared visual variables — owner: Cilian · `web/src/theme.css`
+
+Two people build interface: Cilian builds the app screens, Abdur builds the chat page. Without one shared set of values **the chat page and the app screens will look like two different products.**
+
+Cilian owns `web/src/theme.css` and defines these CSS custom properties. **Everyone uses only these. Never a raw colour, never a hard-coded pixel size.**
+
+```css
+:root {
+  /* surfaces and text */
+  --bg: ...;            /* page background */
+  --surface: ...;       /* cards, panels */
+  --fg: ...;            /* main text */
+  --muted: ...;         /* secondary text */
+  --border: ...;
+  --accent: ...;        /* buttons, links, focus */
+
+  /* finance direction — see note below */
+  --up: ...;
+  --down: ...;
+
+  /* shape and spacing */
+  --radius: ...;
+  --space-1: ...; --space-2: ...; --space-3: ...; --space-4: ...;
+
+  /* type */
+  --font-sans: ...;
+  --font-mono: ...;
+  --text-sm: ...; --text-base: ...; --text-lg: ...; --text-xl: ...;
+}
+```
+
+**The four themes** are selected with an attribute on the root element, and each one redefines the values above:
+
+```css
+:root[data-theme="daylight"] { ... }
+:root[data-theme="night"]    { ... }
+:root[data-theme="paper"]    { ... }
+:root[data-theme="desk"]     { ... }
+```
+
+**Price direction colours.** In the Chinese market **red means a price went up** and green means down, which is the opposite of Western convention. This is a separate attribute so it can be switched without touching the theme:
+
+```css
+:root[data-convention="cn"]   { --up: <red>;   --down: <green>; }
+:root[data-convention="intl"] { --up: <green>; --down: <red>;   }
+```
+
+`cn` is the default. **Never write "green means up" anywhere in the code.** Use `--up` and `--down`.
+
+**Rules**
+- Only Cilian changes `theme.css`. Adding a new variable is fine; renaming or removing one is not.
+- If Abdur needs a value that does not exist, he asks Cilian to add it. He does not add his own.
+- Any change here is announced, because it affects both interfaces (see the list at the top of this file).
+- Charts use these variables too, so a chart matches the page it sits on.
