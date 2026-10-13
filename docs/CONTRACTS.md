@@ -95,8 +95,21 @@ export type Dataset = {
 // What an application says it needs. Holds NO data.
 export type DataRequirement = {
   key: string;               // the name the application refers to it by
-  fields: { name: string; type: FieldType; required: boolean }[];
-  datasetHint?: string;
+  fields: { name: string; type: FieldType; required: boolean; semantic?: string }[];
+  datasetHint?: string;      // a hint only, never a binding
+  purpose?: string;
+  grain?: 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly' | 'snapshot';
+
+  // ADDED 2026-10-13 by Abdur. Both optional, so nothing existing breaks.
+  // `window` is how far back to read.
+  window?: { field: string; lookbackDays: number };
+
+  // `filters` names a PARAMETER, never a literal value. There is deliberately no
+  // field here that can hold a value: that single rule is what keeps the person's
+  // own list of companies out of the application file and out of every export.
+  // Rachel: these two must be carried through to resolveSlice() as dateFrom/dateTo
+  // and filter, with the parameter resolved to its value at run time, not before.
+  filters?: { field: string; op: 'eq'|'neq'|'gt'|'gte'|'lt'|'lte'|'in'|'not_in'|'contains'; param: string }[];
 };
 
 export type RequirementReport = {
