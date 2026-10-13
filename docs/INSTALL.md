@@ -32,8 +32,18 @@ BLOCKS_NODE_PATH=/path/to/node24 npm run go
 To select a different port:
 
 ```sh
-BLOCKS_PORT=3001 npm run go
+CD80_PORT=3001 npm run go
 ```
+
+`CD80_PORT` is the primary port variable, matching `.env.example`. `BLOCKS_PORT`
+remains supported for compatibility when `CD80_PORT` is unset. If both are set,
+`CD80_PORT` wins. If neither is set, the server uses port 3000.
+
+The selected value must be an integer from 0 to 65535; port 0 requests an
+available port from the operating system. An empty or invalid `CD80_PORT`
+reports an error instead of falling back to `BLOCKS_PORT`. Set variables in the
+terminal environment; `.env.example` is a reference and is not loaded by the
+startup launcher.
 
 ## Verify startup
 

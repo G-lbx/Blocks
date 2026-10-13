@@ -15,7 +15,7 @@ credentials/
 *.key
 
 # Runtime data and caches
-data/
+/data/
 uploads/
 cache/
 .cache/

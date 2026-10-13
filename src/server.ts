@@ -58,7 +58,7 @@ function main(): void {
 
   server.once('error', (error: NodeJS.ErrnoException) => {
     console.error(error.code === 'EADDRINUSE'
-      ? `Port ${config.port} is already in use. Set BLOCKS_PORT to another port.`
+      ? `Port ${config.port} is already in use. Set CD80_PORT to another port.`
       : `Unable to start the server: ${error.message}`);
     process.exitCode = 1;
   });
