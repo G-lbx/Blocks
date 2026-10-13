@@ -1,0 +1,17 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+coverage/
+*.tsbuildinfo
+tmp/
+.cache/
+data/
+uploads/
+*.sqlite
+*.sqlite-journal
+*.db
