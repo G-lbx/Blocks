@@ -10,7 +10,7 @@
 .screen-caption, .screen-empty { color: var(--muted); font-size: var(--text-sm); }
 .screen-empty { margin: 0; padding: var(--space-3) 0; }
 .screen-metric-label { margin: 0 0 var(--space-2); color: var(--muted); font-size: var(--text-sm); }
-.screen-metric-value { margin: 0; font-size: calc(var(--text-xl) * 2); line-height: 1.15; font-weight: 650; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.screen-metric-value { margin: 0; font-size: calc(var(--text-xl) * 2); line-height: 1.15; font-weight: 650; letter-spacing: var(--tracking-heading); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .screen-metric-unit { margin-left: var(--space-2); font-size: var(--text-base); font-weight: 400; letter-spacing: normal; }
 .screen-metric-change { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--muted); }
 .screen-elements [data-direction="up"] { color: var(--up); }
@@ -22,8 +22,8 @@
 .screen-callout:not([data-tone]), .screen-callout[data-tone="default"] { border-inline-start: var(--space-1) solid var(--accent); }
 .screen-callout .screen-heading { font-size: var(--text-base); margin-bottom: var(--space-2); }
 .screen-table-scroll { overflow: auto; border: thin solid var(--border); border-radius: calc(var(--radius) / 2); }
-.screen-data-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); text-align: left; }
-.screen-data-table th { background: var(--bg); color: var(--muted); font-weight: 650; white-space: nowrap; }
+.screen-data-table { width: 100%; border-collapse: collapse; font-size: var(--text-data); text-align: left; }
+.screen-data-table th { background: var(--surface-subtle); color: var(--muted); font-weight: 650; white-space: nowrap; }
 .screen-data-table th, .screen-data-table td { padding: var(--space-3); border-bottom: thin solid var(--border); vertical-align: top; }
 .screen-data-table td { overflow-wrap: anywhere; }
 .screen-data-table tbody tr:last-child td { border-bottom: 0; }
@@ -48,8 +48,3 @@
 .screen-chart-data { margin-top: var(--space-3); }
 .screen-chart-data summary { color: var(--accent); padding: var(--space-2) 0; }
 .screen-chart .screen-caption { margin: var(--space-2) 0; }
-
-@media (max-width: 48rem) {
-  .screen-section-grid[data-columns="2"], .screen-section-grid[data-columns="3"] { grid-template-columns: minmax(0, 1fr); }
-  .screen-data-table th, .screen-data-table td { padding: var(--space-2); }
-}

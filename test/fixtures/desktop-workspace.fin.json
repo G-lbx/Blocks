@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "name": "Desktop Workspace Review",
+    "description": "Fictional desktop acceptance example. No external data or AI service is required.",
+    "spec_version": "1.0"
+  },
+  "params": [
+    {
+      "key": "multiplier",
+      "label": "Example multiplier",
+      "type": "number",
+      "default": 1,
+      "min": 1,
+      "max": 5,
+      "step": 1
+    }
+  ],
+  "data": [],
+  "compute": [
+    {
+      "id": "base",
+      "kind": "sql",
+      "sql": "SELECT 'Alpha' AS category, 10 AS base UNION ALL SELECT 'Beta', 20"
+    },
+    {
+      "id": "values",
+      "kind": "operation",
+      "op": "derive",
+      "input": "base",
+      "params": {
+        "columns": {
+          "amount": "base * $params.multiplier"
+        }
+      }
+    },
+    {
+      "id": "total",
+      "kind": "operation",
+      "op": "aggregate",
+      "input": "values",
+      "params": {
+        "by": [],
+        "metrics": [
+          {
+            "fn": "sum",
+            "as": "total",
+            "of": "amount"
+          }
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "kind": "manual"
+    }
+  ],
+  "ui": {
+    "root": "page",
+    "elements": {
+      "page": {
+        "type": "Section",
+        "columns": 1,
+        "children": [
+          "note",
+          "metric",
+          "chart",
+          "table"
+        ]
+      },
+      "note": {
+        "type": "Text",
+        "text": "All values are invented. Multiplier 1 gives 30; multiplier 2 gives 60."
+      },
+      "metric": {
+        "type": "Metric",
+        "label": "Fictional total",
+        "from": "total",
+        "value": "total",
+        "format": "integer"
+      },
+      "chart": {
+        "type": "Chart",
+        "title": "Fictional amounts",
+        "chart": "bar",
+        "from": "values",
+        "x": "category",
+        "y": [
+          "amount"
+        ]
+      },
+      "table": {
+        "type": "Table",
+        "title": "Fictional source values",
+        "from": "values",
+        "columns": [
+          {
+            "col": "category",
+            "label": "Category",
+            "format": "text"
+          },
+          {
+            "col": "amount",
+            "label": "Amount",
+            "format": "integer"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,78 +1,58 @@
-import { t, locale, statusText } from './i18n.ts';
+import { t } from './i18n.ts';
 import { mountPreferences } from './preferences.ts';
+import { mountAppearance } from './appearance.ts';
+import { mountWorkspaceMotion } from './workspace-motion.ts';
 import { renderScreen, mountScreenCharts, disposeScreenCharts } from './screen-elements.ts';
 import type { buildScreenExample } from '../../src/platform/screen-example.ts';
 
 type ScreenExample = Awaited<ReturnType<typeof buildScreenExample>>;
-const output = document.getElementById('screen-output')!;
-const feedback = document.getElementById('screen-feedback')!;
-const exampleEndpoint = document.body.dataset.example === 'charts' ? '/api/chart-example' : '/api/screen-example';
-let activeScreen: HTMLElement | undefined;
-let savedExample: ScreenExample | undefined;
-
 function paragraph(value: string, className: string): HTMLParagraphElement {
-  const result = document.createElement('p');
-  result.className = className;
-  result.textContent = value;
-  return result;
+  const result = document.createElement('p'); result.className = className; result.textContent = value; return result;
 }
-
-async function openExample(): Promise<void> {
-  if (activeScreen) disposeScreenCharts(activeScreen);
-  activeScreen = undefined;
-  output.setAttribute('aria-busy', 'true');
-  output.replaceChildren(paragraph(t('Preparing the example…'), 'loading-message'));
-  feedback.replaceChildren();
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 75_000);
-  try {
-    const response = await fetch(exampleEndpoint, { signal: controller.signal, cache: 'no-store' });
-    if (!response.ok) throw new Error(t('The example could not be loaded. Please try again.'));
-    const example = await response.json() as ScreenExample;
-    savedExample = example;
-    if (example.status === 'failed') throw new Error(t('The example could not finish running. Please try again.'));
-    document.getElementById('screen-title')!.textContent = example.document.meta.name;
-    document.getElementById('screen-description')!.textContent = example.document.meta.description;
-    activeScreen = renderScreen(example.document.ui, new Map(example.results));
-    output.replaceChildren(activeScreen);
-    mountScreenCharts(activeScreen);
-    if (example.warnings.length > 0) {
-      const notice = paragraph(t('The example finished with notes to review.'), 'notice');
-      const details = document.createElement('details');
-      const summary = document.createElement('summary');
-      summary.textContent = t('Review notes');
-      const list = document.createElement('ul');
-      for (const warning of example.warnings) {
-        const item = document.createElement('li');
-        item.textContent = warning;
-        list.append(item);
-      }
-      details.append(summary, list);
-      feedback.append(notice, details);
+/** Shared example views use the real example endpoints, within the same desktop shell. */
+export function showExampleScreen(view: HTMLElement, kind: 'charts' | 'components'): () => void {
+  const section = document.createElement('section'); const header = document.createElement('header'); header.className = 'page-heading';
+  const copy = document.createElement('div'); const title = document.createElement('h1'); title.textContent = t(kind === 'charts' ? 'Charts' : 'Components');
+  copy.append(paragraph(t('INVENTED EXAMPLE'), 'eyebrow'), title, paragraph(t('All example values are invented.'), 'muted')); header.append(copy);
+  const feedback = document.createElement('div'); feedback.setAttribute('aria-live', 'polite');
+  const output = document.createElement('div'); section.append(header, feedback, output); view.replaceChildren(section);
+  if (kind === 'components') {
+    const rail = document.createElement('div'); rail.className = 'material-rail'; rail.dataset.dragRail = ''; rail.tabIndex = 0; rail.setAttribute('role', 'region'); rail.setAttribute('aria-label', t('Appearance samples · Drag or use arrow keys'));
+    for (const [token, text] of [['--accent', 'Accent'], ['--fg', 'Text color'], ['--surface', 'Surface'], ['--muted', 'Muted']]) {
+      const card = document.createElement('div'); card.className = 'material-card'; const swatch = document.createElement('i'); swatch.style.background = `var(${token})`;
+      const label = document.createElement('h3'); label.textContent = t(text!); card.append(swatch, label); rail.append(card);
     }
-  } catch (error) {
-    const notice = paragraph(error instanceof Error && error.name !== 'AbortError'
-      ? error.message : t('The example took too long to open. Please try again.'), 'notice');
-    notice.setAttribute('role', 'alert');
-    const retry = document.createElement('button');
-    retry.type = 'button';
-    retry.className = 'button button-secondary';
-    retry.textContent = t('Try again');
-    retry.addEventListener('click', () => { void openExample(); });
-    output.replaceChildren(notice, retry);
-  } finally {
-    window.clearTimeout(timeout);
-    output.setAttribute('aria-busy', 'false');
+    section.insertBefore(rail, output);
   }
+  let controller = new AbortController(); let active: HTMLElement | undefined; let saved: ScreenExample | undefined; let disposed = false;
+  const draw = () => { if (active) disposeScreenCharts(active); if (!saved || disposed) return; active = renderScreen(saved.document.ui, new Map(saved.results)); output.replaceChildren(active); mountScreenCharts(active); };
+  const load = async () => {
+    controller = new AbortController();
+    output.replaceChildren(paragraph(t('Preparing the example…'), 'loading-message')); feedback.replaceChildren();
+    const timer = window.setTimeout(() => controller.abort(), 75_000);
+    try {
+      const response = await fetch(kind === 'charts' ? '/api/chart-example' : '/api/screen-example', { signal: controller.signal, cache: 'no-store' });
+      if (!response.ok) throw new Error(t('The example could not be loaded. Please try again.'));
+      const example = await response.json() as ScreenExample;
+      if (disposed) return;
+      if (example.status === 'failed') throw new Error(t('The example could not finish running. Please try again.'));
+      saved = example; draw();
+      for (const warning of example.warnings) feedback.append(paragraph(warning, 'notice'));
+    } catch (error) {
+      if (disposed) return;
+      const notice = paragraph(error instanceof Error && error.name !== 'AbortError' ? error.message : t('The example took too long to open. Please try again.'), 'notice'); notice.setAttribute('role', 'alert');
+      const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'button button-secondary'; retry.textContent = t('Try again');
+      retry.onclick = () => { void load(); }; output.replaceChildren(notice, retry);
+    } finally { window.clearTimeout(timer); }
+  };
+  const hide = () => { if (active) disposeScreenCharts(active); };
+  const show = () => { if (active) mountScreenCharts(active); };
+  const cleanup = () => { if (disposed) return; disposed = true; controller.abort(); hide(); window.removeEventListener('pagehide', hide); window.removeEventListener('pageshow', show); window.removeEventListener('blocks:language', draw); };
+  window.addEventListener('pagehide', hide); window.addEventListener('pageshow', show); window.addEventListener('blocks:language', draw); void load();
+  return cleanup;
 }
-
-window.addEventListener('pagehide', () => { if (activeScreen) disposeScreenCharts(activeScreen); });
-window.addEventListener('pageshow', () => { if (activeScreen) mountScreenCharts(activeScreen); });
-mountPreferences();
-window.addEventListener('blocks:language', () => {
-  if (!savedExample) return;
-  if (activeScreen) disposeScreenCharts(activeScreen);
-  activeScreen = renderScreen(savedExample.document.ui, new Map(savedExample.results));
-  output.replaceChildren(activeScreen); mountScreenCharts(activeScreen);
-});
-void openExample();
+// Retain the standalone example entry points for existing integrations.
+if (document.body.dataset.example) {
+  mountPreferences(); mountAppearance(); mountWorkspaceMotion(document.body);
+  showExampleScreen(document.getElementById('main')!, document.body.dataset.example === 'charts' ? 'charts' : 'components');
+}

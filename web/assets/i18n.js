@@ -1,4 +1,10 @@
 const translations = {
+    'Upload a CSV, TSV, Excel or Markdown file.': '请上传 CSV、TSV、Excel 或 Markdown 文件。',
+    'CSV, TSV, Excel or Markdown · 20 MB per file · Up to 5 selected tables per message': 'CSV、TSV、Excel 或 Markdown · 每个文件不超过 20 MB · 每条消息最多选择 5 张表',
+    'Markdown prose is added to your message for review. Tables are saved separately; only selected table IDs accompany your message.': 'Markdown 说明会加入消息框供你检查和编辑。表格单独保存；发送时仅附带所选表格的 ID。',
+    'Added Markdown description from {name}. Review it in the message before sending.': '已加入 {name} 的 Markdown 说明。发送前请检查消息内容。',
+    'This Markdown file has no description or tables.': '此 Markdown 文件没有说明或表格。',
+    'Your message and Markdown descriptions exceed 4,000 characters. Shorten them before uploading.': '消息和 Markdown 说明合计超过 4,000 个字符。请缩短后再上传。',
     '{count} blanks': '{count} 个空值', 'First {count} rows': '前 {count} 行', 'Uploaded file preview': '上传文件预览',
     'This preview is no longer in memory. Attach the file again to view it.': '此预览已不在内存中。如需查看，请重新上传文件。',
     'This preview stays in this page and is not sent to the builder.': '预览只保留在当前页面，不会发送给应用构建器。',
@@ -21,8 +27,17 @@ const translations = {
     "Inspect · Failed run attempt": "检查 · 失败的运行",
     "This run failed. The dimmed values below are from the last displayed successful run ({date}). Your settings are retained.": "本次运行失败。下方淡化的结果来自上次显示的成功运行（{date}）。已保留您的参数。",
     "This application has no saved run results yet. Choose settings and run it to see results.": "此应用暂无已保存的运行结果。请选择参数并运行以查看结果。",
+    'All example values are invented.': '示例数值均为虚构数据。', 'Appearance samples · Drag or use arrow keys': '外观样例 · 拖动或使用方向键', 'Muted': '次要文字',
+    '.': '。', 'Home': '首页', 'Data space': '数据空间', 'Components': '组件展示', 'Explore': '探索',
+    'Your idea,': '让想法，', 'your application': '成为你的应用', 'Start building': '开始构建',
+    'Connect your data with a sentence. Make everyday analysis your own.': '用一句话连接数据，把重复的分析，交给自己的应用。',
+    'Appearance': '外观', 'Quick find': '快速查找', 'Make it yours.': '调到你喜欢。', 'Close': '关闭',
+    'Accent': '强调色', 'Background': '页面底色', 'Surface': '内容表面', 'Text color': '主文字色',
+    'Corner radius': '圆角', 'Sidebar width': '侧栏宽度', 'Spacing': '内容留白', 'Custom cursor': '全页面自定义光标', 'Motion': '交互动效',
+    'Reset appearance': '恢复初始外观', 'Appearance is saved in this browser. Reduced motion always takes priority.': '外观保存在当前浏览器。系统减少动态效果设置始终优先。',
     'My Apps': '我的应用', 'Data': '数据', 'Create app': '创建应用', 'Your workspace': '我的工作区',
-    'Theme': '主题', 'Language': '语言', 'Daylight': '日光', 'Night': '夜间', 'Paper': '纸张', 'Desk': '书桌',
+    'Theme': '主题', 'Language': '语言', 'Light': '浅色', 'Dark': '深色',
+    'Switch to dark theme': '切换到深色主题', 'Switch to light theme': '切换到浅色主题',
     'Skip to content': '跳到正文', 'Blocks home': 'Blocks 首页', 'Main navigation': '主导航', 'WORKSPACE': '工作区',
     'Small apps.': '轻量应用。', 'A space of your own.': '专属工作空间。',
     'YOUR LIBRARY': '我的应用库', 'A home for the apps you make your own.': '保存、运行和分享为你而建的应用。',
@@ -164,6 +179,26 @@ const translations = {
     'Text': '文本', 'Number': '数字', 'Date': '日期', 'Boolean': '布尔值', 'Line': '折线', 'Bar': '柱状', 'Candlestick': 'K 线', 'Heatmap': '热力',
 };
 Object.assign(translations, {
+    'Select at most 5 tables per message.': '每条消息最多选择 5 张表。',
+    'Select tables to attach: {count} / 5': '选择要附加的表：{count} / 5',
+    'Each worksheet counts as one table. All saved tables are also available in Data.': '每张工作表计为一张表。所有已保存的表也可在“数据”页找到。',
+    'Attach {name}': '附加 {name}', 'Attach table': '附加此表',
+    'CSV or Excel · 20 MB per file · Up to 5 selected tables per message': 'CSV 或 Excel · 每个文件最大 20 MB · 每条消息最多选择 5 张表',
+    'Upload at most 5 files at a time.': '每次最多上传 5 个文件。',
+    'Skipped {name}: no column headers.': '已跳过 {name}：没有列标题。',
+    'Could not save {name}. Other saved tables remain available below.': '无法保存 {name}。其他已保存的表仍可在下方使用。',
+    'Preview: first 5 rows. Statistics cover the full table.': '预览显示前 5 行，统计覆盖整张表。',
+    'Table preview': '表格预览', 'Column statistics': '字段统计',
+    'This table has headers but no data rows.': '此表有列标题，但没有数据行。',
+    'Preview shows the first 50 columns.': '预览显示前 50 列。',
+    'Statistics show the first 200 columns.': '统计显示前 200 列。',
+    'Statistics are unavailable for this table. The table is still saved and usable.': '此表暂时无法生成统计，但已保存并可使用。',
+    'Numeric values': '有效数值', 'Empty cells': '空单元格', 'Minimum': '最小值', 'Maximum': '最大值', 'Mean': '平均值', 'Sum': '总和', 'Outliers': '异常值数',
+    'Empty cells are missing cells or empty strings. Outliers are numeric values more than 3 population standard deviations from the mean.': '空单元格指缺失单元格或空字符串。异常值指偏离平均值超过 3 个总体标准差的数值。',
+    'Preview rows and statistics are only shown to you; they are not attached to the builder.': '预览行和统计仅展示给你，不会附加给生成模型。',
+    'Loading table preview…': '正在加载表格预览…',
+    'The table preview could not be loaded.': '无法加载表格预览。',
+    'This uploaded table is not available in your workspace.': '你的工作区中没有此上传表格。',
     "Value": "数值",
     "A single value is needed here, but this result contains several rows.": "此处需要单个数值，但结果包含多行。",
     "There are no rows to show.": "没有可显示的数据行。",
@@ -255,18 +290,76 @@ Object.assign(translations, {
     "Choose a dataset for: {details}": "请为以下需求选择数据集：{details}",
     "Match required fields: {details}": "请映射必需字段：{details}"
 });
+// Desktop workspace labels. Application content continues to retain its original language.
+Object.assign(translations, {
+    "Find an app": "查找应用",
+    "Search apps": "搜索应用名称或描述",
+    "Sort by": "排序方式",
+    "Recently updated": "最近更新",
+    "Recently added": "最近添加",
+    "Name": "名称",
+    "Library view": "应用库视图",
+    "Grid": "网格",
+    "List": "列表",
+    "No apps match your search.": "没有符合搜索条件的应用。",
+    "Clear search": "清除搜索",
+    "{count} of {total} apps": "显示 {count} / {total} 个应用",
+    "Updated {date}": "更新于 {date}",
+    "Drafts need review before they can become runnable apps.": "草稿需要检查和修正后才能成为可运行的应用。",
+    "Application views": "应用工作区视图",
+    "Run history": "运行历史",
+    "Compare": "对比",
+    "Inspect": "来源检查",
+    "Run settings": "运行设置",
+    "Run this app to see its results here.": "运行应用后，结果会显示在这里。",
+    "Select a saved run to inspect its sources.": "选择一次已保存的运行，查看其数据来源。",
+    "Showing run from {date} · {status}": "当前结果：{date} · {status}",
+    "This run has no saved output. Review its status and sources.": "本次运行没有保存输出，请检查状态和来源。",
+    "Times are shown in your browser time zone.": "时间按浏览器所在时区显示。",
+    "Data as of {date}": "数据截至 {date}",
+    "App version: {version}": "应用版本：{version}",
+    "Save at least two runs to compare. Change the run settings and run the application again.": "至少保存两次运行后才能对比。请修改运行参数，再运行一次应用。",
+    "Conversation": "对话记录",
+    "New messages · Jump to latest": "有新消息 · 查看最新",
+    "Enter to send · Shift + Enter for a new line": "Enter 发送 · Shift + Enter 换行",
+    "Files and conversation privacy": "文件与对话说明",
+    "Saved tables": "已保存的表",
+    "Saved tables: {saved} · Selected: {selected} / 5": "已保存 {saved} 张表 · 本次已选 {selected} / 5",
+    "Dataset views": "数据集视图",
+    "Preview and statistics": "预览与统计",
+    "Clear filters": "清除筛选",
+    "Upload files": "上传文件",
+    "Saved {count} tables from {name}.": "已从 {name} 保存 {count} 张表。"
+});
 let language = 'en';
-let theme = 'daylight';
+let theme = systemTheme();
 try {
     if (typeof window !== 'undefined') {
         language = window.localStorage.getItem('blocks:language') === 'zh' ? 'zh' : 'en';
         const saved = window.localStorage.getItem('blocks:theme');
-        if (isTheme(saved))
-            theme = saved;
+        theme = resolveThemePreference(saved);
+        if (saved !== null && saved !== theme)
+            window.localStorage.setItem('blocks:theme', theme);
     }
 }
 catch { /* Preferences remain usable without browser storage. */ }
-export function isTheme(value) { return ['daylight', 'night', 'paper', 'desk'].includes(String(value)); }
+export function isTheme(value) { return value === 'light' || value === 'dark'; }
+function systemTheme() {
+    return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+/** Older saved choices migrate without adding extra selectable themes. */
+export function resolveThemePreference(value) {
+    if (value === 'night' || value === 'dark')
+        return 'dark';
+    if (value === 'daylight' || value === 'paper' || value === 'desk' || value === 'light')
+        return 'light';
+    return systemTheme();
+}
+/** Storage notifications must not write back and bounce between open tabs. */
+export function syncThemePreference(value) {
+    theme = resolveThemePreference(value);
+    applyPreferences();
+}
 export function getLanguage() { return language; }
 export function getTheme() { return theme; }
 export function locale() { return language === 'zh' ? 'zh-CN' : 'en'; }
@@ -285,6 +378,8 @@ export function statusText(value) {
         text: 'Text', number: 'Number', date: 'Date', boolean: 'Boolean', line: 'Line', bar: 'Bar', candlestick: 'Candlestick', heatmap: 'Heatmap' }[value] ?? value);
 }
 export function setLanguage(value) {
+    if (typeof window !== 'undefined')
+        window.dispatchEvent(new Event('blocks:before-language'));
     language = value;
     try {
         if (typeof window !== 'undefined')
@@ -309,9 +404,14 @@ export function applyPreferences() {
         return;
     document.documentElement.lang = locale();
     document.documentElement.dataset.theme = theme;
-    document.documentElement.style.colorScheme = theme === 'night' ? 'dark' : 'light';
-    for (const el of Array.from(document.querySelectorAll('[data-i18n]')))
-        el.textContent = t(el.dataset.i18n);
+    document.documentElement.style.colorScheme = theme;
+    if (typeof window !== 'undefined')
+        window.dispatchEvent(new Event('blocks:theme'));
+    for (const el of Array.from(document.querySelectorAll('[data-i18n]'))) {
+        const translated = t(el.dataset.i18n);
+        if (el.textContent !== translated)
+            el.textContent = translated;
+    }
     for (const attr of ['aria-label', 'placeholder', 'title']) {
         for (const el of Array.from(document.querySelectorAll(`[data-i18n-${attr}]`)))
             el.setAttribute(attr, t(el.getAttribute(`data-i18n-${attr}`)));

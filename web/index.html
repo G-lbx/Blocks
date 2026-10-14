@@ -1,35 +1,60 @@
 <!doctype html>
-<html lang="en" data-theme="daylight" data-convention="cn">
+<html lang="en" data-theme="light" data-convention="cn">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>Blocks</title>
+    <script src="/assets/theme-init.js"></script>
     <link rel="stylesheet" href="/assets/theme.css">
     <link rel="stylesheet" href="/assets/platform.css">
     <link rel="stylesheet" href="/assets/data-screen.css">
+    <link rel="stylesheet" href="/assets/chat.css">
     <link rel="stylesheet" href="/assets/screen-elements.css">
+    <link rel="stylesheet" href="/assets/workspace-motion.css">
+    <link rel="stylesheet" href="/assets/theme-transition.css">
+    <link rel="stylesheet" href="/assets/desktop.css">
     <script type="module" src="/assets/app.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#main" data-i18n="Skip to content">Skip to content</a>
-    <header class="site-header">
-      <a class="brand" href="/apps" aria-label="Blocks home" data-i18n-aria-label="Blocks home"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>Blocks</a>
-      <a class="text-button data-nav-link" href="/data" data-i18n="Data">Data</a>
-      <a class="text-button data-nav-link" href="/examples" data-i18n="Apps">Apps</a>
-      <div class="preferences" data-preferences></div>
-    </header>
-    <div class="workspace">
-      <nav class="sidebar" aria-label="Main navigation" data-i18n-aria-label="Main navigation">
-        <p class="nav-label" data-i18n="WORKSPACE">WORKSPACE</p><a class="nav-item" href="/chat"><span aria-hidden="true">✦</span><span data-i18n="Create app">Create app</span></a>
-        <a class="nav-item" href="/apps" aria-current="page"><span class="nav-symbol" aria-hidden="true">▦</span><span data-i18n="My Apps">My Apps</span></a>
+    <main id="landing-main" class="landing-page" tabindex="-1">
+      <header class="landing-header">
+        <a class="brand" href="/" aria-label="Blocks home"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>blocks<span class="accent">.</span></a>
+        <div class="landing-navigation">
+          <nav class="landing-nav" data-follow-nav aria-label="Home navigation">
+            <a href="/" class="nav-item" aria-current="page" data-i18n="Home">Home</a>
+            <a href="/apps" class="nav-item" data-i18n="My Apps">My Apps</a>
+            <a href="/data" class="nav-item" data-i18n="Data space">Data space</a>
+            <a href="/screen-elements" class="nav-item" data-i18n="Components">Components</a>
+          </nav>
+          <div class="landing-tools" id="home-tools"><div class="preferences" data-preferences></div></div>
+        </div>
+      </header>
+      <section class="landing-hero" aria-labelledby="landing-title">
+        <div class="landing-copy"><h1 id="landing-title"><span data-i18n="Your idea,">Your idea,</span><br><span data-i18n="your application">your application</span><span class="accent" data-i18n=".">.</span></h1><p data-i18n="Connect your data with a sentence. Make everyday analysis your own.">Connect your data with a sentence. Make everyday analysis your own.</p></div>
+        <div class="launch-orbit"><a href="/chat" class="button landing-launch" data-magnetic data-magnetic-travel="18" data-magnetic-radius="72"><span class="magnetic-face"><span data-i18n="Start building">Start building</span><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></div>
+      </section>
+    </main>
+    <div class="app-shell" id="app-shell" hidden>
+      <aside class="sidebar" data-follow-nav>
+        <a class="brand" href="/" aria-label="Blocks home"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>blocks<span class="accent">.</span></a>
+        <p class="nav-label" data-i18n="WORKSPACE">WORKSPACE</p>
+        <nav class="sidebar-links" aria-label="Main navigation">
+          <a class="nav-item" href="/chat"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg><span data-i18n="Create app">Create app</span></a>
+          <a class="nav-item" href="/apps"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span data-i18n="My Apps">My Apps</span></a>
+          <a class="nav-item" href="/data"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7c0-5 16-5 16 0s-16 5-16 0Zm0 0v10c0 5 16 5 16 0V7M4 12c0 5 16 5 16 0"/></svg><span data-i18n="Data space">Data space</span></a>
+          <a href="/examples" class="nav-item"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 10h16M10 10v10"/></svg><span data-i18n="Flagship applications">Flagship applications</span></a>
+        </nav>
+        <div class="sidebar-previews"><p class="nav-label" data-i18n="Explore">Explore</p><a href="/charts" class="nav-item" data-i18n="Charts">Charts</a><a href="/screen-elements" class="nav-item" data-i18n="Components">Components</a></div>
         <p class="sidebar-note"><span data-i18n="Small apps.">Small apps.</span><br><span data-i18n="A space of your own.">A space of your own.</span></p>
-      </nav>
+      </aside>
+      <div class="main-shell"><header class="site-header"><span class="workspace-label" data-i18n="Your workspace">Your workspace</span><div id="workspace-tools"></div></header>
       <main id="main" tabindex="-1">
         <div id="announcements" aria-live="polite" aria-atomic="true"></div>
         <div id="view"><p class="loading-message" role="status" data-i18n="Loading your apps…">Loading your apps…</p></div>
         <noscript><div class="notice" data-i18n="Turn on JavaScript in your browser to open and import apps.">Turn on JavaScript in your browser to open and import apps.</div></noscript>
       </main>
+      </div>
     </div>
     <dialog id="import-dialog" aria-labelledby="import-title" aria-describedby="import-description">
       <form id="import-form">

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer, IncomingMessage, ServerResponse } from 'node:http';
@@ -13,6 +13,7 @@ import { listUploads, loadUploads } from '../src/data/upload-store.ts';
 import { fetchSlicesFor } from '../src/compute/slices.ts';
 import type { Dataset } from '../src/data/types.ts';
 import type { AppDocument } from '../src/app-schema/index.ts';
+import type { WorkbookUpload, UploadDetails } from '../src/platform/upload-preview.ts';
 
 const rows = [
   ['2026-01-01', 'MADEUP_A', '12.5'],
@@ -31,7 +32,7 @@ test('uploads API, profile listing and restart persistence using invented data',
   app.use(uploadRouter);
   const base = 'http://127.0.0.1';
   // Dispatch real HTTP streams through Express without opening a listening socket.
-  function request(url: string, body?: string | Uint8Array, origin?: string): Promise<Response> {
+  function request(url: string, body?: string | Uint8Array, origin?: string, cookie?: string): Promise<Response> {
     return new Promise((resolve, reject) => {
       const chunks: Buffer[] = [];
       const socket = new Socket();
@@ -44,6 +45,7 @@ test('uploads API, profile listing and restart persistence using invented data',
       incoming.method = body === undefined ? 'GET' : 'POST';
       incoming.url = url.replace(base, '');
       incoming.headers = { host: '127.0.0.1' };
+      if (cookie) incoming.headers.cookie = cookie;
       if (body !== undefined) {
         incoming.headers['content-length'] = String(Buffer.byteLength(body));
         incoming.headers['content-type'] = 'application/octet-stream';
@@ -56,7 +58,7 @@ test('uploads API, profile listing and restart persistence using invented data',
         const output = Buffer.concat(chunks).toString('utf8');
         resolve(new Response(output.slice(output.indexOf('\r\n\r\n') + 4), {
           status: outgoing.statusCode,
-          headers: { 'Content-Type': String(outgoing.getHeader('Content-Type')) },
+          headers: { 'Content-Type': String(outgoing.getHeader('Content-Type')), 'Cache-Control': String(outgoing.getHeader('Cache-Control')) },
         }));
         socket.destroy();
         incoming.socket.destroy();
@@ -164,4 +166,103 @@ test('uploads API, profile listing and restart persistence using invented data',
   assert.deepEqual(slices.prices!.rows, rows.map(([date, code, price]) => ({ date, code, price: Number(price) })));
   assert.equal(sources[0]!.datasetSource, 'upload');
   assert.equal(sources[0]!.rows, 3);
+
+  const owner = 'blocks_profile=11111111-1111-4111-8111-111111111111';
+  const stranger = 'blocks_profile=22222222-2222-4222-8222-222222222222';
+  const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
+  const workbookResponse = await request(`${base}/api/uploads?filename=Invented.xlsx&profile=forged`, fixture('invented-upload-review.xlsx'), base, owner);
+  assert.equal(workbookResponse.status, 201);
+  assert.equal(workbookResponse.headers.get('cache-control'), 'no-store');
+  const workbook = await workbookResponse.json() as WorkbookUpload;
+  assert.deepEqual(workbook.sheets.map((sheet) => sheet.sheetName), ['Numbers', 'Notes', 'Headers only', 'Extra A', 'Extra B', 'Extra C']);
+  assert.deepEqual(workbook.skippedSheets, [{ sheetName: 'Empty', reason: 'NO_COLUMNS' }]);
+  assert.deepEqual(workbook.dataset, workbook.sheets[0]!.dataset);
+  assert.deepEqual(workbook.preview, workbook.sheets[0]!.preview);
+  assert.equal(workbook.dataset.name, 'Invented · Numbers');
+  assert.equal(workbook.preview.rows.length, 5);
+  assert.equal(workbook.analysis!.rowCount, 12);
+  const amounts = workbook.analysis!.columns.find((column) => column.name === 'amount')!;
+  assert.deepEqual(amounts.stats, { count: 12, min: 0, max: 1000, mean: 1000 / 12, sum: 1000 });
+  assert.equal(amounts.outliers, 1, 'the outlier lies beyond the preview rows');
+  assert.equal(workbook.analysis!.columns.find((column) => column.name === 'note')!.nulls, 1);
+  assert.equal(workbook.sheets[2]!.dataset.rowCount, 0);
+  assert.deepEqual(workbook.sheets[2]!.preview.rows, []);
+  assert.equal(listUploads('forged').length, 0, 'browser ownership takes precedence over the query profile');
+  assert.equal(listUploads(owner.split('=')[1]!).length, 6);
+  for (const sheet of workbook.sheets) {
+    const path = `${base}/api/uploads/${encodeURIComponent(sheet.dataset.id)}/preview?profile=${owner.split('=')[1]}`;
+    resetUploadsForTests();
+    const again = await request(path, undefined, base, owner);
+    assert.equal(again.status, 200);
+    const value = await again.json() as UploadDetails;
+    assert.deepEqual(value.dataset, sheet.dataset);
+    assert.deepEqual(value.preview, sheet.preview);
+    assert.deepEqual(value.analysis, sheet.analysis);
+    assert.equal((await request(path, undefined, base, stranger)).status, 404);
+    assert.equal((await request(path, undefined, 'https://other.example', owner)).status, 403);
+  }
+  const restarted = execFileSync(process.execPath, ['--input-type=module', '-e', `
+    import { listUploads } from './src/data/upload-store.ts';
+    import { getUploadRows } from './src/data/catalogue.ts';
+    import { describeUpload } from './src/platform/upload-preview.ts';
+    console.log(JSON.stringify(listUploads('11111111-1111-4111-8111-111111111111').map(d => describeUpload(d, getUploadRows(d.id)))));
+  `], { encoding: 'utf8' });
+  const persisted = JSON.parse(restarted) as UploadDetails[];
+  assert.equal(persisted.length, 6);
+  for (const sheet of workbook.sheets) assert.deepEqual(persisted.find((value) => value.dataset.id === sheet.dataset.id)?.analysis, sheet.analysis);
+
+  const single = await post('filename=Single.xlsx', fixture('invented-single-upload.xlsx'));
+  assert.equal(single.status, 201);
+  const one = await single.json() as WorkbookUpload;
+  assert.equal(one.sheets.length, 1); assert.equal(one.dataset.name, 'Single');
+  assert.deepEqual(one.preview.rows, [['000001', '10'], ['000002', '20']]);
+  const beforeInvalid = readdirSync(stored).length;
+  for (const [name, code] of [['invented-empty-upload.xlsx', 'NO_COLUMNS'], ['invented-invalid-upload.xlsx', 'INVALID_FILE']]) {
+    const failed = await post('filename=Invalid.xlsx', fixture(name!));
+    assert.equal(failed.status, 400); assert.equal((await failed.json()).error.code, code);
+  }
+  assert.equal(readdirSync(stored).length, beforeInvalid, 'an invalid later sheet must not partially store the workbook');
+
+  const markdown = '# Invented description\n\ncode | amount\n--- | ---\nPRIVATE-MARKDOWN-CANARY | 10\nINVENTED_B |\n\n| | |\n| --- | --- |\n| skip | 0 |\n\n| name | note |\n| --- | --- |\n| INVENTED_C | note |';
+  const markdownReply = await request(`${base}/api/uploads?filename=invented.MD`, markdown, base, owner);
+  assert.equal(markdownReply.status, 201);
+  const md = await markdownReply.json() as WorkbookUpload;
+  assert.deepEqual(md.sheets.map((sheet) => sheet.sheetName), ['Table 1', 'Table 3']);
+  assert.deepEqual(md.skippedSheets, [{ sheetName: 'Table 2', reason: 'NO_COLUMNS' }]);
+  assert.deepEqual(md.blankCounts, [0, 1]);
+  assert.deepEqual(md.sheets[0]?.preview.rows, [['PRIVATE-MARKDOWN-CANARY', '10'], ['INVENTED_B', '']]);
+  assert.deepEqual(md.dataset, md.sheets[0]?.dataset);
+  resetUploadsForTests(); loadUploads();
+  assert.deepEqual(getUploadRows(md.sheets[1]!.dataset.id), [['INVENTED_C', 'note']]);
+  const reopened = await request(`${base}/api/uploads/${encodeURIComponent(md.dataset.id)}/preview`, undefined, base, owner);
+  assert.deepEqual((await reopened.json()).blankCounts, [0, 1]);
+  assert.equal((await request(`${base}/api/uploads/${encodeURIComponent(md.dataset.id)}/preview`, undefined, base, stranger)).status, 404);
+  const beforeBadMarkdown = readdirSync(stored).length;
+  const malformed = await post('filename=bad.md', markdown + '\n| too | many | cells |');
+  assert.equal(malformed.status, 400);
+  const malformedBody = await malformed.json();
+  assert.equal(malformedBody.error.code, 'INVALID_FILE');
+  assert.match(malformedBody.error.message, /more cells/);
+  assert.equal(readdirSync(stored).length, beforeBadMarkdown, 'invalid later Markdown tables must not partially save the file');
+  const proseOnly = await post('filename=prose.md', '# Invented prose only');
+  assert.equal(proseOnly.status, 400); assert.equal((await proseOnly.json()).error.code, 'NO_COLUMNS');
+
+  const partialDirectory = join(directory, 'partial');
+  const { mkdirSync } = await import('node:fs');
+  mkdirSync(join(partialDirectory, 'uploads'), { recursive: true });
+  // A simulated write failure on one sheet is reported without hiding saved sheets.
+  const { syncBuiltinESMExports } = await import('node:module');
+  const fs = (await import('node:fs')).default;
+  const originalWrite = fs.writeFileSync;
+  process.env.BLOCKS_DB_PATH = join(partialDirectory, 'blocks.sqlite');
+  try {
+    let writes = 0;
+    fs.writeFileSync = ((...args: Parameters<typeof originalWrite>) => { if (++writes === 2) throw new Error('Invented storage failure'); return originalWrite(...args); }) as typeof originalWrite;
+    syncBuiltinESMExports();
+    const partial = await post('filename=Partial.xlsx', fixture('invented-clients.xlsx'));
+    assert.equal(partial.status, 201);
+    const saved = await partial.json() as WorkbookUpload;
+    assert.equal(saved.sheets.length, 1);
+    assert.deepEqual(saved.skippedSheets, [{ sheetName: 'Notes', reason: 'SAVE_FAILED' }]);
+  } finally { fs.writeFileSync = originalWrite; syncBuiltinESMExports(); process.env.BLOCKS_DB_PATH = join(directory, 'blocks.sqlite'); }
 });

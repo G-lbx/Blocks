@@ -5,6 +5,7 @@ import { gate1Page } from './api/routes-gate1.ts';
 import { closeStorage } from './platform/database.ts';
 import { specRouter } from './api/routes-spec.ts';
 import { skillRouter } from './api/routes-skill.ts';
+import { templateRouter } from './api/routes-templates.ts';
 import { chatRouter } from './api/routes-chat.ts';
 import { uploadRouter } from './api/routes-uploads.ts';
 import { dataRoutes } from './api/routes-data.ts';
@@ -12,7 +13,6 @@ import { validateRouter } from './api/routes-validate.ts';
 import { isSupportedNodeVersion } from '../scripts/runtime.mjs';
 import { appRoutes } from './api/routes-apps.ts';
 import { createScheduler } from './platform/scheduler.ts';
-import { templateRouter } from './api/routes-templates.ts';
 
 function main(): void {
   if (!isSupportedNodeVersion(process.version)) {
@@ -38,7 +38,7 @@ function main(): void {
     next();
   });
 
-  app.get(['/', '/apps', '/apps/:id', '/data', '/data/', '/chat', '/chat/', '/examples', '/examples/'], (_request, response) => {
+  app.get(['/', '/apps', '/apps/:id', '/data', '/data/', '/chat', '/chat/', '/charts', '/screen-elements', '/examples', '/examples/'], (_request, response) => {
     response.set('Cache-Control', 'no-store');
     response.sendFile(fileURLToPath(new URL('../web/index.html', import.meta.url)));
   });
@@ -51,9 +51,19 @@ function main(): void {
     response.sendFile(fileURLToPath(new URL('../web/src/data-screen.css', import.meta.url)));
   });
 
+  app.get('/assets/chat.css', (_request, response) => {
+    response.sendFile(fileURLToPath(new URL('../web/src/chat.css', import.meta.url)));
+  });
+
   app.get('/assets/platform.css', (_request, response) => {
     response.sendFile(fileURLToPath(new URL('../web/src/platform.css', import.meta.url)));
   });
+
+  for (const name of ['workspace-motion', 'theme-transition', 'desktop']) {
+    app.get(`/assets/${name}.css`, (_request, response) => {
+      response.sendFile(fileURLToPath(new URL(`../web/src/${name}.css`, import.meta.url)));
+    });
+  }
 
   /**
    * The vertical slice, on screen. Disposable: it is replaced by the real screen
@@ -68,26 +78,18 @@ function main(): void {
     response.sendFile(fileURLToPath(new URL('../web/assets/app.js', import.meta.url)));
   });
 
-  app.get('/screen-elements', (_request, response) => {
-    response.set('Cache-Control', 'no-store');
-    response.sendFile(fileURLToPath(new URL('../web/screen-elements.html', import.meta.url)));
-  });
 
   app.get('/assets/screen-elements.css', (_request, response) => {
     response.sendFile(fileURLToPath(new URL('../web/src/screen-elements.css', import.meta.url)));
   });
 
-  for (const name of ['screen-elements', 'screen-controls', 'upload-preview', 'screen-example', 'charts', 'echarts.esm.min', 'compare', 'data-screen', 'i18n', 'preferences', 'chat-stream', 'chat-screen', 'templates', 'list-actions']) {
+  for (const name of ['markdown-tables', 'ui-icon', 'appearance', 'pointer-motion', 'SplitText.min', 'workspace-ui', 'motion-runtime', 'motion-elements', 'workspace-motion', 'theme-transition', 'gsap.min', 'theme-init', 'screen-elements', 'screen-controls', 'upload-preview', 'screen-example', 'charts', 'echarts.esm.min', 'compare', 'data-screen', 'i18n', 'preferences', 'chat-stream', 'chat-screen', 'chat-upload', 'templates', 'list-actions']) {
     app.get(`/assets/${name}.js`, (_request, response) => {
       response.set('Cache-Control', 'no-cache');
       response.sendFile(fileURLToPath(new URL(`../web/assets/${name}.js`, import.meta.url)));
     });
   }
 
-  app.get('/charts', (_request, response) => {
-    response.set('Cache-Control', 'no-store');
-    response.sendFile(fileURLToPath(new URL('../web/charts.html', import.meta.url)));
-  });
 
   app.get('/api/chart-example', async (_request, response) => {
     response.set('Cache-Control', 'no-store');

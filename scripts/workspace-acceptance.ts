@@ -1,6 +1,6 @@
 /** Offline workspace integration: fictional documents, uploads, model and isolated storage. */
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +8,8 @@ import express from 'express';
 import { MockLanguageModelV4 } from 'ai/test';
 import type { AppDocument } from '../src/app-schema/index.ts';
 import { readChatStream, type ChatEvent } from '../web/src/chat-stream.ts';
+import { chatPayload, uploadMetadata, prepareChatUploads } from '../web/src/chat-upload.ts';
+import type { WorkbookUpload } from '../src/platform/upload-preview.ts';
 
 const directory = mkdtempSync(join(tmpdir(), 'blocks-workspace-'));
 process.env.BLOCKS_DB_PATH = join(directory, 'checks.sqlite');
@@ -44,9 +46,7 @@ const model = new MockLanguageModelV4({ doGenerate: async (options) => {
 } });
 const app = express();
 const root = fileURLToPath(new URL('../', import.meta.url));
-app.get(['/', '/apps', '/apps/:id', '/chat', '/data'], (_req, res) => res.sendFile(join(root, 'web/index.html')));
-app.get('/charts', (_req, res) => res.sendFile(join(root, 'web/charts.html')));
-app.get('/screen-elements', (_req, res) => res.sendFile(join(root, 'web/screen-elements.html')));
+app.get(['/', '/apps', '/apps/:id', '/chat', '/data', '/charts', '/screen-elements'], (_req, res) => res.sendFile(join(root, 'web/index.html')));
 app.get('/api/chart-example', async (_req, res) => { const { buildChartExample } = await import('../src/platform/chart-example.ts'); res.json(await buildChartExample()); });
 app.get('/api/screen-example', async (_req, res) => { const { buildScreenExample } = await import('../src/platform/screen-example.ts'); res.json(await buildScreenExample()); });
 app.use('/assets', express.static(join(root, 'web/assets')), express.static(join(root, 'web/src')));
@@ -78,7 +78,7 @@ try {
   const cookie = (await request('/api/apps', '')).headers.get('set-cookie')!.split(';')[0]!;
   const other = (await request('/api/apps', '')).headers.get('set-cookie')!.split(';')[0]!;
   const upload = async (owner: string, name: string, row: string) => {
-    const response = await fetch(`${base}/api/uploads?filename=${name}.csv&profile=forged`, { method: 'POST', headers: { cookie: owner, 'Content-Type': 'text/csv' }, body: `company,value\n${row},12\n` });
+    const response = await fetch(`${base}/api/uploads?filename=${name}.csv&profile=forged`, { method: 'POST', headers: { cookie: owner, 'Content-Type': 'text/csv' }, body: `company,value\n${row},987654321.125\nANOTHER-INVENTED-ROW,123456789.625\n` });
     assert.equal(response.status, 201); return (await response.json()).dataset;
   };
   const own = await upload(cookie, 'Fictional own upload', 'PRIVATE-ROW-CANARY');
@@ -89,7 +89,7 @@ try {
   assert.equal(refused.status, 400);
   const events = await chat(cookie, { message: 'build an invented app', uploads: [own.id], profile: 'forged' });
   const built = events.at(-1)!; assert.equal(built.kind, 'built'); if (built.kind !== 'built') throw new Error('Not built');
-  assert.doesNotMatch(modelPrompt, /PRIVATE-ROW-CANARY|FOREIGN-METADATA-CANARY/);
+  assert.doesNotMatch(modelPrompt, /PRIVATE-ROW-CANARY|FOREIGN-METADATA-CANARY|987654321\.125|123456789\.625|1111111110\.75|555555555\.375/);
   assert.match(modelPrompt, /Fictional own upload/);
   const id = built.appId;
   assert.equal((await request(`/api/apps/${id}`, cookie)).status, 200);
@@ -108,6 +108,35 @@ try {
   assert.equal(run.record.status, 'ok'); assert.deepEqual(run.record.result.outputs.value.rows, [[7]]);
   console.log('PASS browser chat -> saved app -> run, follow-up revision, uploads, metadata-only model prompt, foreign-profile isolation');
 
+  const workbookReply = await fetch(`${base}/api/uploads?filename=Invented.xlsx`, { method: 'POST', headers: { cookie, 'Content-Type': 'application/octet-stream' },
+    body: readFileSync(new URL('../test/fixtures/invented-upload-review.xlsx', import.meta.url)) });
+  assert.equal(workbookReply.status, 201);
+  const workbook = await workbookReply.json() as WorkbookUpload;
+  assert.equal(workbook.sheets.length, 6);
+  const previewReply = await request(`/api/uploads/${encodeURIComponent(workbook.dataset.id)}/preview`, cookie);
+  assert.equal(previewReply.status, 200);
+  assert.deepEqual((await previewReply.json()).analysis, workbook.analysis);
+  assert.equal((await request(`/api/uploads/${encodeURIComponent(workbook.dataset.id)}/preview`, other)).status, 404);
+  assert.equal((await request('/api/chat', cookie, { message: 'build', uploads: workbook.sheets.map((sheet) => sheet.dataset.id) })).status, 400);
+  const selected = workbook.sheets.slice(0, 5).map((sheet) => uploadMetadata(sheet.dataset));
+  const payload = chatPayload('build from the selected tables', undefined, selected);
+  assert.deepEqual(Object.keys(payload).sort(), ['message', 'uploads']);
+  assert.equal((await chat(cookie, payload)).at(-1)!.kind, 'built');
+  assert.doesNotMatch(modelPrompt, /INVENTED_PRIVATE_NOTE|INVENTED_01|987654321\.125|123456789\.625|1111111110\.75|555555555\.375/);
+  console.log('PASS multi-sheet preview ownership, five-table chat limit and model request excludes rows/statistics');
+
+  const mdFile = new File(['Summarise the invented Markdown sources.\n\ncode | amount\n--- | ---\nPRIVATE-MD-ROW-CANARY | 876543210.25\n\n| label | value |\n| --- | --- |\n| PRIVATE-MD-SECOND-CANARY | 765432109.5 |'], 'invented.md');
+  const prepared = (await prepareChatUploads([mdFile], ''))[0]!;
+  const mdReply = await fetch(`${base}/api/uploads?filename=invented.md`, { method: 'POST', headers: { cookie, 'Content-Type': 'application/octet-stream' }, body: mdFile });
+  assert.equal(mdReply.status, 201);
+  const mdUpload = await mdReply.json() as WorkbookUpload;
+  assert.equal(mdUpload.sheets.length, 2);
+  const mdPayload = chatPayload(prepared.description, undefined, mdUpload.sheets.map((sheet) => uploadMetadata(sheet.dataset)));
+  assert.equal((await chat(cookie, mdPayload)).at(-1)!.kind, 'built');
+  assert.match(modelPrompt, /Summarise the invented Markdown sources/);
+  assert.doesNotMatch(modelPrompt, /PRIVATE-MD-ROW-CANARY|PRIVATE-MD-SECOND-CANARY|876543210|765432109/);
+  console.log('PASS Markdown prose reaches chat; every table persists; model prompt excludes Markdown rows');
+
   const encoder = new TextEncoder();
   const bytes = encoder.encode('data: {"kind":"conversation","conversationId":"fictional"}\r\n\r\ndata: {"kind":"question","questions":["中文问题"],"acceptsFile":true}\r\n\r\n');
   const chunks = new ReadableStream<Uint8Array>({ start(controller) { for (const byte of bytes) controller.enqueue(new Uint8Array([byte])); controller.close(); } });
@@ -120,7 +149,7 @@ try {
   assert.equal(t('Choose a dataset for: prices'), '请为以下需求选择数据集：prices');
   assert.equal(t('Match required fields: {details}', { details: 'date' }), '请映射必需字段：date');
   assert.equal(t('CUSTOM-DATA-NAME'), 'CUSTOM-DATA-NAME'); setLanguage('en'); assert.equal(t('My Apps'), 'My Apps');
-  for (const theme of ['daylight', 'night', 'paper', 'desk'] as const) { setTheme(theme); assert.equal(getTheme(), theme); }
+  for (const theme of ['light', 'dark'] as const) { setTheme(theme); assert.equal(getTheme(), theme); }
   console.log('PASS translation lookup and theme choices; visual acceptance is manual');
   assert.equal(external, 0); console.log('PASS external requests: 0');
 } finally { await new Promise<void>((resolve) => server.close(() => resolve())); closeStorage(); }

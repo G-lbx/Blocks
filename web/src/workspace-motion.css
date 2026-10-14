@@ -1,0 +1,16 @@
+/* Static styles are usable before GSAP loads and when motion is reduced. */
+[data-expand-tool] { border-radius: 999px; white-space: nowrap; }
+.tool-icon { display: inline-grid; place-items: center; flex: 0 0 auto; width: 1.25rem; line-height: 1; font-size: 1.1rem; }
+.tool-label { white-space: nowrap; }
+.magnetic-face { display: inline-flex; align-items: center; justify-content: center; gap: inherit; }
+
+.navigation-follow { position:absolute; left:0; top:0; pointer-events:none; }
+
+.chat-suggestions .suggestion-card { position: relative; isolation: isolate; overflow: hidden; min-height: 10rem; padding: 3.25rem 1.25rem 1.25rem; border-radius: var(--radius-large); color: var(--fg); background: var(--surface); }
+.suggestion-fill { position: absolute; inset: 0; z-index: -1; background: var(--accent); clip-path: circle(0 at calc(100% - 2rem) 2rem); pointer-events: none; }
+.suggestion-copy { position: relative; color: inherit; }
+.suggestion-arrow { position: absolute; top: .8rem; right: .8rem; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; font-size: 1.15rem; line-height: 1; color: var(--on-accent); background: var(--accent); }
+.chat-suggestions .suggestion-card:not(.suggestion-ready):is(:hover, :focus-visible) { color: var(--on-accent); background: var(--accent); }
+.suggestion-card:not(.suggestion-ready):is(:hover, :focus-visible) .suggestion-arrow { color: var(--accent); background: var(--on-accent); transform: rotate(45deg); }
+.chat-suggestions .suggestion-ready { color: color-mix(in srgb, var(--fg), var(--on-accent) var(--suggestion-invert, 0%)); }
+.suggestion-ready .suggestion-arrow { background: color-mix(in srgb, var(--accent), var(--on-accent) var(--suggestion-invert, 0%)); color: color-mix(in srgb, var(--on-accent), var(--accent) var(--suggestion-invert, 0%)); }
