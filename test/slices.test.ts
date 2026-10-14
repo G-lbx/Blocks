@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import type { AppDocument } from '../src/app-schema/index.ts';
 import type { DataRequirement, RequirementFilter } from '../src/app-schema/data.ts';
 import type { Dataset, FieldSpec, SliceRequest } from '../src/data/types.ts';
-import { fetchSlicesFor, NeedsBindingError, NeedsMappingError, UploadNotReadableError, type FetchSlicesOptions } from '../src/compute/slices.ts';
+import { fetchSlicesFor, NeedsBindingError, NeedsMappingError, type FetchSlicesOptions } from '../src/compute/slices.ts';
 import { runForScreen } from '../src/compute/result.ts';
 import { validateApplication } from '../src/validate/index.ts';
 
@@ -158,15 +158,59 @@ for (const bad of ['600000.SH,000001.SZ', '600000 SH']) {
   });
 }
 
-test('uploads report the missing read path without resolving rows', async () => {
-  const { deps, requests } = fixture();
-  deps.getDataset = async () => ({ ...dataset, source: 'upload' });
-  await assert.rejects(fetchSlicesFor(document([requirement()]), { deps }), (error: unknown) => {
-    assert.ok(error instanceof UploadNotReadableError);
-    assert.match(error.message, /reading rows of an uploaded file is not supported by the data layer yet/);
-    return true;
-  });
-  assert.equal(requests.length, 0);
+test('uploads resolve with date bounds and apply every filter locally without provider parameters', async () => {
+  const uploadedRows = [
+    ['Invented A', '2026-02-11', '12'],
+    ['Invented A', '2026-02-12', '12'],
+    ['Invented A', '2026-02-13', '14'],
+    ['Invented B', '2026-02-13', '20'],
+    ['Invented A', '2026-02-13', '8'],
+    ['Invented A', '2026-02-14', '16'],
+    ['Invented A', '2026-02-15', '18'],
+  ];
+  for (const op of ['eq', 'in'] as const) {
+    const { deps, requests } = fixture();
+    deps.getDataset = async () => ({ ...dataset, source: 'upload' });
+    deps.resolve = async (request) => {
+      requests.push(request);
+      return {
+        schema: dataset.fields.slice(0, 3),
+        rows: uploadedRows.filter((row) => row[1]! >= request.dateFrom! && row[1]! <= request.dateTo!),
+        datasetVersion: 'invented-v1',
+      };
+    };
+    const req = requirement();
+    req.fields = [
+      { name: 'code', type: 'text', required: true, semantic: 'security_code' },
+      { name: 'date', type: 'date', required: true, semantic: 'trade_date' },
+      ...req.fields,
+    ];
+    req.filters = [{ field: 'code', op, param: 'codes' }, { field: 'close', op: 'gt', param: 'minimum' }];
+    req.window = { field: 'date', lookbackDays: 2 };
+    const doc = document([req], [
+      { key: 'codes', label: 'Codes', type: 'text' },
+      { key: 'minimum', label: 'Minimum', type: 'number' },
+    ]);
+    const { slices, sources } = await fetchSlicesFor(doc, {
+      deps, today: '2026-02-14', params: { codes: op === 'in' ? ['Invented A'] : 'Invented A', minimum: 10 },
+    });
+    assert.deepEqual(requests, [{
+      datasetId: dataset.id, fields: ['ts_code', 'trade_date', 'close'],
+      dateFrom: '2026-02-12', dateTo: '2026-02-14',
+    }]);
+    assert.deepEqual(slices.prices!.rows, [
+      { code: 'Invented A', date: '2026-02-12', close: 12 },
+      { code: 'Invented A', date: '2026-02-13', close: 14 },
+      { code: 'Invented A', date: '2026-02-14', close: 16 },
+    ]);
+    assert.deepEqual(sources[0]!.filtersSentToProvider, {});
+    assert.deepEqual(sources[0]!.filtersAppliedAfter, [
+      op === 'in' ? 'code in ["Invented A"]' : 'code = Invented A', 'close > 10',
+    ]);
+    assert.equal(sources[0]!.datasetSource, 'upload');
+    assert.equal(sources[0]!.dateFrom, '2026-02-12');
+    assert.equal(sources[0]!.dateTo, '2026-02-14');
+  }
 });
 
 test('reads returned schema by name, normalises dates and counts unreadable values', async () => {

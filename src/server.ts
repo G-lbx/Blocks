@@ -9,6 +9,7 @@ import { chatRouter } from './api/routes-chat.ts';
 import { validateRouter } from './api/routes-validate.ts';
 import { isSupportedNodeVersion } from '../scripts/runtime.mjs';
 import { appRoutes } from './api/routes-apps.ts';
+import { dataRoutes } from './api/routes-data.ts';
 import { createScheduler } from './platform/scheduler.ts';
 
 function main(): void {
@@ -111,6 +112,7 @@ function main(): void {
   app.use(chatRouter);
   app.use(validateRouter);
   app.use(...appRoutes);
+  app.use(...dataRoutes);
 
   app.use((_request, response) => {
     response.status(404).json({

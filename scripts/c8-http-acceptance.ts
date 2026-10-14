@@ -95,7 +95,7 @@ try {
   const resumed = await request(`${path}/run`, 'POST', cookie, { runId: 'invented_http_blocked' }, headers);
   assert.equal(resumed.body.kind, 'completed'); assert.equal(resumed.body.record.status, 'ok');
   assert.deepEqual(resumed.body.record.result.outputs.total.rows, [[80]]);
-  for (const code of ['NeedsMappingError', 'UploadNotReadableError']) {
+  for (const code of ['NeedsMappingError']) {
     const read = await request(`${path}/connection`, 'GET', cookie);
     const settings = structuredClone(changed.settings) as { params: { scale: number }; bindings: Record<string, string>; mappings: Record<string, Record<string, string>> };
     if (code === 'NeedsMappingError') settings.mappings = { invented_values: { amount: 'missing' } };
@@ -113,7 +113,7 @@ try {
     assert.equal(fixed.body.kind, 'completed'); assert.equal(fixed.body.record.status, 'ok');
     assert.deepEqual((await getState(saved.id, profile)).carry, { n: 9 });
   }
-  console.log('PASS connection HTTP: saved settings, carry-safe atomic update, conflicts, upload privacy, all three correction/retry flows');
+  console.log('PASS connection HTTP: saved settings, carry-safe atomic update, conflicts, upload privacy, both correction/retry flows');
   const schedule = { triggerIndex: 1, action: 'enable', appVersion: saved.version };
   assert.equal((await request(`${path}/schedules`, 'GET', other)).status, 404);
   assert.equal((await request(`${path}/schedules`, 'POST', cookie, schedule)).status, 403);

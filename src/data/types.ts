@@ -14,7 +14,7 @@ export type FieldSpec = {
 export type Dataset = {
   id: string;
   name: string;
-  source: 'tushare' | 'upload';
+  source: 'tushare' | 'upload' | 'api';
   fields: FieldSpec[];
   coverageStart?: string;
   coverageEnd?: string;

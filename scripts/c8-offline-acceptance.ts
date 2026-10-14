@@ -47,7 +47,7 @@ try {
   } else {
     const snapshots = [];
     for (const scheduled of [false, true]) {
-      for (const code of ['NeedsBindingError', 'NeedsMappingError', 'UploadNotReadableError']) {
+      for (const code of ['NeedsBindingError', 'NeedsMappingError']) {
         const app = await platform.saveApp(inventedScheduledDocument(), profile);
         const fixed = {
           params: { scale: 1 }, bindings: { invented_values: 'invented:values' },
@@ -56,7 +56,6 @@ try {
         const broken = structuredClone(fixed);
         if (code === 'NeedsBindingError') broken.bindings.invented_values = 'invented:missing';
         if (code === 'NeedsMappingError') broken.mappings.invented_values.amount = 'missing_column';
-        if (code === 'UploadNotReadableError') broken.bindings.invented_values = 'invented:upload';
         await platform.setState(app.id, profile, broken);
         const task = scheduled ? await platform.createScheduledTask(app.id, profile, 1) : undefined;
         const due = new Date(Date.now() - 1000).toISOString();
@@ -150,7 +149,7 @@ try {
     }
     console.log('PASS carry: ok/partial advance state; failed leaves state intact; sources survive all three');
     assert.equal(networkCalls, 0);
-    assert.equal(dataCalls, 12);
+    assert.equal(dataCalls, 10);
     closeStorage();
     writeFileSync(join(directory, 'expected.json'), JSON.stringify(snapshots));
     const child = spawnSync(process.execPath, ['--experimental-test-module-mocks', 'scripts/c8-offline-acceptance.ts', '--inspect', directory], {
@@ -159,7 +158,7 @@ try {
     });
     assert.equal(child.status, 0, child.stderr + child.stdout);
     process.stdout.write(child.stdout);
-    console.log('PASS network calls: 0; invented slice fetches: 12');
+    console.log('PASS network calls: 0; invented slice fetches: 10');
     console.log(`Evidence retained: ${directory}`);
   }
 } finally {

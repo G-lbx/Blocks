@@ -339,7 +339,7 @@ Repeat calls return `in_progress` or the previous `completed` record with
 Reusing an id with different inputs is rejected.
 
 Data resolution, validation and engine failures become failed run records, except
-for the three connection-required errors described below.
+for the two connection-required errors described below.
 The engine trace's undefined optional step fields are omitted at the platform
 boundary; all remaining stored values still pass the strict JSON encoder.
 Results, trace, effective parameters, data-source labels and dataset versions
@@ -534,8 +534,22 @@ Failures return `{ error: { code, message, issues? } }`: invalid documents use
 422, oversized files 413 and unavailable storage 503. Import does not call the
 data resolver, execute calculations or activate triggers.
 
-The shared route aggregator and ownership of `src/api/index.ts` still require
-team agreement. No other team's routes are mounted by this change.
+`src/server.ts` mounts the application routes and the data routes directly,
+alongside the chat, validation, specification and skill routers.
+
+### Data HTTP routes
+
+- `GET /api/data/datasets` returns `{ datasets }` from the data catalogue.
+- `GET /api/data/datasets/:id` returns `{ dataset }`, or 404 with
+  `DATASET_NOT_FOUND` when the dataset is missing.
+- `POST /api/data/slice` accepts a JSON `SliceRequest`, subject to the existing
+  same-origin guard and a 1 MiB request-body limit, and returns `{ slice }`.
+  This operation may request real data from the selected provider.
+
+Data-route failures use `{ error: { code, message } }`. Invalid slice requests
+return 400, oversized bodies return 413, and foreign origins return 403.
+Catalogue lookup failures return 503. Saved application runs continue to call
+the shared data layer through `fetchSlicesFor`; they do not call these HTTP routes.
 
 `web/src/app-types.ts` re-exports the real document and element types for the
 frontend. The shared `web/src/theme.css` provides every agreed visual variable
@@ -558,7 +572,7 @@ State uses `{ params, bindings: { requirementKey: datasetId }, mappings: {
 requirementKey: { applicationColumn: datasetColumn } }, carry? }`.
 The shared resolver falls back to datasetHint, matches same-name fields without
 case sensitivity and supports semantic tags. It owns window calculation, filters,
-row conversion and warnings. Upload row reading remains unsupported. No custom
+row conversion and warnings. Upload row reading is delegated to the shared data layer. No custom
 four-dataset allowlist, previous-day policy, cache clearing or extra truncation
 policy is applied by the platform wrapper. Daily vol remains lots and amount
 remains thousand CNY; the platform does not rescale them.
@@ -566,16 +580,15 @@ remains thousand CNY; the platform does not rescale them.
 ### Connecting data before a run
 
 The entry returns a JSON-compatible reply instead of a failed run for these
-three shared errors:
+two shared errors:
 
 ```ts
 { kind: 'needs_data', appId, runId, issue }
-// issue.code: 'NeedsBindingError' | 'NeedsMappingError' | 'UploadNotReadableError'
+// issue.code: 'NeedsBindingError' | 'NeedsMappingError'
 ```
 
 Binding issues retain `problems` (requirement keys and optional unknown dataset
-IDs); mapping issues retain `problems` with fields and column suggestions. Upload
-issues retain their message; the shared error has no structured problem fields.
+IDs); mapping issues retain `problems` with fields and column suggestions.
 The saved-app interface renders these as a Connect your data step, with dataset
 and column choices. See the connection editor acceptance steps below.
 
@@ -629,7 +642,7 @@ new app; existing records are retained. Expected output, not recorded passes:
 5. reconnected: kind completed, status ok, savedRuns 3, using the same runId
    after restoring bindings. It must not remain busy or reuse a failed record.
 
-Also verify NeedsMappingError and UploadNotReadableError, scheduled connection
+Also verify NeedsMappingError, scheduled connection
 handling, source persistence after restarting, compute failure with retained
 sources, and concurrent execution separately when checks are authorized.
 This helper does not establish those outcomes or successful carry advancement.
@@ -747,9 +760,7 @@ values while retaining the draft; a subsequent explicit save applies the draft.
 If browser storage is unavailable, inputs remain in the current page only.
 
 NeedsBindingError asks for a dataset; NeedsMappingError lists the required fields
-and available columns; UploadNotReadableError explains that upload row reading
-is unsupported and offers switching to an available dataset or retaining the
-draft. Save and run retries a released connection attempt using the same runId
+and available columns. Save and run retries a released connection attempt using the same runId
 while the page remains open. These attempts create neither failed history nor a
 permanent running claim. Explicit single occurrences remain due for retry. An
 automatic clock task instead pauses with a schedulingIssue until explicitly
@@ -887,7 +898,7 @@ time zones, leap dates, DST gaps/folds and invalid schedules. The regression che
 covers the existing manual/single-occurrence connection, sources and carry behavior.
 The lifecycle check additionally uses real child-process exit/reload to verify
 bounded catch-up and abandoned claims; it checks leases, stale-write rejection,
-all three persisted connection errors, calendar failures/offsets, and changed
+both persisted connection errors, calendar failures/offsets, and changed
 application versions. HTTP checks cover task actions and profile isolation.
 All fixtures are fictional, databases are temporary, and external fetch is blocked.
 

@@ -1,11 +1,13 @@
 // src/data/resolve-slice.ts
-// Turn a SliceRequest into rows from Tushare.
+// Turn a SliceRequest into rows from Tushare, an uploaded file, or a user-supplied API.
 //
 // The public entry point is `resolveSlice`. `resolveSliceWith` exists so the slice
 // can be tested offline against a supplied fetcher instead of the live service.
 
-import { findDataset, getUploadRows } from './catalogue.ts';
+import { findDataset, getUploadRows, getApiSource } from './catalogue.ts';
 import { fetchTable } from './tushare-client.ts';
+import { readApiRows } from './api-client.ts';
+import { normalizeJsonToTable } from './infer-api-schema.ts';
 import type { Slice, SliceRequest, FieldSpec, Dataset } from './types.ts';
 
 /** `resolveSlice` never returns more rows than this, whatever the request asks for. */
@@ -34,6 +36,11 @@ function formatAsOfDate(value: string): string {
   return value.length === 8
     ? `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`
     : value;
+}
+
+function normalizeDate(value: string): string | null {
+  const digits = value.replace(/[-\/]/g, '');
+  return /^\d{8}$/.test(digits) ? digits : null;
 }
 
 function cacheKey(req: SliceRequest): string {
@@ -65,14 +72,27 @@ function latestAsOfDate(schema: FieldSpec[], rows: unknown[][]): string | undefi
   return latest ? formatAsOfDate(latest) : undefined;
 }
 
-function normalizeDate(value: string): string | null {
-  const digits = value.replace(/[-\/]/g, '');
-  return /^\d{8}$/.test(digits) ? digits : null;
+function storeSlice(key: string, slice: Slice): Slice {
+  if (cache.size >= MAX_CACHE_ENTRIES) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  cache.set(key, slice);
+  return slice;
 }
 
-/** Read an uploaded dataset's rows out of the registry, filtered and capped. */
-function resolveUploadSlice(dataset: Dataset, req: SliceRequest, key: string): Slice {
-  const sourceRows = getUploadRows(dataset.id);
+/**
+ * Build a slice from a flat table: map requested fields by name, apply equality and
+ * date filters, cap rows, and derive asOfDate. Shared by uploads and external APIs.
+ */
+function buildSlice(
+  dataset: Dataset,
+  req: SliceRequest,
+  key: string,
+  table: string[][],
+  headers: string[],
+): Slice {
+  const headerIndex = new Map(headers.map((name, i) => [name, i]));
 
   const fieldNames = req.fields && req.fields.length > 0
     ? req.fields
@@ -86,20 +106,21 @@ function resolveUploadSlice(dataset: Dataset, req: SliceRequest, key: string): S
     return spec;
   });
 
-  const columnIndex = fieldNames.map((name) => dataset.fields.findIndex((f) => f.name === name));
+  const columnIndex = fieldNames.map((name) => headerIndex.get(name) ?? -1);
 
   // Column equality filters; a comma-joined value means "any of these".
   const filters = Object.entries(req.filter ?? {})
     .map(([name, value]) => {
-      const col = dataset.fields.findIndex((f) => f.name === name);
+      const col = headerIndex.get(name) ?? -1;
       if (col === -1) return null;
       const wanted = String(value).split(',').map((v) => v.trim());
       return (row: string[]) => wanted.includes((row[col] ?? '').trim());
     })
     .filter((f): f is (row: string[]) => boolean => f !== null);
 
-  // Date range applies to the first date-typed column, when the file has one.
-  const dateCol = dataset.fields.findIndex((f) => f.type === 'date');
+  // Date range applies to the first date-typed column that is present in the data.
+  const dateName = schema.find((f) => f.type === 'date' && headerIndex.has(f.name))?.name;
+  const dateIndex = dateName === undefined ? -1 : headerIndex.get(dateName) ?? -1;
   const from = req.dateFrom ? normalizeDate(req.dateFrom) : null;
   const to = req.dateTo ? normalizeDate(req.dateTo) : null;
 
@@ -107,37 +128,51 @@ function resolveUploadSlice(dataset: Dataset, req: SliceRequest, key: string): S
 
   const rows: unknown[][] = [];
   let latestDate: string | null = null;
-  for (const row of sourceRows) {
+  for (const row of table) {
     if (filters.some((matches) => !matches(row))) continue;
-    if (dateCol !== -1 && (from !== null || to !== null)) {
-      const date = normalizeDate(row[dateCol] ?? '');
+    if (dateIndex !== -1 && (from !== null || to !== null)) {
+      const date = normalizeDate(row[dateIndex] ?? '');
       if (date === null) continue;
       if (from !== null && date < from) continue;
       if (to !== null && date > to) continue;
     }
-    if (dateCol !== -1) {
-      const date = normalizeDate(row[dateCol] ?? '');
+    if (dateIndex !== -1) {
+      const date = normalizeDate(row[dateIndex] ?? '');
       if (date !== null && (latestDate === null || date > latestDate)) latestDate = date;
     }
     if (rows.length < limit) {
-      rows.push(columnIndex.map((i) => row[i] ?? null));
+      rows.push(columnIndex.map((i) => (i === -1 ? null : row[i] ?? null)));
     }
   }
 
-  const slice: Slice = {
+  return storeSlice(key, {
     schema,
     rows,
     asOfDate: latestDate ? formatAsOfDate(latestDate) : undefined,
     datasetVersion: SLICE_VERSION,
-  };
+  });
+}
 
-  if (cache.size >= MAX_CACHE_ENTRIES) {
-    const oldest = cache.keys().next().value;
-    if (oldest !== undefined) cache.delete(oldest);
+function resolveUploadSlice(dataset: Dataset, req: SliceRequest, key: string): Slice {
+  return buildSlice(
+    dataset,
+    req,
+    key,
+    getUploadRows(dataset.id),
+    dataset.fields.map((f) => f.name),
+  );
+}
+
+async function resolveApiSlice(dataset: Dataset, req: SliceRequest, key: string): Promise<Slice> {
+  const source = getApiSource(dataset.id);
+  if (!source) {
+    throw new Error(`dataset "${dataset.id}" has no external API source`);
   }
-  cache.set(key, slice);
 
-  return slice;
+  const limit = Math.min(req.limit ?? MAX_ROWS, MAX_ROWS);
+  const rows = await readApiRows(source.url, source.auth, { ...source.options, maxRows: limit });
+  const table = normalizeJsonToTable(rows);
+  return buildSlice(dataset, req, key, table.rows, table.headers);
 }
 
 export async function resolveSlice(req: SliceRequest): Promise<Slice> {
@@ -159,6 +194,9 @@ export async function resolveSliceWith(req: SliceRequest, fetch: Fetcher): Promi
   }
   if (dataset.source === 'upload') {
     return resolveUploadSlice(dataset, req, key);
+  }
+  if (dataset.source === 'api') {
+    return resolveApiSlice(dataset, req, key);
   }
 
   const apiName = dataset.id.slice('tushare:'.length);
@@ -196,20 +234,12 @@ export async function resolveSliceWith(req: SliceRequest, fetch: Fetcher): Promi
 
   const rows = table.rows.slice(0, limit).map((row) => columnIndex.map((i) => row[i]));
 
-  const slice: Slice = {
+  return storeSlice(key, {
     schema,
     rows,
     asOfDate: latestAsOfDate(schema, rows),
     datasetVersion: SLICE_VERSION,
-  };
-
-  if (cache.size >= MAX_CACHE_ENTRIES) {
-    const oldest = cache.keys().next().value;
-    if (oldest !== undefined) cache.delete(oldest);
-  }
-  cache.set(key, slice);
-
-  return slice;
+  });
 }
 
 export function clearSliceCache(): void {

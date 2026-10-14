@@ -18,7 +18,7 @@ const { claimExecution, finishExecution, recoverInterruptedExecutions, renewExec
 const { encodeStoredValue, decodeStoredValue } = await import('../src/platform/json.ts');
 const { nextTriggerTime } = await import('../src/platform/trigger-time.ts');
 const { inventedScheduledDocument } = await import('../src/platform/invented-execution.ts');
-const { NeedsBindingError, NeedsMappingError, UploadNotReadableError } = await import('../src/compute/slices.ts');
+const { NeedsBindingError, NeedsMappingError } = await import('../src/compute/slices.ts');
 const { appVersion } = await import('../src/app-schema/index.ts');
 const profile = 'fictional-lifecycle';
 const adapter: import('../src/platform/execution-data.ts').InventedDataAdapter = {
@@ -98,7 +98,7 @@ try {
     assert.throws(() => finishExecution(leasedClaim, { ...expiredRecord, status: 'ok' }, { n: 99 }), /no longer running/);
     console.log('PASS leases: live worker retained, expired worker recovered, renewal cannot revive a finished claim');
 
-    for (const error of [new NeedsBindingError([{ key: 'invented_values' }]), new NeedsMappingError([{ key: 'invented_values', field: 'amount', suggestions: ['amount'] }]), new UploadNotReadableError('invented_values', 'fictional-upload')]) {
+    for (const error of [new NeedsBindingError([{ key: 'invented_values' }]), new NeedsMappingError([{ key: 'invented_values', field: 'amount', suggestions: ['amount'] }])]) {
       const blocked = await setup(); due(blocked.task.id);
       let resolutions = 0;
       const loop = p.createScheduler({ run: (options) => p.runSavedApplication({ ...options, allowInventedData: true,
@@ -111,7 +111,7 @@ try {
       await p.setScheduleEnabled(blocked.task.id, profile, true); due(blocked.task.id); await scanner.tick();
       assert.equal((await p.listRuns(blocked.app.id))[0]!.status, 'ok');
     }
-    console.log('PASS all three waiting states: persisted detail, no repeated fetch/history, correction and explicit resume');
+    console.log('PASS both waiting states: persisted detail, no repeated fetch/history, correction and explicit resume');
 
     const market = { kind: 'market' as const, calendar: 'SSE' as const, at: 'open' as const, offsetMinutes: -15 };
     const calendar = async (date: string) => date === '2026-10-19' ? { open: '09:30', close: '15:00' } : null;
