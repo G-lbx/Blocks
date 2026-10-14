@@ -16,9 +16,15 @@ function loadTushareCatalogue(): Dataset[] {
 }
 
 const uploadRegistry: Dataset[] = [];
+const uploadRows = new Map<string, string[][]>();
 
-export function addUpload(dataset: Dataset): void {
+export function addUpload(dataset: Dataset, rows: string[][] = []): void {
   uploadRegistry.push(dataset);
+  uploadRows.set(dataset.id, rows);
+}
+
+export function getUploadRows(id: string): string[][] {
+  return uploadRows.get(id) ?? [];
 }
 
 export function listAllDatasets(): Dataset[] {

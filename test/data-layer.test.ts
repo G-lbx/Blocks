@@ -4,7 +4,7 @@ import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { inferSchema, registerUpload } from '../src/data/file-upload.ts';
+import { inferSchema } from '../src/data/file-upload.ts';
 import {
   isTradingDay,
   nextTradingDay,
@@ -12,7 +12,7 @@ import {
   primeCalendar,
   clearCalendarCache,
 } from '../src/data/trading-cal.ts';
-import { listDatasets } from '../src/data/index.ts';
+import { listDatasets, registerUpload } from '../src/data/index.ts';
 import { resolveSliceWith, clearSliceCache } from '../src/data/resolve-slice.ts';
 
 /**
@@ -172,6 +172,23 @@ test('resolveSlice respects its row limit', async () => {
     async () => ({ fields: ['ts_code', 'trade_date', 'close'], rows }),
   );
   assert.equal(slice.rows.length, 2);
+});
+
+test('resolveSlice reads rows of an uploaded file', async () => {
+  clearSliceCache();
+  const dir = mkdtempSync(join(tmpdir(), 'blocks-upload-'));
+  const file = join(dir, 'clients.csv');
+  writeFileSync(file, 'client_code,risk_level\n000001,3\n000002,5\n', 'utf-8');
+
+  const ds = await registerUpload(file, 'clients');
+  const slice = await resolveSliceWith(
+    { datasetId: ds.id, fields: ['client_code', 'risk_level'] },
+    async () => ({ fields: [], rows: [] }),
+  );
+
+  assert.deepEqual(slice.schema.map((f) => f.name), ['client_code', 'risk_level']);
+  assert.deepEqual(slice.rows, [['000001', '3'], ['000002', '5']]);
+  assert.equal(slice.datasetVersion, '1.0.0');
 });
 
 test('the catalogue loads and every dataset declares its fields', async () => {

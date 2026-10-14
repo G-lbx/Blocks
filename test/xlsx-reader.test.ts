@@ -38,7 +38,7 @@ test('a missing sheet name throws', () => {
 });
 
 test('registerUpload infers client codes as text and risk as number', async () => {
-  const dataset = await registerUpload(fixture, 'Invented clients');
+  const { dataset } = await registerUpload(fixture, 'Invented clients');
   assert.equal(dataset.fields.find((field) => field.name === 'client_code')?.type, 'text');
   assert.equal(readSheet(fixture).rows[1]?.[0], '000001');
   assert.equal(dataset.fields.find((field) => field.name === 'risk')?.type, 'number');
