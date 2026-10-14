@@ -13,12 +13,12 @@ For each endpoint: API name, every field, each field's type, the date range, and
 
 | Tushare API | `daily` |
 |---|---|
-| Date range | 2024-01-01 to 2026-10-10 (approx 2 years) |
+| Date range | 1990-12-19 to 2026-10-13 |
 | Row shape | One row per stock per trading day |
 
 | # | Field | Type | Nullable | Unit | Description |
 |---|---|---|---|---|---|
-| 1 | `ts_code` | text | no | — | Stock code, e.g. `000001.SZ` |
+| 1 | `ts_code` | text | no | — | Stock code, e.g. `600000.SH` or `000001.SZ` |
 | 2 | `trade_date` | date | no | — | Trading date, `YYYYMMDD` |
 | 3 | `open` | number | no | CNY | Opening price |
 | 4 | `high` | number | no | CNY | Highest price of the day |
@@ -27,8 +27,8 @@ For each endpoint: API name, every field, each field's type, the date range, and
 | 7 | `pre_close` | number | no | CNY | Previous closing price |
 | 8 | `change` | number | no | CNY | Price change from previous close |
 | 9 | `pct_chg` | number | no | % | Percentage change |
-| 10 | `vol` | number | no | shares | Volume (shares traded) |
-| 11 | `amount` | number | no | CNY | Turnover (total traded value) |
+| 10 | `vol` | number | no | lots | Volume in lots (1 lot = 100 shares) |
+| 11 | `amount` | number | no | thousand CNY | Turnover (thousand CNY) |
 
 **Invented example row:**
 
