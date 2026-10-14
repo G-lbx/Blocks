@@ -27,8 +27,10 @@ const SCHEME = /[a-z][a-z0-9+.\-]*:\/\//i;
 const ABSOLUTE_PATH = /^(\/|~\/|\.\.\/|[A-Za-z]:[\\/])/;
 const DANGEROUS_SCHEME = /^\s*(javascript|data|file|blob|vbscript):/i;
 
-export function noAddress<T extends z.ZodType<string>>(schema: T) {
-  return schema.refine((v) => !SCHEME.test(v) && !ABSOLUTE_PATH.test(v) && !DANGEROUS_SCHEME.test(v), {
+export function noAddress<T extends z.ZodString>(schema: T) {
+  const max = schema.maxLength;
+  if (max === null) throw new Error('Address checks need a maximum string length.');
+  return schema.refine((v) => v.length > max || (!SCHEME.test(v) && !ABSOLUTE_PATH.test(v) && !DANGEROUS_SCHEME.test(v)), {
     error: 'must not contain a URL, a scheme or a file path',
   });
 }
@@ -56,7 +58,10 @@ export function boundedRecord<K extends z.ZodType<string>, V extends z.ZodType>(
  */
 export const Identifier = z
   .string()
-  .regex(/^[a-z][a-z0-9_]{0,39}$/, 'must be lower-case letters, digits and underscores, starting with a letter, 1-40 characters');
+  .max(40, { abort: true })
+  .regex(/^[a-z][a-z0-9_]{0,39}$/, {
+    error: 'must be lower-case letters, digits and underscores, starting with a letter, 1-40 characters',
+  });
 export type Identifier = z.infer<typeof Identifier>;
 
 /** A column name as written in the data. Looser than Identifier: real data has mixed case. */
@@ -81,7 +86,9 @@ export const Expr = z.string().min(1).max(2000);
 export type Expr = z.infer<typeof Expr>;
 
 /** An ISO date, `2026-10-13`. */
-export const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'must be YYYY-MM-DD');
+export const IsoDate = z.string().max(10, { abort: true }).regex(/^\d{4}-\d{2}-\d{2}$/, {
+  error: 'must be YYYY-MM-DD',
+});
 
 /**
  * A value a parameter may hold. Deliberately only JSON scalars and a list of strings.

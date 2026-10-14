@@ -1,9 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import express from 'express';
+import { z } from 'zod';
 import type { ErrorRequestHandler, Request, RequestHandler, Response } from 'express';
-import { getApp, listApps, saveApp } from '../platform/index.ts';
+import { getApp, listApps, saveApp, getState, listRuns, runSavedApplication } from '../platform/index.ts';
 import type { StoredApp } from '../platform/types.ts';
 import type { AppSummary, LibraryApp, LibraryErrorBody } from '../platform/library-types.ts';
+import { listDatasets } from '../data/index.ts';
+import { getConnectionSettings, saveConnectionSettings } from '../platform/connections.ts';
+import { sameOrigin } from './same-origin.ts';
 import { validateApplication } from '../validate/index.ts';
 
 export const STUB = false;
@@ -39,17 +43,12 @@ function publicApp(app: StoredApp): LibraryApp {
   return { id: app.id, doc: app.doc, version: app.version, createdAt: app.createdAt, updatedAt: app.updatedAt };
 }
 
-router.use('/api/apps', (request, response, next) => {
+router.use('/api/apps', sameOrigin, (request, response, next) => {
   response.set('Cache-Control', 'no-store');
-  const origin = request.get('Origin');
-  if (origin && origin !== `${request.protocol}://${request.get('Host')}`) {
-    fail(response, 403, 'ORIGIN_NOT_ALLOWED', 'Open My Apps in this browser before continuing.');
-    return;
-  }
   let profile = profileCookie(request);
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     if (!profile || request.get('X-Blocks-Request') !== '1') {
-      fail(response, 403, 'PROFILE_REQUIRED', 'Open My Apps in this browser before importing an application.');
+      fail(response, 403, 'PROFILE_REQUIRED', 'Open My Apps in this browser before continuing.');
       return;
     }
   } else if (!profile) {
@@ -85,6 +84,79 @@ router.get('/api/apps/:id', async (request, response) => {
     response.json({ app: publicApp(app) });
   } catch {
     fail(response, 503, 'STORAGE_UNAVAILABLE', 'This application could not be loaded. Check storage and try again.');
+  }
+});
+
+// Ownership is checked before returning any settings, result rows or source filters.
+router.get('/api/apps/:id/runs', async (request, response) => {
+  try {
+    const app = await getApp(request.params.id as string);
+    if (!app || app.profile !== response.locals.profile) {
+      fail(response, 404, 'APP_NOT_FOUND', 'This application is not in your library.');
+      return;
+    }
+    const state = await getState(app.id, app.profile);
+    response.json({ runs: await listRuns(app.id, 10), params: state.params ?? {} });
+  } catch {
+    fail(response, 503, 'STORAGE_UNAVAILABLE', 'Run history could not be loaded. Check storage and try again.');
+  }
+});
+
+const connectionRequest = z.strictObject({
+  revision: z.string().regex(/^[a-f0-9]{64}$/),
+  settings: z.strictObject({
+    params: z.record(z.string().max(128), z.unknown()),
+    bindings: z.record(z.string().max(128), z.string().max(500)),
+    mappings: z.record(z.string().max(128), z.record(z.string().max(128), z.string().max(500))),
+  }),
+});
+router.get('/api/apps/:id/connection', async (request, response) => {
+  try {
+    const app = await getApp(request.params.id as string);
+    if (!app || app.profile !== response.locals.profile) {
+      fail(response, 404, 'APP_NOT_FOUND', 'This application is not in your library.'); return;
+    }
+    // Catalogue metadata only; do not enumerate the shared upload registry across profiles.
+    const datasets = (await listDatasets()).filter((dataset) => dataset.source === 'tushare')
+      .map(({ id, name, fields }) => ({ id, name, fields }));
+    response.json({ ...(await getConnectionSettings(app.id, app.profile)), datasets });
+  } catch { fail(response, 503, 'CONNECTION_UNAVAILABLE', 'Data connection settings could not be loaded. Try again.'); }
+});
+router.post('/api/apps/:id/connection', express.json({ limit: '64kb', inflate: false }), async (request, response) => {
+  const input = connectionRequest.safeParse(request.body);
+  if (!input.success) { fail(response, 400, 'INVALID_CONNECTION', 'Check the data connection settings.'); return; }
+  try {
+    const app = await getApp(request.params.id as string);
+    if (!app || app.profile !== response.locals.profile) {
+      fail(response, 404, 'APP_NOT_FOUND', 'This application is not in your library.'); return;
+    }
+    const result = await saveConnectionSettings(app.id, app.profile, input.data.settings, input.data.revision);
+    if (result.kind === 'conflict') { fail(response, 409, 'CONNECTION_CHANGED', 'Settings changed in another session. Reload saved settings before saving again.'); return; }
+    if (result.kind === 'invalid') { fail(response, 422, 'INVALID_CONNECTION', result.message); return; }
+    response.json(result.snapshot);
+  } catch { fail(response, 503, 'CONNECTION_UNCONFIRMED', 'Saving could not be confirmed. Your draft is retained; reload saved settings to check.'); }
+});
+
+const runRequest = z.strictObject({
+  runId: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
+  params: z.record(z.string(), z.unknown()).optional(),
+});
+router.post('/api/apps/:id/run', express.json({ limit: '64kb', inflate: false }), async (request, response) => {
+  const input = runRequest.safeParse(request.body);
+  if (!input.success) {
+    fail(response, 400, 'INVALID_RUN_REQUEST', 'Choose valid run settings and a run identifier.');
+    return;
+  }
+  try {
+    const app = await getApp(request.params.id as string);
+    if (!app || app.profile !== response.locals.profile) {
+      fail(response, 404, 'APP_NOT_FOUND', 'This application is not in your library.');
+      return;
+    }
+    const reply = await runSavedApplication({ appId: app.id, profile: app.profile, ...input.data });
+    response.json(reply);
+  } catch {
+    fail(response, 503, 'RUN_UNCONFIRMED', 'The run could not be confirmed. Retry the same request or check run history.');
   }
 });
 

@@ -35,11 +35,16 @@ function prepare(definition, result) {
     }
     const xField = typeof definition.x === 'string' ? definition.x : '';
     const series = Array.isArray(definition.y) ? definition.y.filter((field) => typeof field === 'string') : [];
+    const groupField = typeof definition.series === 'string' ? definition.series : undefined;
+    if (definition.series !== undefined && (!groupField || (kind !== 'line' && kind !== 'bar')
+        || series.length !== 1 || groupField === xField || series.includes(groupField))) {
+        throw new Error('Grouped charts need a separate text series column and exactly one y column.');
+    }
     const ohlc = definition.ohlc;
     const heat = definition.heat;
     // ECharts expects open, close, low, high, in that order.
     const fields = kind === 'candlestick' ? [xField, ohlc?.open, ohlc?.close, ohlc?.low, ohlc?.high]
-        : kind === 'heatmap' ? [xField, heat?.y, heat?.value] : [xField, ...series];
+        : kind === 'heatmap' ? [xField, heat?.y, heat?.value] : [xField, ...series, ...(groupField ? [groupField] : [])];
     if (fields.length < 2 || fields.some((field) => !field || !result.columns.some((column) => column.name === field))) {
         throw new Error('The chart needs columns that are not available in this result.');
     }
@@ -47,7 +52,8 @@ function prepare(definition, result) {
         throw new Error('There are no values to chart.');
     if (result.rows.length > 5000)
         throw new Error('This chart has too many rows. Limit the result to 5,000 rows or fewer.');
-    const data = { kind, x: [], y: [], values: [], heat: [], fields: fields, rows: result.rows, omitted: 0 };
+    const data = { kind, x: [], y: [], values: [], heat: [], fields: fields, rows: result.rows, omitted: 0, hiddenGroups: [] };
+    const groups = new Map();
     const xs = new Map();
     const ys = new Map();
     const pairs = new Set();
@@ -56,7 +62,23 @@ function prepare(definition, result) {
         const x = label(row[xField]);
         if (x === undefined)
             throw new Error('Every chart row needs a category or date.');
-        if (kind === 'heatmap') {
+        if (groupField) {
+            const group = row[groupField];
+            if (typeof group !== 'string' || group.length === 0)
+                throw new Error('Every grouped chart row needs a non-empty text series value.');
+            const key = JSON.stringify([x, group]);
+            if (pairs.has(key))
+                throw new Error('Several rows share a category and series. Group the result before charting it.');
+            pairs.add(key);
+            if (!xs.has(x)) {
+                xs.set(x, data.x.length);
+                data.x.push(x);
+            }
+            if (!groups.has(group))
+                groups.set(group, new Map());
+            groups.get(group).set(x, number(row[series[0]]));
+        }
+        else if (kind === 'heatmap') {
             const y = label(row[heat.y]);
             if (y === undefined)
                 throw new Error('Every heatmap row needs both categories.');
@@ -105,6 +127,16 @@ function prepare(definition, result) {
             data.values.push(values);
         }
     }
+    if (groupField) {
+        // Keep first-seen order; never join different companies or fill absent dates with zero.
+        data.groupNames = [...groups.keys()].slice(0, 20);
+        data.hiddenGroups = [...groups.keys()].slice(20);
+        data.values = data.x.map((x) => data.groupNames.map((group) => groups.get(group).get(x) ?? '-'));
+        for (const values of data.values) {
+            data.omitted += values.filter((value) => value === '-').length;
+            plotted += values.filter((value) => value !== '-').length;
+        }
+    }
     if (plotted === 0)
         throw new Error('There are no plottable numeric values. Missing and non-numeric values are not treated as zero.');
     return data;
@@ -137,7 +169,7 @@ function options(definition, data, host) {
     };
     if (data.kind === 'line' || data.kind === 'bar') {
         const kind = data.kind;
-        option.series = data.fields.slice(1).map((name, index) => ({
+        option.series = (data.groupNames ?? data.fields.slice(1)).map((name, index) => ({
             type: kind, name, data: data.values.map((values) => values[index]),
             ...(definition.stacked === true ? { stack: 'total' } : {}),
             ...(kind === 'line' ? { connectNulls: false, symbolSize: size / 2 } : {}),
@@ -224,6 +256,8 @@ export function renderChart(definition, result, headingLevel) {
     const status = node('p', 'screen-caption', 'Preparing chart…');
     status.setAttribute('role', 'status');
     panel.append(status, host);
+    if (data.hiddenGroups.length)
+        panel.append(node('p', 'screen-caption', `Showing the first 20 series in result order. Hidden series: ${data.hiddenGroups.join(', ')}.`));
     if (data.omitted)
         panel.append(node('p', 'screen-caption', 'Missing, invalid or precision-sensitive values are left blank. See source values below.'));
     panel.append(dataTable(data));

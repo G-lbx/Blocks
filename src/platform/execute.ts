@@ -2,10 +2,12 @@ import { createHash, randomUUID } from 'node:crypto';
 import { canonicalJson, IsoDate, ParamDecl, type AppDocument } from '../app-schema/index.ts';
 import { validateApplication } from '../validate/index.ts';
 import type { RunResult, RunTrace } from '../compute/result.ts';
-import { claimExecution, finishExecution } from './execution-store.ts';
-import type { InventedDataAdapter, ResolvedExecutionData } from './execution-data.ts';
+import { claimExecution, finishExecution, releaseDataConnectionClaim } from './execution-store.ts';
+import type { ExecutionDataAdapter, ResolvedExecutionData } from './execution-data.ts';
+import { realExecutionAdapter } from './real-execution.ts';
+import { NeedsBindingError, NeedsMappingError, UploadNotReadableError } from '../compute/slices.ts';
 import { decodeStoredValue, encodeStoredValue } from './json.ts';
-import { executionTime, type ExecutionReply } from './schedule-types.ts';
+import { executionTime, type ExecutionReply, type DataConnectionIssue } from './schedule-types.ts';
 import type { RunRecord, StoredApp } from './types.ts';
 
 export type RunSavedApplicationOptions = {
@@ -15,7 +17,8 @@ export type RunSavedApplicationOptions = {
   runId?: string;
   params?: Record<string, unknown>;
   scheduled?: { taskId: string; scheduledFor: string };
-  adapter?: InventedDataAdapter;
+  /** Defaults to the shared fetchSlicesFor adapter; invented fixtures require explicit opt-in. */
+  adapter?: ExecutionDataAdapter;
   allowInventedData?: boolean;
   signal?: AbortSignal;
 };
@@ -89,7 +92,7 @@ function storedTrace(trace: RunTrace): RunTrace {
 }
 
 async function resolveData(
-  adapter: InventedDataAdapter, input: Parameters<InventedDataAdapter['resolve']>[0], signal: AbortSignal,
+  adapter: ExecutionDataAdapter, input: Parameters<ExecutionDataAdapter['resolve']>[0], signal: AbortSignal,
 ): Promise<ResolvedExecutionData> {
   signal.throwIfAborted();
   let onAbort: () => void = () => {};
@@ -116,9 +119,9 @@ export async function runSavedApplication(options: RunSavedApplicationOptions): 
   const scheduled = options.scheduled ? {
     taskId: options.scheduled.taskId, scheduledFor: executionTime(options.scheduled.scheduledFor),
   } : undefined;
-  const adapter = options.adapter;
+  const adapter = options.adapter ?? realExecutionAdapter();
   const dataSource: NonNullable<RunRecord['dataSource']> = adapter
-    ? { kind: 'invented', id: adapter.id, label: adapter.label }
+    ? { kind: adapter.kind, id: adapter.id, label: adapter.label }
     : { kind: 'unavailable', id: 'unconfigured', label: 'No data adapter configured' };
   // Reject unsupported values before hashing rather than allowing JSON to drop them.
   encodeStoredValue(dataSource);
@@ -149,13 +152,13 @@ export async function runSavedApplication(options: RunSavedApplicationOptions): 
     const carry = state.carry === undefined ? undefined : object(state.carry);
     const bindings = state.bindings === undefined ? {} : object(state.bindings);
     const mappings = state.mappings === undefined ? {} : object(state.mappings);
-    failure = { code: 'E_DATA_NOT_CONFIGURED', message: 'No real data adapter is connected. Invented examples must be explicitly enabled.' };
-    if (!adapter || adapter.kind !== 'invented' || options.allowInventedData !== true) throw new Error(failure.message);
-    failure = { code: 'E_INVENTED_MODEL_STEP', message: 'Invented execution examples do not call external models.' };
+    failure = { code: 'E_DATA_NOT_CONFIGURED', message: 'Choose a supported data adapter. Invented examples must be explicitly enabled.' };
+    if (!adapter || (adapter.kind !== 'real' && adapter.kind !== 'invented') || (adapter.kind === 'invented' && options.allowInventedData !== true)) throw new Error(failure.message);
+    failure = { code: 'E_MODEL_STEP_DISABLED', message: 'This execution entry does not enable external model steps.' };
     if (checked.document.compute.some((step) => step.kind === 'ai')) throw new Error(failure.message);
-    failure = { code: 'E_DATA_RESOLUTION', message: 'The invented data adapter could not resolve this application.' };
+    failure = { code: 'E_DATA_RESOLUTION', message: 'The data adapter could not resolve this application.' };
     data = checkedData(checked.document, await resolveData(adapter, {
-      app: decodeStoredValue<StoredApp>(encodeStoredValue(claim.app)), params: object(params), bindings, mappings, signal,
+      app: decodeStoredValue<StoredApp>(encodeStoredValue(claim.app)), params: object(params), bindings, mappings, signal, referenceTime: scheduled?.scheduledFor ?? startedAt,
     }, signal));
     signal.throwIfAborted();
     failure = { code: 'E_RUN_FAILED', message: 'The application could not finish running.' };
@@ -173,7 +176,16 @@ export async function runSavedApplication(options: RunSavedApplicationOptions): 
     if ((result.status === 'ok' || result.status === 'partial') && outcome.newState !== undefined) {
       newState = object(outcome.newState);
     }
-  } catch {
+  } catch (error) {
+    let issue: DataConnectionIssue | undefined;
+    if (error instanceof NeedsBindingError) issue = { code: 'NeedsBindingError', message: error.message, problems: error.problems };
+    else if (error instanceof NeedsMappingError) issue = { code: 'NeedsMappingError', message: error.message, problems: error.problems };
+    else if (error instanceof UploadNotReadableError) issue = { code: 'UploadNotReadableError', message: error.message };
+    if (issue && failure.code === 'E_DATA_RESOLUTION' && !signal.aborted) {
+      const safeIssue = decodeStoredValue<DataConnectionIssue>(encodeStoredValue(issue));
+      releaseDataConnectionClaim(claim);
+      return { kind: 'needs_data', appId: claim.app.id, runId: id, issue: safeIssue };
+    }
     newState = undefined;
     trace = undefined;
     if (signal.aborted) failure = deadline.aborted
@@ -188,6 +200,7 @@ export async function runSavedApplication(options: RunSavedApplicationOptions): 
     ...(trace ? { trace } : {}), ...(result.failure ? { failure: result.failure } : {}),
     ...(scheduled ? { taskId: scheduled.taskId, scheduledFor: scheduled.scheduledFor } : {}),
     ...(data ? { datasetVersions: data.datasetVersions } : {}),
+    ...(data?.sources === undefined ? {} : { sources: data.sources }),
     ...(data?.asOfDate === undefined ? {} : { asOfDate: data.asOfDate }),
   };
   // A persistence failure must propagate. Leave the claim visible; never rerun the engine here.

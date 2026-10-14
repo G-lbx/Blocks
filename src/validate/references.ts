@@ -1,5 +1,5 @@
 import type { AppDocument, ComputeStep } from '../app-schema/index.ts';
-import { issue, type ValidationIssue } from './errors.ts';
+import { IssueCollector, listItems, issue, type ValidationIssue } from './errors.ts';
 
 /**
  * Edit distance, capped so a long pair exits early.
@@ -7,6 +7,7 @@ import { issue, type ValidationIssue } from './errors.ts';
  * a prefix test finds: `move_threshhold` shares no prefix boundary with `move_threshold`.
  */
 function editDistance(a: string, b: string, cap: number): number {
+  if (a.length > 64 || b.length > 64) return cap + 1;
   if (Math.abs(a.length - b.length) > cap) return cap + 1;
   let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
@@ -26,8 +27,10 @@ function editDistance(a: string, b: string, cap: number): number {
 
 /** The closest declared name, if one is close enough to be worth suggesting. */
 export function nearest(name: string, pool: Iterable<string>): string | undefined {
-  const candidates = [...pool];
-  const exactCase = candidates.find((c) => c.toLowerCase() === name.toLowerCase());
+  if (name.length > 64) return undefined;
+  const candidates = [...pool].filter((c) => c.length <= 64);
+  const lower = name.toLowerCase();
+  const exactCase = candidates.find((c) => c.toLowerCase() === lower);
   if (exactCase) return exactCase;
   const cap = name.length <= 4 ? 1 : name.length <= 8 ? 2 : 3;
   let best: string | undefined;
@@ -52,6 +55,7 @@ function withoutStringLiterals(expr: string): string {
 }
 
 export function paramsUsedIn(expr: string): string[] {
+  if (expr.length > 2000) return [];
   return [...withoutStringLiterals(expr).matchAll(PARAM_IN_EXPR)].map((m) => m[1]!);
 }
 
@@ -64,6 +68,7 @@ export function paramsUsedIn(expr: string): string[] {
  * missing one. The real dependency list comes from the parse tree in the SQL gate.
  */
 export function relationsInSql(sql: string): string[] {
+  if (sql.length > 20000) return [];
   const text = sql.replace(/--[^\n]*/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ');
   const defined = new Set(
     [...text.matchAll(/\b(?:with|,)\s+([a-z][a-z0-9_]*)\s+as\s*\(/gi)].map((m) => m[1]!.toLowerCase()),
@@ -141,14 +146,14 @@ export function expressionsOf(step: ComputeStep, index: number): { expr: string;
  * is the semantics phase.
  */
 export function referencesPhase(doc: AppDocument): ValidationIssue[] {
-  const out: ValidationIssue[] = [];
+  const out = new IssueCollector();
 
   // --- one flat namespace: data keys and step ids together ---
   const owner = new Map<string, string>();
   doc.data.forEach((d, i) => {
     const prev = owner.get(d.key);
     if (prev) {
-      out.push(issue('E_REF_DUPLICATE_NAME', ['data', i, 'key'], `The name "${d.key}" is already used by ${prev}.`, {
+      out.add('error', () => issue('E_REF_DUPLICATE_NAME', ['data', i, 'key'], `The name "${d.key}" is already used by ${prev}.`, {
         received: d.key, hint: 'Data requirements and calculation steps share one namespace. Rename one of them.',
       }));
     } else owner.set(d.key, `data requirement ${i}`);
@@ -156,7 +161,7 @@ export function referencesPhase(doc: AppDocument): ValidationIssue[] {
   doc.compute.forEach((s, i) => {
     const prev = owner.get(s.id);
     if (prev) {
-      out.push(issue('E_REF_DUPLICATE_NAME', ['compute', i, 'id'], `The name "${s.id}" is already used by ${prev}.`, {
+      out.add('error', () => issue('E_REF_DUPLICATE_NAME', ['compute', i, 'id'], `The name "${s.id}" is already used by ${prev}.`, {
         received: s.id, hint: 'Data requirements and calculation steps share one namespace. Rename one of them.',
       }));
     } else owner.set(s.id, `step ${i}`);
@@ -169,21 +174,21 @@ export function referencesPhase(doc: AppDocument): ValidationIssue[] {
   const usedInLogic = new Set<string>();
   const readRelations = new Set<string>();
 
-  const suggest = (name: string, pool: Iterable<string>) => nearest(name, pool);
+  const suggest = (name: string, pool: Iterable<string>) => out.remaining('error') > 0 ? nearest(name, pool) : undefined;
 
   // --- steps read relations, and formulas read parameters ---
   doc.compute.forEach((step, i) => {
     for (const ref of inputsOf(step, i)) {
       readRelations.add(ref.name);
       if (ref.name === step.id) {
-        out.push(issue('E_SELF_REFERENCE', ref.path, `Step "${step.id}" reads its own output.`, {
+        out.add('error', () => issue('E_SELF_REFERENCE', ref.path, `Step "${step.id}" reads its own output.`, {
           received: ref.name, hint: 'Point this at the step or data requirement that comes before it.',
         }));
       } else if (!relations.has(ref.name)) {
         const near = suggest(ref.name, relations);
-        out.push(issue('E_REF_UNKNOWN_RELATION', ref.path, `Nothing produces a table called "${ref.name}".`, {
+        out.add('error', () => issue('E_REF_UNKNOWN_RELATION', ref.path, `Nothing produces a table called "${ref.name}".`, {
           received: ref.name,
-          expected: [...relations].join(', ') || 'nothing is declared yet',
+          expected: listItems(relations) || 'nothing is declared yet',
           hint: near ? `Did you mean "${near}"?` : 'Name a data requirement key or an earlier step id.',
         }));
       }
@@ -198,9 +203,9 @@ export function referencesPhase(doc: AppDocument): ValidationIssue[] {
       usedInLogic.add(ref.name);
       if (!declaredParams.has(ref.name)) {
         const near = suggest(ref.name, declaredParams);
-        out.push(issue('E_REF_UNKNOWN_PARAM', ref.path, `This step uses a setting called "${ref.name}", which is not declared.`, {
+        out.add('error', () => issue('E_REF_UNKNOWN_PARAM', ref.path, `This step uses a setting called "${ref.name}", which is not declared.`, {
           received: ref.name,
-          expected: [...declaredParams].join(', ') || 'no settings are declared',
+          expected: listItems(declaredParams) || 'no settings are declared',
           hint: near ? `Did you mean "${near}"?` : `Add "${ref.name}" to params.`,
         }));
       }
@@ -211,9 +216,9 @@ export function referencesPhase(doc: AppDocument): ValidationIssue[] {
         usedInLogic.add(name);
         if (!declaredParams.has(name)) {
           const near = suggest(name, declaredParams);
-          out.push(issue('E_REF_UNKNOWN_PARAM', path, `The formula uses a setting called "${name}", which is not declared.`, {
+          out.add('error', () => issue('E_REF_UNKNOWN_PARAM', path, `The formula uses a setting called "${name}", which is not declared.`, {
             received: name,
-            expected: [...declaredParams].join(', ') || 'no settings are declared',
+            expected: listItems(declaredParams) || 'no settings are declared',
             hint: near ? `Did you mean "${near}"?` : `Add "${name}" to params, or remove it from the formula.`,
           }));
         }
@@ -229,9 +234,9 @@ export function referencesPhase(doc: AppDocument): ValidationIssue[] {
       usedInLogic.add(name);
       if (!declaredParams.has(name)) {
         const near = suggest(name, declaredParams);
-        out.push(issue('E_REF_UNKNOWN_PARAM', ['triggers', i, 'condition'], `The alert condition uses a setting called "${name}", which is not declared.`, {
+        out.add('error', () => issue('E_REF_UNKNOWN_PARAM', ['triggers', i, 'condition'], `The alert condition uses a setting called "${name}", which is not declared.`, {
           received: name,
-          expected: [...declaredParams].join(', ') || 'no settings are declared',
+          expected: listItems(declaredParams) || 'no settings are declared',
           hint: near ? `Did you mean "${near}"?` : `Add "${name}" to params, or remove it from the condition.`,
         }));
       }
@@ -245,9 +250,9 @@ export function referencesPhase(doc: AppDocument): ValidationIssue[] {
       usedInLogic.add(f.param);
       if (!declaredParams.has(f.param)) {
         const near = suggest(f.param, declaredParams);
-        out.push(issue('E_REF_UNKNOWN_PARAM', ['data', i, 'filters', j, 'param'], `The filter uses a setting called "${f.param}", which is not declared.`, {
+        out.add('error', () => issue('E_REF_UNKNOWN_PARAM', ['data', i, 'filters', j, 'param'], `The filter uses a setting called "${f.param}", which is not declared.`, {
           received: f.param,
-          expected: [...declaredParams].join(', ') || 'no settings are declared',
+          expected: listItems(declaredParams) || 'no settings are declared',
           hint: near ? `Did you mean "${near}"?` : `Add "${f.param}" to params. A filter must name a setting, never hold a value.`,
         }));
       }
@@ -258,9 +263,9 @@ export function referencesPhase(doc: AppDocument): ValidationIssue[] {
   const elements = doc.ui.elements as Record<string, { type: string } & Record<string, unknown>>;
   const ids = new Set(Object.keys(elements));
   if (!ids.has(doc.ui.root)) {
-    out.push(issue('E_REF_UNKNOWN_ROOT', ['ui', 'root'], `There is no element called "${doc.ui.root}".`, {
+    out.add('error', () => issue('E_REF_UNKNOWN_ROOT', ['ui', 'root'], `There is no element called "${doc.ui.root}".`, {
       received: doc.ui.root,
-      expected: [...ids].join(', ') || 'no elements are declared',
+      expected: listItems(ids) || 'no elements are declared',
       hint: 'Point ui.root at one of the declared elements, usually the outermost Section.',
     }));
   }
@@ -274,7 +279,7 @@ export function referencesPhase(doc: AppDocument): ValidationIssue[] {
     children.forEach((child, j) => {
       if (!ids.has(child)) {
         const near = suggest(child, ids);
-        out.push(issue('E_REF_UNKNOWN_ELEMENT', ['ui', 'elements', id, 'children', j], `Section "${id}" lists a child called "${child}", which does not exist.`, {
+        out.add('error', () => issue('E_REF_UNKNOWN_ELEMENT', ['ui', 'elements', id, 'children', j], `Section "${id}" lists a child called "${child}", which does not exist.`, {
           received: child,
           hint: near ? `Did you mean "${near}"?` : `Add an element called "${child}", or remove it from this list.`,
         }));
@@ -302,7 +307,7 @@ export function referencesPhase(doc: AppDocument): ValidationIssue[] {
             const signature = [...new Set(loop)].sort().join('|');
             if (!seenLoops.has(signature)) {
               seenLoops.add(signature);
-              out.push(issue('E_ELEMENT_CYCLE', ['ui', 'elements', id, 'children'], `Sections contain each other in a loop: ${loop.join(' -> ')}.`, {
+              out.add('error', () => issue('E_ELEMENT_CYCLE', ['ui', 'elements', id, 'children'], `Sections contain each other in a loop: ${listItems(loop, ' -> ')}.`, {
                 hint: 'Remove one of these children so the screen is a tree.',
               }));
             }
@@ -334,19 +339,20 @@ export function referencesPhase(doc: AppDocument): ValidationIssue[] {
     const at = (...rest: (string | number)[]) => ['ui', 'elements', id, ...rest];
 
     if (!reachable.has(id)) {
-      out.push(issue('W_ORPHAN_ELEMENT', at(), `Element "${id}" is declared but nothing shows it.`, {
+      out.add('warning', () => issue('W_ORPHAN_ELEMENT', at(), `Element "${id}" is declared but nothing shows it.`, {
         hint: `Add "${id}" to a Section's children, or remove it.`,
       }));
     }
 
     // a display element reads a relation
     if (typeof el.from === 'string') {
-      readRelations.add(el.from);
+      const from = el.from;
+      readRelations.add(from);
       if (!relations.has(el.from)) {
         const near = suggest(el.from, relations);
-        out.push(issue('E_REF_UNKNOWN_RELATION', at('from'), `Element "${id}" shows a table called "${el.from}", which nothing produces.`, {
-          received: el.from,
-          expected: [...relations].join(', ') || 'nothing is declared yet',
+        out.add('error', () => issue('E_REF_UNKNOWN_RELATION', at('from'), `Element "${id}" shows a table called "${el.from}", which nothing produces.`, {
+          received: from,
+          expected: listItems(relations) || 'nothing is declared yet',
           hint: near ? `Did you mean "${near}"?` : 'Point this at a data requirement key or a step id.',
         }));
       }
@@ -359,9 +365,9 @@ export function referencesPhase(doc: AppDocument): ValidationIssue[] {
       usedParams.add(name);
       if (!declaredParams.has(name)) {
         const near = suggest(name, declaredParams);
-        out.push(issue('E_REF_UNKNOWN_PARAM', at(key), `The control "${id}" names a setting called "${name}", which is not declared.`, {
+        out.add('error', () => issue('E_REF_UNKNOWN_PARAM', at(key), `The control "${id}" names a setting called "${name}", which is not declared.`, {
           received: name,
-          expected: [...declaredParams].join(', ') || 'no settings are declared',
+          expected: listItems(declaredParams) || 'no settings are declared',
           hint: near ? `Did you mean "${near}"?` : `Add "${name}" to params, otherwise this control does nothing.`,
         }));
       }
@@ -371,29 +377,29 @@ export function referencesPhase(doc: AppDocument): ValidationIssue[] {
   // --- warnings: declared but unused. Never blocking. ---
   doc.params.forEach((p, i) => {
     if (!usedParams.has(p.key)) {
-      out.push(issue('W_UNUSED_PARAM', ['params', i, 'key'], `The setting "${p.key}" is declared but nothing uses it.`, {
+      out.add('warning', () => issue('W_UNUSED_PARAM', ['params', i, 'key'], `The setting "${p.key}" is declared but nothing uses it.`, {
         hint: 'Either use it in a filter, a formula or a control, or remove it.',
       }));
     } else if (!usedInLogic.has(p.key)) {
-      out.push(issue('W_DEAD_CONTROL', ['params', i, 'key'], `The setting "${p.key}" has a control on screen, but nothing in the calculation reads it, so moving that control changes nothing.`, {
+      out.add('warning', () => issue('W_DEAD_CONTROL', ['params', i, 'key'], `The setting "${p.key}" has a control on screen, but nothing in the calculation reads it, so moving that control changes nothing.`, {
         hint: `Use "${p.key}" in a filter, a formula, or a numeric field such as a row limit — or remove its control.`,
       }));
     }
   });
   doc.data.forEach((d, i) => {
     if (!readRelations.has(d.key)) {
-      out.push(issue('W_UNUSED_DATA', ['data', i, 'key'], `The data requirement "${d.key}" is declared but nothing reads it.`, {
+      out.add('warning', () => issue('W_UNUSED_DATA', ['data', i, 'key'], `The data requirement "${d.key}" is declared but nothing reads it.`, {
         hint: 'Either read it in a step or show it on screen, or remove it.',
       }));
     }
   });
   doc.compute.forEach((s, i) => {
     if (!readRelations.has(s.id)) {
-      out.push(issue('W_UNUSED_STEP', ['compute', i, 'id'], `Step "${s.id}" produces a table that nothing reads.`, {
+      out.add('warning', () => issue('W_UNUSED_STEP', ['compute', i, 'id'], `Step "${s.id}" produces a table that nothing reads.`, {
         hint: 'Either show it on screen, read it in a later step, or remove it.',
       }));
     }
   });
 
-  return out;
+  return out.finish();
 }

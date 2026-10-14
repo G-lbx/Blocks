@@ -269,7 +269,7 @@ Actual errors from the first check:
 [
   {
     "code": "E_SCHEMA_ENUM",
-    "hint": "Use one of: filter, derive, join, aggregate, sort_limit, window, lag_change, rank, zscore, resample, pivot, describe, correlate, regress, adjust_price, irr, factor.",
+    "hint": "Use one of: filter, derive, join, aggregate, sort_limit, window, lag_change, rank, zscore, resample, and 7 more.",
     "message": "A step of kind \"operation\" needs a supported operation name.",
     "pointer": "/compute/2/op"
   }
@@ -325,7 +325,7 @@ Read only the file that answers your question. Each file starts with its own con
 | [references/screen-layout.md](references/screen-layout.md) | You need layout on screen | Section |
 | [references/blocks.md](references/blocks.md) | You need application sections or special step kinds | meta, params, data, triggers, sql, expression, ai, code, alert, manual, market, schedule |
 | [references/data.md](references/data.md) | You need available tables or spreadsheet uploads | tushare:adj_factor, tushare:balancesheet, tushare:cashflow, tushare:cb_basic, tushare:cb_daily, tushare:cb_price_chg, tushare:cb_redeem, tushare:cn_cpi, tushare:cn_lpr, tushare:daily, tushare:daily_basic, tushare:disclosure, tushare:dividend, tushare:etf_basic, tushare:etf_fund_daily, tushare:etf_index, tushare:etf_share, tushare:factor_list, tushare:fina_indicator, tushare:fund_basic, tushare:fund_nav, tushare:fund_portfolio, tushare:income, tushare:index_daily, tushare:index_member, tushare:limit_list_d, tushare:limit_list_d_down, tushare:margin, tushare:moneyflow_hsgt, tushare:new_share, tushare:pledge_stat, tushare:sge_daily, tushare:stk_managers, tushare:stock_basic, tushare:top10_holders, tushare:trade_cal, tushare:yc_cb |
-| [references/errors.md](references/errors.md) | A check reports an error or warning | E_BAD_CRON, E_BAD_EXPRESSION, E_BAD_SQL, E_CYCLE, E_ELEMENT_CYCLE, E_LIMIT_AI_STEPS, E_LIMIT_CODE_STEPS, E_LIMIT_ELEMENTS, E_LIMIT_NESTING, E_LIMIT_STEPS, E_NO_TRIGGER, E_PARSE_EMPTY, E_PARSE_JSON, E_PARSE_NOT_OBJECT, E_REF_DUPLICATE_NAME, E_REF_UNKNOWN_ELEMENT, E_REF_UNKNOWN_PARAM, E_REF_UNKNOWN_RELATION, E_REF_UNKNOWN_ROOT, E_SCHEMA_CUSTOM, E_SCHEMA_ENUM, E_SCHEMA_PATTERN, E_SCHEMA_RANGE, E_SCHEMA_REQUIRED, E_SCHEMA_SPEC_VERSION, E_SCHEMA_TYPE, E_SCHEMA_UNION, E_SCHEMA_UNKNOWN_KEY, E_SELF_REFERENCE, W_CODE_COULD_BE_OPERATION, W_DEAD_CONTROL, W_NO_MANUAL_TRIGGER, W_ORPHAN_ELEMENT, W_SHORT_HISTORY, W_SQL_COULD_BE_OPERATION, W_SURROUNDING_TEXT, W_UNKNOWN_ICON, W_UNUSED_DATA, W_UNUSED_PARAM, W_UNUSED_STEP |
+| [references/errors.md](references/errors.md) | A check reports an error or warning | E_BAD_CRON, E_BAD_EXPRESSION, E_BAD_SQL, E_CYCLE, E_ELEMENT_CYCLE, E_INTERNAL, E_LIMIT_AI_STEPS, E_LIMIT_CODE_STEPS, E_LIMIT_ELEMENTS, E_LIMIT_NESTING, E_LIMIT_STEPS, E_NO_TRIGGER, E_PARSE_EMPTY, E_PARSE_JSON, E_PARSE_NOT_OBJECT, E_REF_DUPLICATE_NAME, E_REF_UNKNOWN_ELEMENT, E_REF_UNKNOWN_PARAM, E_REF_UNKNOWN_RELATION, E_REF_UNKNOWN_ROOT, E_SCHEMA_CUSTOM, E_SCHEMA_ENUM, E_SCHEMA_PATTERN, E_SCHEMA_RANGE, E_SCHEMA_REQUIRED, E_SCHEMA_SPEC_VERSION, E_SCHEMA_TYPE, E_SCHEMA_UNION, E_SCHEMA_UNKNOWN_KEY, E_SELF_REFERENCE, E_TOO_MANY_ERRORS, W_CODE_COULD_BE_OPERATION, W_DEAD_CONTROL, W_NO_MANUAL_TRIGGER, W_ORPHAN_ELEMENT, W_SHORT_HISTORY, W_SQL_COULD_BE_OPERATION, W_SURROUNDING_TEXT, W_UNKNOWN_ICON, W_UNUSED_DATA, W_UNUSED_PARAM, W_UNUSED_STEP |
 
 ## 10. The five things that most often go wrong
 

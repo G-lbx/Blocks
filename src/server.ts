@@ -6,6 +6,7 @@ import { closeStorage } from './platform/database.ts';
 import { specRouter } from './api/routes-spec.ts';
 import { skillRouter } from './api/routes-skill.ts';
 import { chatRouter } from './api/routes-chat.ts';
+import { validateRouter } from './api/routes-validate.ts';
 import { isSupportedNodeVersion } from '../scripts/runtime.mjs';
 import { appRoutes } from './api/routes-apps.ts';
 
@@ -107,6 +108,7 @@ function main(): void {
   app.use(specRouter);
   app.use(skillRouter);
   app.use(chatRouter);
+  app.use(validateRouter);
   app.use(...appRoutes);
 
   app.use((_request, response) => {

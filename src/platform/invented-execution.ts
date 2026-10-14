@@ -14,7 +14,7 @@ export function inventedScheduledDocument(): AppDocument {
       { name: 'company', type: 'text', required: true }, { name: 'amount', type: 'number', required: true },
     ] }],
     compute: [
-      { id: 'scaled', kind: 'operation', op: 'derive', input: 'invented_values', params: { columns: { value: 'amount * scale' } } },
+      { id: 'scaled', kind: 'operation', op: 'derive', input: 'invented_values', params: { columns: { value: 'amount * $params.scale' } } },
       { id: 'total', kind: 'operation', op: 'aggregate', input: 'scaled', params: { by: [], metrics: [{ fn: 'sum', of: 'value', as: 'value' }] } },
     ],
     triggers: [{ kind: 'manual' }, { kind: 'schedule', cron: '0 8 * * 1-5', tz: 'Asia/Shanghai' }],

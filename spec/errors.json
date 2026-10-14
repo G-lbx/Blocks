@@ -14,6 +14,9 @@
   "E_ELEMENT_CYCLE": {
     "meaning": "Sections contain each other in a loop."
   },
+  "E_INTERNAL": {
+    "meaning": "The checker could not finish checking this application."
+  },
   "E_LIMIT_AI_STEPS": {
     "meaning": "More than four AI steps in one application."
   },
@@ -85,6 +88,9 @@
   },
   "E_SELF_REFERENCE": {
     "meaning": "A step reads its own output."
+  },
+  "E_TOO_MANY_ERRORS": {
+    "meaning": "More problems were found than one report can show."
   },
   "W_CODE_COULD_BE_OPERATION": {
     "meaning": "A custom-code step does something a named operation already does."

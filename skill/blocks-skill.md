@@ -293,7 +293,7 @@ Actual errors from the first check:
 [
   {
     "code": "E_SCHEMA_ENUM",
-    "hint": "Use one of: filter, derive, join, aggregate, sort_limit, window, lag_change, rank, zscore, resample, pivot, describe, correlate, regress, adjust_price, irr, factor.",
+    "hint": "Use one of: filter, derive, join, aggregate, sort_limit, window, lag_change, rank, zscore, resample, and 7 more.",
     "message": "A step of kind \"operation\" needs a supported operation name.",
     "pointer": "/compute/2/op"
   }
@@ -349,7 +349,7 @@ Read only the file that answers your question. Each file starts with its own con
 | [references/screen-layout.md](references/screen-layout.md) | You need layout on screen | Section |
 | [references/blocks.md](references/blocks.md) | You need application sections or special step kinds | meta, params, data, triggers, sql, expression, ai, code, alert, manual, market, schedule |
 | [references/data.md](references/data.md) | You need available tables or spreadsheet uploads | tushare:adj_factor, tushare:balancesheet, tushare:cashflow, tushare:cb_basic, tushare:cb_daily, tushare:cb_price_chg, tushare:cb_redeem, tushare:cn_cpi, tushare:cn_lpr, tushare:daily, tushare:daily_basic, tushare:disclosure, tushare:dividend, tushare:etf_basic, tushare:etf_fund_daily, tushare:etf_index, tushare:etf_share, tushare:factor_list, tushare:fina_indicator, tushare:fund_basic, tushare:fund_nav, tushare:fund_portfolio, tushare:income, tushare:index_daily, tushare:index_member, tushare:limit_list_d, tushare:limit_list_d_down, tushare:margin, tushare:moneyflow_hsgt, tushare:new_share, tushare:pledge_stat, tushare:sge_daily, tushare:stk_managers, tushare:stock_basic, tushare:top10_holders, tushare:trade_cal, tushare:yc_cb |
-| [references/errors.md](references/errors.md) | A check reports an error or warning | E_BAD_CRON, E_BAD_EXPRESSION, E_BAD_SQL, E_CYCLE, E_ELEMENT_CYCLE, E_LIMIT_AI_STEPS, E_LIMIT_CODE_STEPS, E_LIMIT_ELEMENTS, E_LIMIT_NESTING, E_LIMIT_STEPS, E_NO_TRIGGER, E_PARSE_EMPTY, E_PARSE_JSON, E_PARSE_NOT_OBJECT, E_REF_DUPLICATE_NAME, E_REF_UNKNOWN_ELEMENT, E_REF_UNKNOWN_PARAM, E_REF_UNKNOWN_RELATION, E_REF_UNKNOWN_ROOT, E_SCHEMA_CUSTOM, E_SCHEMA_ENUM, E_SCHEMA_PATTERN, E_SCHEMA_RANGE, E_SCHEMA_REQUIRED, E_SCHEMA_SPEC_VERSION, E_SCHEMA_TYPE, E_SCHEMA_UNION, E_SCHEMA_UNKNOWN_KEY, E_SELF_REFERENCE, W_CODE_COULD_BE_OPERATION, W_DEAD_CONTROL, W_NO_MANUAL_TRIGGER, W_ORPHAN_ELEMENT, W_SHORT_HISTORY, W_SQL_COULD_BE_OPERATION, W_SURROUNDING_TEXT, W_UNKNOWN_ICON, W_UNUSED_DATA, W_UNUSED_PARAM, W_UNUSED_STEP |
+| [references/errors.md](references/errors.md) | A check reports an error or warning | E_BAD_CRON, E_BAD_EXPRESSION, E_BAD_SQL, E_CYCLE, E_ELEMENT_CYCLE, E_INTERNAL, E_LIMIT_AI_STEPS, E_LIMIT_CODE_STEPS, E_LIMIT_ELEMENTS, E_LIMIT_NESTING, E_LIMIT_STEPS, E_NO_TRIGGER, E_PARSE_EMPTY, E_PARSE_JSON, E_PARSE_NOT_OBJECT, E_REF_DUPLICATE_NAME, E_REF_UNKNOWN_ELEMENT, E_REF_UNKNOWN_PARAM, E_REF_UNKNOWN_RELATION, E_REF_UNKNOWN_ROOT, E_SCHEMA_CUSTOM, E_SCHEMA_ENUM, E_SCHEMA_PATTERN, E_SCHEMA_RANGE, E_SCHEMA_REQUIRED, E_SCHEMA_SPEC_VERSION, E_SCHEMA_TYPE, E_SCHEMA_UNION, E_SCHEMA_UNKNOWN_KEY, E_SELF_REFERENCE, E_TOO_MANY_ERRORS, W_CODE_COULD_BE_OPERATION, W_DEAD_CONTROL, W_NO_MANUAL_TRIGGER, W_ORPHAN_ELEMENT, W_SHORT_HISTORY, W_SQL_COULD_BE_OPERATION, W_SURROUNDING_TEXT, W_UNKNOWN_ICON, W_UNUSED_DATA, W_UNUSED_PARAM, W_UNUSED_STEP |
 
 ## 10. The five things that most often go wrong
 
@@ -383,11 +383,13 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -442,11 +444,13 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -509,11 +513,13 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -598,6 +604,7 @@ Read only the file that answers your question. Each file starts with its own con
                       },
                       "right": {
                         "description": "Data requirement key or step id of the second table, while the step input names the first table.",
+                        "maxLength": 40,
                         "pattern": "^[a-z][a-z0-9_]{0,39}$",
                         "type": "string"
                       }
@@ -630,11 +637,13 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -744,11 +753,13 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -812,6 +823,7 @@ Read only the file that answers your question. Each file starts with its own con
                             "properties": {
                               "param": {
                                 "description": "Declared parameter key supplying the integer value at run time.",
+                                "maxLength": 40,
                                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                 "type": "string"
                               }
@@ -836,6 +848,7 @@ Read only the file that answers your question. Each file starts with its own con
                             "properties": {
                               "param": {
                                 "description": "Declared parameter key supplying the integer value at run time.",
+                                "maxLength": 40,
                                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                 "type": "string"
                               }
@@ -875,11 +888,13 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -937,6 +952,7 @@ Read only the file that answers your question. Each file starts with its own con
                                 "properties": {
                                   "param": {
                                     "description": "Declared parameter key supplying the integer value at run time.",
+                                    "maxLength": 40,
                                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                     "type": "string"
                                   }
@@ -969,6 +985,7 @@ Read only the file that answers your question. Each file starts with its own con
                                 "properties": {
                                   "param": {
                                     "description": "Declared parameter key supplying the integer value at run time.",
+                                    "maxLength": 40,
                                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                     "type": "string"
                                   }
@@ -1066,11 +1083,13 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -1165,6 +1184,7 @@ Read only the file that answers your question. Each file starts with its own con
                             "properties": {
                               "param": {
                                 "description": "Declared parameter key supplying the integer value at run time.",
+                                "maxLength": 40,
                                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                 "type": "string"
                               }
@@ -1208,11 +1228,13 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -1304,11 +1326,13 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -1384,6 +1408,7 @@ Read only the file that answers your question. Each file starts with its own con
                             "properties": {
                               "param": {
                                 "description": "Declared parameter key supplying the integer value at run time.",
+                                "maxLength": 40,
                                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                 "type": "string"
                               }
@@ -1434,11 +1459,13 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -1565,11 +1592,13 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -1660,11 +1689,13 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -1720,11 +1751,13 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -1799,11 +1832,13 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -1880,11 +1915,13 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -1908,6 +1945,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "properties": {
                       "base_date": {
                         "description": "Forward adjustment cutoff in YYYY-MM-DD form, using the latest factor on or before this date or the latest available factor date per security when omitted and disallowed for backward adjustment.",
+                        "maxLength": 10,
                         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                         "type": "string"
                       },
@@ -1938,6 +1976,7 @@ Read only the file that answers your question. Each file starts with its own con
                       },
                       "factor_table": {
                         "description": "Data requirement key or step id of the cumulative adjustment factor table, distinct from the input price table.",
+                        "maxLength": 40,
                         "pattern": "^[a-z][a-z0-9_]{0,39}$",
                         "type": "string"
                       },
@@ -2011,11 +2050,13 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -2088,11 +2129,13 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -2116,6 +2159,7 @@ Read only the file that answers your question. Each file starts with its own con
                     "properties": {
                       "as_of": {
                         "description": "Latest eligible trading date in YYYY-MM-DD form, returning each security latest row on or before it or its latest available row when omitted.",
+                        "maxLength": 10,
                         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                         "type": "string"
                       },
@@ -2127,6 +2171,7 @@ Read only the file that answers your question. Each file starts with its own con
                       },
                       "universe": {
                         "description": "Data requirement key or step id whose ts_code column restricts the securities, with no universe restriction when omitted.",
+                        "maxLength": 40,
                         "pattern": "^[a-z][a-z0-9_]{0,39}$",
                         "type": "string"
                       }
@@ -2159,12 +2204,14 @@ Read only the file that answers your question. Each file starts with its own con
             "properties": {
               "id": {
                 "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                "maxLength": 40,
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "input": {
                 "description": "Declared relation names available to the SQL query, with no relations declared when omitted.",
                 "items": {
+                  "maxLength": 40,
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
                 },
@@ -2211,11 +2258,13 @@ Read only the file that answers your question. Each file starts with its own con
               },
               "id": {
                 "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                "maxLength": 40,
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "input": {
                 "description": "Optional data requirement key or step id declared as input, with no input declared when omitted.",
+                "maxLength": 40,
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
@@ -2247,11 +2296,13 @@ Read only the file that answers your question. Each file starts with its own con
             "properties": {
               "id": {
                 "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                "maxLength": 40,
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "input": {
                 "description": "Data requirement key or step id providing the input rows.",
+                "maxLength": 40,
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
@@ -2293,6 +2344,7 @@ Read only the file that answers your question. Each file starts with its own con
                         "properties": {
                           "param": {
                             "description": "Declared parameter key supplying the integer value at run time.",
+                            "maxLength": 40,
                             "pattern": "^[a-z][a-z0-9_]{0,39}$",
                             "type": "string"
                           }
@@ -2438,12 +2490,14 @@ Read only the file that answers your question. Each file starts with its own con
               },
               "id": {
                 "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                "maxLength": 40,
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "input": {
                 "description": "One to three declared input relation names.",
                 "items": {
+                  "maxLength": 40,
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
                 },
@@ -2605,6 +2659,7 @@ Read only the file that answers your question. Each file starts with its own con
                 },
                 "param": {
                   "description": "Declared parameter key supplying the filter value rather than a literal in the document.",
+                  "maxLength": 40,
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
                 }
@@ -2633,6 +2688,7 @@ Read only the file that answers your question. Each file starts with its own con
           },
           "key": {
             "description": "Unique relation name used to reference this data requirement from calculations.",
+            "maxLength": 40,
             "pattern": "^[a-z][a-z0-9_]{0,39}$",
             "type": "string"
           },
@@ -2797,6 +2853,7 @@ Read only the file that answers your question. Each file starts with its own con
           },
           "key": {
             "description": "Unique parameter name used by controls, filters, and parameter references.",
+            "maxLength": 40,
             "pattern": "^[a-z][a-z0-9_]{0,39}$",
             "type": "string"
           },
@@ -2901,6 +2958,7 @@ Read only the file that answers your question. Each file starts with its own con
             "properties": {
               "cron": {
                 "description": "Five-field schedule in minute, hour, day-of-month, month, and weekday order.",
+                "maxLength": 256,
                 "pattern": "^\\s*\\S+(\\s+\\S+){4}\\s*$",
                 "type": "string"
               },
@@ -2970,6 +3028,7 @@ Read only the file that answers your question. Each file starts with its own con
               },
               "cron": {
                 "description": "Five-field schedule in minute, hour, day-of-month, month, and weekday order.",
+                "maxLength": 256,
                 "pattern": "^\\s*\\S+(\\s+\\S+){4}\\s*$",
                 "type": "string"
               },
@@ -3012,6 +3071,7 @@ Read only the file that answers your question. Each file starts with its own con
                   "children": {
                     "description": "Ordered element ids contained by this section.",
                     "items": {
+                      "maxLength": 40,
                       "pattern": "^[a-z][a-z0-9_]{0,39}$",
                       "type": "string"
                     },
@@ -3129,6 +3189,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "from": {
                     "description": "Data requirement key or step id providing the displayed result.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -3225,6 +3286,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "from": {
                     "description": "Data requirement key or step id providing the displayed result.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -3280,6 +3342,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "from": {
                     "description": "Data requirement key or step id providing the displayed result.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -3449,6 +3512,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "from": {
                     "description": "Data requirement key or step id providing the displayed result.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -3523,6 +3587,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "param": {
                     "description": "Declared parameter key edited by this control.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -3561,6 +3626,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "param": {
                     "description": "Declared parameter key edited by this control.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -3604,6 +3670,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "param": {
                     "description": "Declared parameter key edited by this control.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -3642,6 +3709,7 @@ Read only the file that answers your question. Each file starts with its own con
                 "properties": {
                   "fromParam": {
                     "description": "Declared parameter key edited as the start date of the range.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -3653,6 +3721,7 @@ Read only the file that answers your question. Each file starts with its own con
                   },
                   "toParam": {
                     "description": "Declared parameter key edited as the end date of the range.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -3717,6 +3786,7 @@ Read only the file that answers your question. Each file starts with its own con
           },
           "description": "Map from element ids to their screen definitions, with section children linking the tree.",
           "propertyNames": {
+            "maxLength": 40,
             "pattern": "^[a-z][a-z0-9_]{0,39}$",
             "type": "string"
           },
@@ -3724,6 +3794,7 @@ Read only the file that answers your question. Each file starts with its own con
         },
         "root": {
           "description": "Element id of the outermost section in the screen tree.",
+          "maxLength": 40,
           "pattern": "^[a-z][a-z0-9_]{0,39}$",
           "type": "string"
         }
@@ -3900,7 +3971,7 @@ Declare settings that controls and calculations can read when the application ru
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | default | string or number or boolean or array of string | no | Initial value used when no run value is supplied, leaving the value undefined when omitted. |
-| key | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique parameter name used by controls, filters, and parameter references. |
+| key | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique parameter name used by controls, filters, and parameter references. |
 | label | string; minLength: 1; maxLength: 80 | yes | Display label for this setting. |
 | list | boolean | no | Whether a text setting holds a list of strings, treating it as a scalar when omitted. |
 | max | number | no | Optional maximum numeric value in the parameter units, with no declared upper bound when omitted. |
@@ -3942,9 +4013,9 @@ Declare required fields and optional windows or parameter filters without embedd
 | filters | array of object; maxItems: 20 | no | Parameter-based filter requests, with no filters requested when omitted. |
 | filters[].field | string; minLength: 1; maxLength: 128 | yes | Requirement column on which the filter operates. |
 | filters[].op | "eq" / "neq" / "gt" / "gte" / "lt" / "lte" / "in" / "not_in" / "contains" | yes | Comparison applied between the field and the named parameter value. |
-| filters[].param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the filter value rather than a literal in the document. |
+| filters[].param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the filter value rather than a literal in the document. |
 | grain | "daily" / "weekly" / "monthly" / "quarterly" / "yearly" / "snapshot" | no | Optional declared time granularity of the requested rows, with none specified when omitted. |
-| key | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique relation name used to reference this data requirement from calculations. |
+| key | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique relation name used to reference this data requirement from calculations. |
 | purpose | string; minLength: 1; maxLength: 200 | no | Optional explanation of why this data is needed, with no explanation when omitted. |
 | window | object | no | Optional trading-calendar lookback request, with no lookback request when omitted. |
 | window.field | string; minLength: 1; maxLength: 128 | yes | Requirement date column to which the requested lookback applies. |
@@ -3975,7 +4046,7 @@ Declare when the application runs, by hand, by schedule or around trading hours.
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | choice 1.kind | "manual" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
-| choice 2.cron | string; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
+| choice 2.cron | string; maxLength: 256; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
 | choice 2.kind | "schedule" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
 | choice 2.tz | string; minLength: 1; maxLength: 64; default: "Asia/Shanghai" | no | Schedule time zone, defaulting to Asia/Shanghai when omitted. |
 | choice 3.at | "open" / "close" | yes | Market event to run near, either opening or closing. |
@@ -3983,7 +4054,7 @@ Declare when the application runs, by hand, by schedule or around trading hours.
 | choice 3.kind | "market" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
 | choice 3.offsetMinutes | integer; minimum: -240; maximum: 240; default: 0 | no | Signed offset in minutes from the market event, with negative values before it and zero when omitted. |
 | choice 4.condition | string; minLength: 1; maxLength: 2000 | yes | Expression that must hold for a scheduled alert to raise a notification. |
-| choice 4.cron | string; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
+| choice 4.cron | string; maxLength: 256; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
 | choice 4.kind | "alert" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
 | choice 4.tz | string; minLength: 1; maxLength: 64; default: "Asia/Shanghai" | no | Schedule time zone, defaulting to Asia/Shanghai when omitted. |
 
@@ -4003,7 +4074,7 @@ Run a single allowed SELECT or WITH query over declared input relations.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
 | input | array of string; maxItems: 8 | no | Declared relation names available to the SQL query, with no relations declared when omitted. |
 | key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | kind | "sql" | yes | Step discriminator identifying a SQL calculation. |
@@ -4030,8 +4101,8 @@ Evaluate a one-line formula to produce a single value for later calculations.
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | expr | string; minLength: 1; maxLength: 2000 | yes | Formula intended to produce a single value addressable by this step id. |
-| id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Optional data requirement key or step id declared as input, with no input declared when omitted. |
+| id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Optional data requirement key or step id declared as input, with no input declared when omitted. |
 | key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | kind | "expression" | yes | Step discriminator identifying a scalar expression. |
 | title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
@@ -4052,15 +4123,15 @@ Ask the configured model about input rows and declare the shape of its response.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the input rows. |
+| id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the input rows. |
 | key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | kind | "ai" | yes | Step discriminator identifying a row interpretation step. |
 | params | object | yes | Processing limits, instructions, output shape, and error policy for this step. |
 | params.instructions | string; minLength: 1; maxLength: 4000 | yes | Instructions for interpreting the input rows, containing 1 to 4000 characters. |
 | params.max_input_chars | integer; minimum: 100; maximum: 60000; default: 20000 | no | Maximum input text length in characters, defaulting to 20000 when omitted. |
 | params.max_rows | integer or object; default: 50 | no | Maximum input row count as an integer or parameter reference, defaulting to 50 when omitted. |
-| params.max_rows.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| params.max_rows.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | params.mode | "whole" / "per_row" | yes | Requested processing scope, either the whole input or each row separately. |
 | params.on_error | "null" / "fail"; default: "null" | no | Declared error policy, either null or fail, defaulting to null when omitted. |
 | params.output | object or object or object | yes | Declared result shape, either text, an enumerated string, or an object of typed fields. |
@@ -4099,7 +4170,7 @@ Run sandboxed JavaScript with declared inputs and output columns, optionally car
 | --- | --- | --- | --- |
 | body | string; minLength: 1; maxLength: 40000 | yes | Sandboxed JavaScript body containing 1 to 40000 characters. |
 | carry_state | boolean; default: false | no | Whether state from the previous successful run is available, capped at 64 KB and defaulting to false when omitted. |
-| id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
 | input | array of string; minItems: 1; maxItems: 3 | yes | One to three declared input relation names. |
 | key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | kind | "code" | yes | Step discriminator identifying a sandboxed code calculation. |
@@ -4153,7 +4224,7 @@ Run on a five-field cron schedule in the named time zone.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| cron | string; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
+| cron | string; maxLength: 256; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
 | kind | "schedule" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
 | tz | string; minLength: 1; maxLength: 64; default: "Asia/Shanghai" | no | Schedule time zone, defaulting to Asia/Shanghai when omitted. |
 
@@ -4196,7 +4267,7 @@ Run on a schedule and raise a notification only when the result condition holds.
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | condition | string; minLength: 1; maxLength: 2000 | yes | Expression that must hold for a scheduled alert to raise a notification. |
-| cron | string; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
+| cron | string; maxLength: 256; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
 | kind | "alert" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
 | tz | string; minLength: 1; maxLength: 64; default: "Asia/Shanghai" | no | Schedule time zone, defaulting to Asia/Shanghai when omitted. |
 
@@ -4260,7 +4331,7 @@ Choose a CSV or XLSX spreadsheet in the data connection screen and upload it. Re
 
 Name: Adjustment Factor.
 
-Coverage: 2024-01-01 to 2026-10-10.
+Coverage: 1990-12-19 to 2026-10-10.
 
 | Name | Type |
 | --- | --- |
@@ -4424,7 +4495,7 @@ Coverage: 2015-01-01 to 2026-10-10.
 
 Name: Daily Stock Prices.
 
-Coverage: 2024-01-01 to 2026-10-10.
+Coverage: 1990-12-19 to 2026-10-13.
 
 | Name | Type |
 | --- | --- |
@@ -4443,7 +4514,7 @@ Coverage: 2024-01-01 to 2026-10-10.
 
 Name: Daily Basic Indicators.
 
-Coverage: 2024-01-01 to 2026-10-10.
+Coverage: 2004-01-01 to 2026-10-10.
 
 | Name | Type |
 | --- | --- |
@@ -4672,7 +4743,7 @@ Coverage: 2020-01-01 to 2026-06-30.
 
 Name: Index Daily Data.
 
-Coverage: 2024-01-01 to 2026-10-10.
+Coverage: 1990-12-19 to 2026-10-10.
 
 | Name | Type |
 | --- | --- |
@@ -4909,6 +4980,7 @@ Coverage: 2024-01-01 to 2026-10-10.
 - E_BAD_SQL
 - E_CYCLE
 - E_ELEMENT_CYCLE
+- E_INTERNAL
 - E_LIMIT_AI_STEPS
 - E_LIMIT_CODE_STEPS
 - E_LIMIT_ELEMENTS
@@ -4933,6 +5005,7 @@ Coverage: 2024-01-01 to 2026-10-10.
 - E_SCHEMA_UNION
 - E_SCHEMA_UNKNOWN_KEY
 - E_SELF_REFERENCE
+- E_TOO_MANY_ERRORS
 - W_CODE_COULD_BE_OPERATION
 - W_DEAD_CONTROL
 - W_NO_MANUAL_TRIGGER
@@ -4970,6 +5043,11 @@ Hint: Remove the circular dependencies between steps.
 Sections contain each other in a loop.
 
 Hint: Remove the loop in Section children.
+## E_INTERNAL
+
+The checker could not finish checking this application.
+
+Hint: This is a fault in the checker, not in your application. Simplify the value at this location and check again.
 ## E_LIMIT_AI_STEPS
 
 More than four AI steps in one application.
@@ -5090,6 +5168,11 @@ Hint: Remove or correct the unrecognised key.
 A step reads its own output.
 
 Hint: Read a different input instead of the step’s own output.
+## E_TOO_MANY_ERRORS
+
+More problems were found than one report can show.
+
+Hint: Fix the reported problems and check again to see the remaining problems.
 ## W_CODE_COULD_BE_OPERATION
 
 A custom-code step does something a named operation already does.
@@ -5167,7 +5250,7 @@ Inputs: 1. Output shape: table.
 | instructions | string; minLength: 1; maxLength: 4000 | yes | Instructions for interpreting the input rows, containing 1 to 4000 characters. |
 | max_input_chars | integer; minimum: 100; maximum: 60000; default: 20000 | no | Maximum input text length in characters, defaulting to 20000 when omitted. |
 | max_rows | integer or object; default: 50 | no | Maximum input row count as an integer or parameter reference, defaulting to 50 when omitted. |
-| max_rows.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| max_rows.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | mode | "whole" / "per_row" | yes | Requested processing scope, either the whole input or each row separately. |
 | on_error | "null" / "fail"; default: "null" | no | Declared error policy, either null or fail, defaulting to null when omitted. |
 | output | object or object or object | yes | Declared result shape, either text, an enumerated string, or an object of typed fields. |
@@ -5209,9 +5292,9 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| as_of | string; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Latest eligible trading date in YYYY-MM-DD form, returning each security latest row on or before it or its latest available row when omitted. |
+| as_of | string; maxLength: 10; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Latest eligible trading date in YYYY-MM-DD form, returning each security latest row on or before it or its latest available row when omitted. |
 | factor | string; minLength: 1; maxLength: 60 | yes | Name of a supported market measure to calculate from the input daily rows. |
-| universe | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Data requirement key or step id whose ts_code column restricts the securities, with no universe restriction when omitted. |
+| universe | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Data requirement key or step id whose ts_code column restricts the securities, with no universe restriction when omitted. |
 
 Example step:
 
@@ -5397,7 +5480,7 @@ Inputs: 2. Output shape: table.
 | direction | "backward" / "forward" / "nearest" | no | As-of matching direction, defaulting to backward for the latest right row at or before the input row, with forward choosing the earliest at or after it and nearest currently unsupported. |
 | how | "inner" / "left" / "asof" | yes | Join kind, retaining matching rows for inner or all input rows for left and asof. |
 | on | array of [string, string]; minItems: 1; maxItems: 8 | yes | Pairs of equality keys in the order [column in the input table, column in the right table]. |
-| right | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the second table, while the step input names the first table. |
+| right | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the second table, while the step input names the first table. |
 
 Example step:
 
@@ -5466,9 +5549,9 @@ Inputs: 1. Output shape: table.
 | by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
 | by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
 | limit | integer or object | no | Maximum number of output rows, supplied as an integer or parameter reference, with no row limit when omitted. |
-| limit.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| limit.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | offset | integer or object | no | Number of sorted rows to skip, supplied as an integer or parameter reference, defaulting to zero when omitted. |
-| offset.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| offset.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 
 Example step:
 
@@ -5646,7 +5729,7 @@ Inputs: 1. Output shape: table.
 | order_by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
 | order_by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
 | window | integer or object | no | Rolling frame size in rows including the current row, supplied as an integer or parameter reference, requiring that many non-null values and using the entire group when omitted. |
-| window.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| window.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | within | array of string; maxItems: 4 | no | Columns separating independent standardisation groups, with all rows in one group when omitted. |
 
 Example step:
@@ -5693,10 +5776,10 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| base_date | string; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Forward adjustment cutoff in YYYY-MM-DD form, using the latest factor on or before this date or the latest available factor date per security when omitted and disallowed for backward adjustment. |
+| base_date | string; maxLength: 10; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Forward adjustment cutoff in YYYY-MM-DD form, using the latest factor on or before this date or the latest available factor date per security when omitted and disallowed for backward adjustment. |
 | date | [string, string]; minItems: 2; maxItems: 2 | yes | Trading date columns in the order [column in the input table, column in the factor table], matching the latest factor on or before each input date. |
 | factor_col | string; minLength: 1; maxLength: 128 | yes | Column in the factor table containing the cumulative multiplicative adjustment factor. |
-| factor_table | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the cumulative adjustment factor table, distinct from the input price table. |
+| factor_table | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the cumulative adjustment factor table, distinct from the input price table. |
 | key | [string, string]; minItems: 2; maxItems: 2 | yes | Security key columns in the order [column in the input table, column in the factor table]. |
 | mode | "forward" / "backward" | yes | Adjustment direction, with backward multiplying prices by their dated factor and forward dividing that product by the base factor, using the latest factor date for each security when base_date is omitted. |
 | price_cols | array of string; minItems: 1; maxItems: 8 | yes | Input price columns replaced by adjusted values under the same names and in the same price units. |
@@ -5746,7 +5829,7 @@ Inputs: 1. Output shape: table.
 | order_by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
 | partition_by | array of string; maxItems: 4 | no | Columns separating independent histories, with all rows in one history when omitted. |
 | periods | integer or object | yes | Number of ordered rows to look back within the partition, supplied as an integer or parameter reference. |
-| periods.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| periods.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 
 Example step:
 
@@ -5830,10 +5913,10 @@ Inputs: 1. Output shape: table.
 | fn | "sum" / "mean" / "min" / "max" / "count" / "stddev" / "first" / "last" | yes | Calculation applied within each frame, with stddev using sample standard deviation and count counting non-null values. |
 | frame | object | yes | Inclusive frame around the current row using row counts or ordered-value distances. |
 | frame.following | integer or object | yes | Distance after the current row, as an integer or parameter reference, in rows for rows frames or order-column units for range frames, using days for dates and timestamps. |
-| frame.following.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| frame.following.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | frame.kind | "rows" / "range" | yes | Frame measure, using row counts for rows or ordered-value distances for range, measured in days for date or timestamp order columns. |
 | frame.preceding | integer or object | yes | Distance before the current row, as an integer or parameter reference, in rows for rows frames or order-column units for range frames, using days for dates and timestamps. |
-| frame.preceding.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| frame.preceding.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | of | string; minLength: 1; maxLength: 128 | yes | Input column whose values are calculated within each frame. |
 | order_by | array of object; minItems: 1; maxItems: 8 | yes | Columns and directions defining row order within each partition. |
 | order_by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
@@ -5885,7 +5968,7 @@ Plot daily results as a line, bar, candlestick or heatmap chart.
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | chart | "line" / "bar" / "candlestick" / "heatmap" | yes | Chart kind, either line, bar, candlestick, or heatmap. |
-| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| from | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
 | heat | object | no | Second-axis and value result columns, required for heatmaps and otherwise optional. |
 | heat.value | string; minLength: 1; maxLength: 128 | yes | Result column supplying the heatmap cell value. |
 | heat.y | string; minLength: 1; maxLength: 128 | yes | Result column supplying the heatmap second axis. |
@@ -5934,9 +6017,9 @@ Edit the two named parameters that define a date range.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| fromParam | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited as the start date of the range. |
+| fromParam | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited as the start date of the range. |
 | label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
-| toParam | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited as the end date of the range. |
+| toParam | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited as the end date of the range. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | type | "DateRangeInput" | yes | Element type discriminator selecting the declared screen component. |
 
@@ -5958,7 +6041,7 @@ Edit a named numeric parameter.
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
-| param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
+| param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | type | "NumberInput" | yes | Element type discriminator selecting the declared screen component. |
 
@@ -5998,7 +6081,7 @@ Choose among the declared options of a named text parameter.
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
-| param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
+| param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | type | "SelectInput" | yes | Element type discriminator selecting the declared screen component. |
 
@@ -6020,7 +6103,7 @@ Edit a named text parameter or list of text values.
 | --- | --- | --- | --- |
 | label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
 | list | boolean; default: false | no | Whether text input displays a string list as chips, defaulting to false when omitted. |
-| param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
+| param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
 | placeholder | string; minLength: 1; maxLength: 80 | no | Optional text input hint, with no placeholder specified when omitted. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | type | "TextInput" | yes | Element type discriminator selecting the declared screen component. |
@@ -6074,7 +6157,7 @@ Show result rows as items with titles and optional bodies, links, tones and grou
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | emptyHint | string; minLength: 1; maxLength: 200 | no | Optional message for an empty result, with no custom message when omitted. |
-| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| from | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
 | groupBy | string; minLength: 1; maxLength: 128 | no | Optional result column used to group list items, with no grouping column when omitted. |
 | itemBody | string; minLength: 1; maxLength: 128 | no | Optional result column supplying each list item body, with no body column when omitted. |
 | itemLink | string; minLength: 1; maxLength: 128 | no | Optional result column supplying each list item link, with no link column when omitted. |
@@ -6102,7 +6185,7 @@ Show one formatted result value with an optional change and unit.
 | --- | --- | --- | --- |
 | change | string; minLength: 1; maxLength: 128 | no | Optional result column providing the metric change, with no change column when omitted. |
 | format | "number" / "money" / "percent" / "integer"; default: "number" | no | Metric display format, defaulting to number when omitted. |
-| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| from | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
 | label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | type | "Metric" | yes | Element type discriminator selecting the declared screen component. |
@@ -6131,7 +6214,7 @@ Show result rows in named, formatted columns with pagination.
 | columns[].format | "text" / "number" / "money" / "percent" / "date" / "integer" | no | Optional display format for this column, with no format specified when omitted. |
 | columns[].label | string; minLength: 1; maxLength: 60 | no | Optional display label for the column, with no label specified when omitted. |
 | emptyHint | string; minLength: 1; maxLength: 200 | no | Optional message for an empty result, with no custom message when omitted. |
-| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| from | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
 | pageSize | integer; minimum: 5; maximum: 200; default: 25 | no | Number of table rows per page, defaulting to 25 when omitted. |
 | title | string; minLength: 1; maxLength: 120 | no | Optional heading text for this element, with no heading specified when omitted. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
@@ -6207,19 +6290,19 @@ Example:
 ```json
 {
   "files": {
-    "SKILL.md": "123777dc90457300ff4023dd2aa55c3986451292871354be16da0d42585fd466",
-    "application.schema.json": "5b1a0fb3acc57eff667a07b91ca56184b492dfdfd45be0fdc4afd6210f056f37",
+    "SKILL.md": "7fac17af19e17f0ce561c62b1eea2e463d9d9f63056995ee8270d4ff8ca415d6",
+    "application.schema.json": "171df3ed225c7fdf8a10efc0b934533cfc136d68c8cee2fc69c67acf4725a4e3",
     "examples/ex-01-daily-movers.json": "555ab54c1c19b5ad9344c589eb3ebe5b9eb152e6b378f9019394cd0d7e960233",
-    "references/blocks.md": "69398d89184ae2585dbdf9a47fb1a23409ff6c5c1666f30ad3f9b7143811709e",
-    "references/data.md": "cb5a7ef9fb5e0c6c6f33f374d7fc6ae794f8a8dd97ca38c5d62b1bb98457481b",
-    "references/errors.md": "270c5b9b7adeac635b4add4c6eda9a8933d28829106a645854a1917c65c9f0ca",
-    "references/ops-finance.md": "923055c9ca76c0696d46b471dde00c78b3ea7c898fe41c9040f4535c170c35ef",
-    "references/ops-shaping.md": "e632080919cd973339c13dc1d6ff7e39ab2ca76c3d5c113c1ce8463f6fb1f15c",
-    "references/ops-statistics.md": "8f10e89218fa5a33b2f54425438fc100c8724dfaf1913714f47dbb6bda81dc5b",
-    "references/ops-time-series.md": "d54490b400d272d809a247cf3617887d3232562e3e50562b9439ec5858e6b7a9",
-    "references/screen-charts.md": "0a5cae8add6193664de8e386c959a22447878bb022386cb0ce4cdeae398b8ef3",
-    "references/screen-controls.md": "5b6af7e0a7d139b944df45f3b283682031da2b3a7d9ee046a7b8684a7eff3cbb",
-    "references/screen-display.md": "854d94e476c5da761f8631185161b041b8018130bb6b81c0810a90443352f434",
+    "references/blocks.md": "2883a16b2b8c071fee2b45b553e401e03999fe65ccab4411184315b5108dbb39",
+    "references/data.md": "539c4ffbcfeb1c76ee7a5678ad7c19ce724cc19114925d5804958a98d506422b",
+    "references/errors.md": "eefa0f01f39616520bf3a5b83c9d26da2c148b62a62547f20e4fd4a4b4767f81",
+    "references/ops-finance.md": "219d05ea5101a50216d1de276df30716e30f4e74c364ecd5e3e55e08f95ecd8c",
+    "references/ops-shaping.md": "19b7e0696f4ce62b84e1107a2e3586cebcb48ec4129ae46384e223ed4409e769",
+    "references/ops-statistics.md": "ebbc8ed9a4b7225121bc49215714498d67b2a044c4db7a67a1fc71e791ac9473",
+    "references/ops-time-series.md": "2f9bda02841b2a4829d87e341f30a26ee0f34a48f0257df208767397704b29e9",
+    "references/screen-charts.md": "f817aed664884fc738f7fe4a625dc54aea1dc47e48a0af0431277f6546d5cc6b",
+    "references/screen-controls.md": "6bd28fa53c1e9a13ea2f0fabfa4b9500a11d9e5a55bb07f3b829b2f3f95ec368",
+    "references/screen-display.md": "838f0e950ca11896c9f12d3ed26d7814aa1239459046deab8927e7855253145f",
     "references/screen-layout.md": "30135a5f243ebfaff4823b68011cd418a16c46cb2378ba9e97f6dfe05a1664b5"
   },
   "spec_version": "1.0"

@@ -247,6 +247,26 @@ export async function runForScreen(
 // `schema[].label` is the raw column name: screen labels come from the document's elements, never the data.
 ```
 
+### Fetching the data for a run — `fetchSlicesFor` (`src/compute/slices.ts`, added 2026-10-14)
+
+Call this, then `runForScreen` with its `slices`:
+
+```ts
+const { slices, sources } = await fetchSlicesFor(doc, {
+  params,                 // the person's settings (defaults fill the rest)
+  bindings,               // requirement key -> dataset id the person chose; falls back to datasetHint
+  mappings,               // requirement key -> { app field -> dataset field }; same name and semantic tags match automatically
+});
+const { result, trace, newState } = await runForScreen(doc, { slices, params, carriedState });
+// Show `sources` in the Inspect panel's "where the data came from" list.
+```
+
+It throws, and nothing is fetched, when the person must act first:
+`NeedsBindingError` (a requirement has no dataset; `problems` lists every one) ·
+`NeedsMappingError` (required columns could not be matched; `problems` has dataset column suggestions) ·
+`UploadNotReadableError` (reading rows of an uploaded file is not supported by the data layer yet).
+Show these as the "connect your data" step, not as a failed run.
+
 ### Chat — `POST /api/chat` (`src/api/routes-chat.ts`)
 
 Request: `{ conversationId?: string, message: string, profile?: string }` (JSON, message 1–4000 characters).

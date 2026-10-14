@@ -19,11 +19,13 @@
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -78,11 +80,13 @@
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -145,11 +149,13 @@
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -234,6 +240,7 @@
                       },
                       "right": {
                         "description": "Data requirement key or step id of the second table, while the step input names the first table.",
+                        "maxLength": 40,
                         "pattern": "^[a-z][a-z0-9_]{0,39}$",
                         "type": "string"
                       }
@@ -266,11 +273,13 @@
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -380,11 +389,13 @@
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -448,6 +459,7 @@
                             "properties": {
                               "param": {
                                 "description": "Declared parameter key supplying the integer value at run time.",
+                                "maxLength": 40,
                                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                 "type": "string"
                               }
@@ -472,6 +484,7 @@
                             "properties": {
                               "param": {
                                 "description": "Declared parameter key supplying the integer value at run time.",
+                                "maxLength": 40,
                                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                 "type": "string"
                               }
@@ -511,11 +524,13 @@
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -573,6 +588,7 @@
                                 "properties": {
                                   "param": {
                                     "description": "Declared parameter key supplying the integer value at run time.",
+                                    "maxLength": 40,
                                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                     "type": "string"
                                   }
@@ -605,6 +621,7 @@
                                 "properties": {
                                   "param": {
                                     "description": "Declared parameter key supplying the integer value at run time.",
+                                    "maxLength": 40,
                                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                     "type": "string"
                                   }
@@ -702,11 +719,13 @@
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -801,6 +820,7 @@
                             "properties": {
                               "param": {
                                 "description": "Declared parameter key supplying the integer value at run time.",
+                                "maxLength": 40,
                                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                 "type": "string"
                               }
@@ -844,11 +864,13 @@
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -940,11 +962,13 @@
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -1020,6 +1044,7 @@
                             "properties": {
                               "param": {
                                 "description": "Declared parameter key supplying the integer value at run time.",
+                                "maxLength": 40,
                                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                                 "type": "string"
                               }
@@ -1070,11 +1095,13 @@
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -1201,11 +1228,13 @@
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -1296,11 +1325,13 @@
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -1356,11 +1387,13 @@
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -1435,11 +1468,13 @@
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -1516,11 +1551,13 @@
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -1544,6 +1581,7 @@
                     "properties": {
                       "base_date": {
                         "description": "Forward adjustment cutoff in YYYY-MM-DD form, using the latest factor on or before this date or the latest available factor date per security when omitted and disallowed for backward adjustment.",
+                        "maxLength": 10,
                         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                         "type": "string"
                       },
@@ -1574,6 +1612,7 @@
                       },
                       "factor_table": {
                         "description": "Data requirement key or step id of the cumulative adjustment factor table, distinct from the input price table.",
+                        "maxLength": 40,
                         "pattern": "^[a-z][a-z0-9_]{0,39}$",
                         "type": "string"
                       },
@@ -1647,11 +1686,13 @@
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -1724,11 +1765,13 @@
                 "properties": {
                   "id": {
                     "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
                   "input": {
                     "description": "Data requirement key or step id of the primary input table, which is the first table for join.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -1752,6 +1795,7 @@
                     "properties": {
                       "as_of": {
                         "description": "Latest eligible trading date in YYYY-MM-DD form, returning each security latest row on or before it or its latest available row when omitted.",
+                        "maxLength": 10,
                         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                         "type": "string"
                       },
@@ -1763,6 +1807,7 @@
                       },
                       "universe": {
                         "description": "Data requirement key or step id whose ts_code column restricts the securities, with no universe restriction when omitted.",
+                        "maxLength": 40,
                         "pattern": "^[a-z][a-z0-9_]{0,39}$",
                         "type": "string"
                       }
@@ -1795,12 +1840,14 @@
             "properties": {
               "id": {
                 "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                "maxLength": 40,
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "input": {
                 "description": "Declared relation names available to the SQL query, with no relations declared when omitted.",
                 "items": {
+                  "maxLength": 40,
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
                 },
@@ -1847,11 +1894,13 @@
               },
               "id": {
                 "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                "maxLength": 40,
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "input": {
                 "description": "Optional data requirement key or step id declared as input, with no input declared when omitted.",
+                "maxLength": 40,
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
@@ -1883,11 +1932,13 @@
             "properties": {
               "id": {
                 "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                "maxLength": 40,
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "input": {
                 "description": "Data requirement key or step id providing the input rows.",
+                "maxLength": 40,
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
@@ -1929,6 +1980,7 @@
                         "properties": {
                           "param": {
                             "description": "Declared parameter key supplying the integer value at run time.",
+                            "maxLength": 40,
                             "pattern": "^[a-z][a-z0-9_]{0,39}$",
                             "type": "string"
                           }
@@ -2074,12 +2126,14 @@
               },
               "id": {
                 "description": "Unique step name that also names its output in the namespace shared with data requirement keys.",
+                "maxLength": 40,
                 "pattern": "^[a-z][a-z0-9_]{0,39}$",
                 "type": "string"
               },
               "input": {
                 "description": "One to three declared input relation names.",
                 "items": {
+                  "maxLength": 40,
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
                 },
@@ -2241,6 +2295,7 @@
                 },
                 "param": {
                   "description": "Declared parameter key supplying the filter value rather than a literal in the document.",
+                  "maxLength": 40,
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
                 }
@@ -2269,6 +2324,7 @@
           },
           "key": {
             "description": "Unique relation name used to reference this data requirement from calculations.",
+            "maxLength": 40,
             "pattern": "^[a-z][a-z0-9_]{0,39}$",
             "type": "string"
           },
@@ -2433,6 +2489,7 @@
           },
           "key": {
             "description": "Unique parameter name used by controls, filters, and parameter references.",
+            "maxLength": 40,
             "pattern": "^[a-z][a-z0-9_]{0,39}$",
             "type": "string"
           },
@@ -2537,6 +2594,7 @@
             "properties": {
               "cron": {
                 "description": "Five-field schedule in minute, hour, day-of-month, month, and weekday order.",
+                "maxLength": 256,
                 "pattern": "^\\s*\\S+(\\s+\\S+){4}\\s*$",
                 "type": "string"
               },
@@ -2606,6 +2664,7 @@
               },
               "cron": {
                 "description": "Five-field schedule in minute, hour, day-of-month, month, and weekday order.",
+                "maxLength": 256,
                 "pattern": "^\\s*\\S+(\\s+\\S+){4}\\s*$",
                 "type": "string"
               },
@@ -2648,6 +2707,7 @@
                   "children": {
                     "description": "Ordered element ids contained by this section.",
                     "items": {
+                      "maxLength": 40,
                       "pattern": "^[a-z][a-z0-9_]{0,39}$",
                       "type": "string"
                     },
@@ -2765,6 +2825,7 @@
                   },
                   "from": {
                     "description": "Data requirement key or step id providing the displayed result.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -2861,6 +2922,7 @@
                   },
                   "from": {
                     "description": "Data requirement key or step id providing the displayed result.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -2916,6 +2978,7 @@
                   },
                   "from": {
                     "description": "Data requirement key or step id providing the displayed result.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -3085,6 +3148,7 @@
                   },
                   "from": {
                     "description": "Data requirement key or step id providing the displayed result.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -3159,6 +3223,7 @@
                   },
                   "param": {
                     "description": "Declared parameter key edited by this control.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -3197,6 +3262,7 @@
                   },
                   "param": {
                     "description": "Declared parameter key edited by this control.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -3240,6 +3306,7 @@
                   },
                   "param": {
                     "description": "Declared parameter key edited by this control.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -3278,6 +3345,7 @@
                 "properties": {
                   "fromParam": {
                     "description": "Declared parameter key edited as the start date of the range.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -3289,6 +3357,7 @@
                   },
                   "toParam": {
                     "description": "Declared parameter key edited as the end date of the range.",
+                    "maxLength": 40,
                     "pattern": "^[a-z][a-z0-9_]{0,39}$",
                     "type": "string"
                   },
@@ -3353,6 +3422,7 @@
           },
           "description": "Map from element ids to their screen definitions, with section children linking the tree.",
           "propertyNames": {
+            "maxLength": 40,
             "pattern": "^[a-z][a-z0-9_]{0,39}$",
             "type": "string"
           },
@@ -3360,6 +3430,7 @@
         },
         "root": {
           "description": "Element id of the outermost section in the screen tree.",
+          "maxLength": 40,
           "pattern": "^[a-z][a-z0-9_]{0,39}$",
           "type": "string"
         }

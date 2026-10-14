@@ -76,6 +76,24 @@ export function claimExecution(request: ExecutionRequest): ClaimedExecution | Ex
   }));
 }
 
+/** Release only this unfinished pre-run claim; keep state, run history and task timing intact. */
+export function releaseDataConnectionClaim(claim: ClaimedExecution): void {
+  storageOperation((database) => storageTransaction(database, () => {
+    const { attempt } = claim;
+    ownedApp(database, attempt.appId, attempt.profile);
+    const row = database.prepare('SELECT record FROM executions WHERE id = ?').get(encodeStoredValue(attempt.id));
+    const current = row ? decodeStoredValue<ExecutionAttempt>(row.record) : undefined;
+    if (!current || current.status !== 'running' || current.appId !== attempt.appId
+      || current.profile !== attempt.profile || current.startedAt !== attempt.startedAt
+      || current.requestKey !== attempt.requestKey || current.taskId !== attempt.taskId
+      || current.scheduledFor !== attempt.scheduledFor
+      || database.prepare('SELECT id FROM runs WHERE id = ?').get(encodeStoredValue(attempt.id))) {
+      throw new Error('The execution record is no longer running.');
+    }
+    database.prepare("DELETE FROM executions WHERE id = ? AND status = 'running'").run(encodeStoredValue(attempt.id));
+  }));
+}
+
 function carryStamp(state: Record<string, unknown>): string {
   return Object.hasOwn(state, 'carry') ? encodeStoredValue(state.carry) : '';
 }
