@@ -1,3 +1,5 @@
+import { createComparePanel } from './compare.ts';
+import { showDataScreen } from './data-screen.ts';
 import type { ConnectionSettings, ConnectionSnapshot } from '../../src/platform/connections.ts';
 import { renderScreen, mountScreenCharts, disposeScreenCharts } from './screen-elements.ts';
 import type { RunRecord } from './app-types.ts';
@@ -244,6 +246,14 @@ function showApp(app: LibraryApp): void {
   }
   view.replaceChildren(back, header, dates);
   showRunWorkspace(app);
+  const compare = element('div');
+  view.append(button('Compare two runs', () => {
+    compare.replaceChildren(createComparePanel(app.id, request, {
+      settingsLabels: Object.fromEntries(app.doc.params.map((param) => [param.key, param.label])),
+      outputLabels: Object.fromEntries(Object.values(app.doc.ui.elements).flatMap((item) =>
+        'from' in item && typeof item.from === 'string' && 'label' in item && typeof item.label === 'string' ? [[item.from, item.label]] : [])),
+    }));
+  }, 'button button-secondary'), compare);
 }
 
 function inspectRun(run: RunRecord): HTMLElement {
@@ -446,6 +456,11 @@ function showRunWorkspace(app: LibraryApp): void {
             area.setAttribute('aria-label', `${param.label} (one value per line)`);
             readers.set(param.key, () => area.value.split('\n').map((item) => item.trim()).filter(Boolean)); input = area;
             label.append(element('span', 'field-help', 'One value per line.'));
+          } else if (param.options) {
+            const select = element('select'); select.required = true;
+            const empty = element('option', undefined, 'Choose an option'); empty.value = ''; select.append(empty);
+            for (const choice of param.options) { const option = element('option', undefined, choice.label); option.value = choice.value; select.append(option); }
+            select.value = value === undefined ? '' : String(value); readers.set(param.key, () => select.value); input = select;
           } else if (param.type === 'boolean') {
             const select = element('select');
             for (const choice of ['true', 'false']) { const option = element('option', undefined, choice); option.value = choice; select.append(option); }
@@ -453,7 +468,7 @@ function showRunWorkspace(app: LibraryApp): void {
           } else {
             const field = element('input'); field.type = param.type === 'number' ? 'number' : param.type === 'date' ? 'date' : 'text';
             field.value = value === undefined ? '' : String(value); field.required = true;
-            if (param.type === 'number') { field.step = 'any'; if (param.min !== undefined) field.min = String(param.min); if (param.max !== undefined) field.max = String(param.max); }
+            if (param.type === 'number') { field.step = param.step === undefined ? 'any' : String(param.step); if (param.min !== undefined) field.min = String(param.min); if (param.max !== undefined) field.max = String(param.max); }
             readers.set(param.key, () => param.type === 'number' ? Number(field.value) : field.value); input = field;
           }
           if (draft?.params && Object.hasOwn(draft.params, param.key)) input.value = draft.params[param.key]!;
@@ -509,6 +524,14 @@ async function render(moveFocus = false, importedId?: string): Promise<void> {
   const sequence = ++renderSequence;
   if (runScreen) disposeScreenCharts(runScreen);
   runScreen = undefined;
+  for (const link of Array.from(document.querySelectorAll<HTMLAnchorElement>('.nav-item, .data-nav-link'))) {
+    if (link.pathname === window.location.pathname) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  if (/^\/data\/?$/.test(window.location.pathname)) {
+    await showDataScreen(view, { moveFocus });
+    return;
+  }
   const match = /^\/apps\/([^/]+)\/?$/.exec(window.location.pathname);
   const loading = element('p', 'loading-message', match ? 'Opening your app…' : 'Loading your apps…');
   loading.setAttribute('role', 'status');
@@ -602,11 +625,11 @@ window.addEventListener('popstate', () => {
   announcements.replaceChildren();
   void render(true);
 });
-for (const link of Array.from(document.querySelectorAll<HTMLAnchorElement>('.brand, .nav-item'))) {
+for (const link of Array.from(document.querySelectorAll<HTMLAnchorElement>('.brand, .nav-item, .data-nav-link'))) {
   link.addEventListener('click', (event: MouseEvent) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    navigate('/apps');
+    navigate(link.pathname);
   });
 }
 window.addEventListener('pagehide', () => { if (runScreen) disposeScreenCharts(runScreen); });

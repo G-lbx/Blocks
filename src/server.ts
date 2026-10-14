@@ -36,13 +36,17 @@ function main(): void {
     next();
   });
 
-  app.get(['/', '/apps', '/apps/:id'], (_request, response) => {
+  app.get(['/', '/apps', '/apps/:id', '/data', '/data/'], (_request, response) => {
     response.set('Cache-Control', 'no-store');
     response.sendFile(fileURLToPath(new URL('../web/index.html', import.meta.url)));
   });
 
   app.get('/assets/theme.css', (_request, response) => {
     response.sendFile(fileURLToPath(new URL('../web/src/theme.css', import.meta.url)));
+  });
+
+  app.get('/assets/data-screen.css', (_request, response) => {
+    response.sendFile(fileURLToPath(new URL('../web/src/data-screen.css', import.meta.url)));
   });
 
   app.get('/assets/platform.css', (_request, response) => {
@@ -71,7 +75,7 @@ function main(): void {
     response.sendFile(fileURLToPath(new URL('../web/src/screen-elements.css', import.meta.url)));
   });
 
-  for (const name of ['screen-elements', 'screen-example', 'charts', 'echarts.esm.min']) {
+  for (const name of ['screen-elements', 'screen-example', 'charts', 'echarts.esm.min', 'compare', 'data-screen']) {
     app.get(`/assets/${name}.js`, (_request, response) => {
       response.set('Cache-Control', 'no-cache');
       response.sendFile(fileURLToPath(new URL(`../web/assets/${name}.js`, import.meta.url)));

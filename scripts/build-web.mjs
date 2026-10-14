@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import ts from 'typescript';
 
-const entries = ['app', 'screen-elements', 'screen-example', 'charts'];
+const entries = ['app', 'screen-elements', 'screen-example', 'charts', 'compare', 'data-screen'];
 const check = process.argv.includes('--check');
 
 try {
