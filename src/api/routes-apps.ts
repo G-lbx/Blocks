@@ -46,8 +46,10 @@ function publicApp(app: StoredApp): LibraryApp {
   return { id: app.id, doc: app.doc, version: app.version, createdAt: app.createdAt, updatedAt: app.updatedAt };
 }
 
-router.use(['/api/apps', '/api/drafts'], sameOrigin, (request, response, next) => {
+router.use(['/api/apps', '/api/drafts'], (_request, response, next) => {
   response.set('Cache-Control', 'no-store');
+  next();
+}, sameOrigin, (request, response, next) => {
   let profile = profileCookie(request);
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     if (!profile || request.get('X-Blocks-Request') !== '1') {

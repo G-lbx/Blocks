@@ -1,3 +1,5 @@
+import { createComparePanel } from "./compare.js";
+import { showDataScreen } from "./data-screen.js";
 import { renderScreen, mountScreenCharts, disposeScreenCharts } from "./screen-elements.js";
 const MAX_DOCUMENT_BYTES = 1024 * 1024;
 const view = requiredElement('view');
@@ -238,6 +240,13 @@ function showApp(app) {
     }
     view.replaceChildren(back, header, dates);
     showRunWorkspace(app);
+    const compare = element('div');
+    view.append(button('Compare two runs', () => {
+        compare.replaceChildren(createComparePanel(app.id, request, {
+            settingsLabels: Object.fromEntries(app.doc.params.map((param) => [param.key, param.label])),
+            outputLabels: Object.fromEntries(Object.values(app.doc.ui.elements).flatMap((item) => 'from' in item && typeof item.from === 'string' && 'label' in item && typeof item.label === 'string' ? [[item.from, item.label]] : [])),
+        }));
+    }, 'button button-secondary'), compare);
 }
 function inspectRun(run) {
     const inspect = element('details', 'screen-panel run-inspect');
@@ -620,6 +629,21 @@ function showRunWorkspace(app) {
                         input = area;
                         label.append(element('span', 'field-help', 'One value per line.'));
                     }
+                    else if (param.options) {
+                        const select = element('select');
+                        select.required = true;
+                        const empty = element('option', undefined, 'Choose an option');
+                        empty.value = '';
+                        select.append(empty);
+                        for (const choice of param.options) {
+                            const option = element('option', undefined, choice.label);
+                            option.value = choice.value;
+                            select.append(option);
+                        }
+                        select.value = value === undefined ? '' : String(value);
+                        readers.set(param.key, () => select.value);
+                        input = select;
+                    }
                     else if (param.type === 'boolean') {
                         const select = element('select');
                         for (const choice of ['true', 'false']) {
@@ -637,7 +661,7 @@ function showRunWorkspace(app) {
                         field.value = value === undefined ? '' : String(value);
                         field.required = true;
                         if (param.type === 'number') {
-                            field.step = 'any';
+                            field.step = param.step === undefined ? 'any' : String(param.step);
                             if (param.min !== undefined)
                                 field.min = String(param.min);
                             if (param.max !== undefined)
@@ -736,6 +760,16 @@ async function render(moveFocus = false, importedId) {
     if (runScreen)
         disposeScreenCharts(runScreen);
     runScreen = undefined;
+    for (const link of Array.from(document.querySelectorAll('.nav-item, .data-nav-link'))) {
+        if (link.pathname === window.location.pathname)
+            link.setAttribute('aria-current', 'page');
+        else
+            link.removeAttribute('aria-current');
+    }
+    if (/^\/data\/?$/.test(window.location.pathname)) {
+        await showDataScreen(view, { moveFocus });
+        return;
+    }
     const match = /^\/apps\/([^/]+)\/?$/.exec(window.location.pathname);
     const loading = element('p', 'loading-message', match ? 'Opening your app…' : 'Loading your apps…');
     loading.setAttribute('role', 'status');
@@ -845,12 +879,12 @@ window.addEventListener('popstate', () => {
     announcements.replaceChildren();
     void render(true);
 });
-for (const link of Array.from(document.querySelectorAll('.brand, .nav-item'))) {
+for (const link of Array.from(document.querySelectorAll('.brand, .nav-item, .data-nav-link'))) {
     link.addEventListener('click', (event) => {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
             return;
         event.preventDefault();
-        navigate('/apps');
+        navigate(link.pathname);
     });
 }
 window.addEventListener('pagehide', () => { if (runScreen)
