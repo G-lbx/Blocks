@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import type { Dataset } from './types.ts';
 import { loadUploads } from './upload-store.ts';
+import type { ApiSourceDescriptor } from './api-client.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -16,8 +17,10 @@ function loadTushareCatalogue(): Dataset[] {
   return _tushareCatalogue;
 }
 
-const uploadRegistry: Dataset[] = [];
+/** Datasets registered at runtime: uploaded files and user-supplied APIs. */
+const runtimeRegistry: Dataset[] = [];
 const uploadRows = new Map<string, string[][]>();
+const apiSources = new Map<string, ApiSourceDescriptor>();
 
 let uploadsLoaded = false;
 
@@ -29,15 +32,15 @@ function ensureUploadsLoaded(): void {
 
 /** Test-only: simulate a fresh process without touching stored uploads. */
 export function resetUploadsForTests(): void {
-  uploadRegistry.length = 0;
+  for (let i = runtimeRegistry.length - 1; i >= 0; i--) if (runtimeRegistry[i]!.source === 'upload') runtimeRegistry.splice(i, 1);
   uploadRows.clear();
   uploadsLoaded = false;
 }
 
 export function addUpload(dataset: Dataset, rows: string[][] = []): void {
-  const index = uploadRegistry.findIndex((existing) => existing.id === dataset.id);
-  if (index === -1) uploadRegistry.push(dataset);
-  else uploadRegistry[index] = dataset;
+  const index = runtimeRegistry.findIndex((existing) => existing.id === dataset.id);
+  if (index === -1) runtimeRegistry.push(dataset);
+  else runtimeRegistry[index] = dataset;
   uploadRows.set(dataset.id, rows);
 }
 
@@ -46,14 +49,23 @@ export function getUploadRows(id: string): string[][] {
   return uploadRows.get(id) ?? [];
 }
 
+export function addApiSource(dataset: Dataset, source: ApiSourceDescriptor): void {
+  runtimeRegistry.push(dataset);
+  apiSources.set(dataset.id, source);
+}
+
+export function getApiSource(id: string): ApiSourceDescriptor | undefined {
+  return apiSources.get(id);
+}
+
 export function listAllDatasets(): Dataset[] {
   ensureUploadsLoaded();
-  return [...loadTushareCatalogue(), ...uploadRegistry];
+  return [...loadTushareCatalogue(), ...runtimeRegistry];
 }
 
 export function findDataset(id: string): Dataset | null {
   ensureUploadsLoaded();
   const tushare = loadTushareCatalogue().find((d) => d.id === id);
   if (tushare) return tushare;
-  return uploadRegistry.find((d) => d.id === id) ?? null;
+  return runtimeRegistry.find((d) => d.id === id) ?? null;
 }

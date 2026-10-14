@@ -3,6 +3,9 @@
 export { callTushare, fetchTable, getCallStats, resetCallHistory } from './tushare-client.ts';
 export { parseCSV, inferSchema } from './file-upload.ts';
 export { registerUpload } from './register-upload.ts';
+export { registerExternalApi } from './register-external-api.ts';
+export { readApiRows, assertSafeUrl, extractRows, ApiError, type ApiAuth, type ApiReadOptions } from './api-client.ts';
+export { inferApiSchema, normalizeJsonToTable } from './infer-api-schema.ts';
 import { listAllDatasets, findDataset } from './catalogue.ts';
 import { checkRequirements as doCheckRequirements } from './field-matcher.ts';
 import { isTradingDay as doIsTradingDay, nextTradingDay as doNextTradingDay, marketTimes as doMarketTimes, getCacheStats, clearCalendarCache } from './trading-cal.ts';
