@@ -330,6 +330,32 @@ Line and bar charts take an optional `series`: a text column whose distinct valu
 bar group (one line per company from a long table). With `series`, `y` must name exactly one column, and
 `series` differs from `x` and `y`. Draw at most 20 groups; list the rest as hidden.
 
+### Export and comparison (added 2026-10-14)
+
+`GET /api/apps/:id/export` downloads one `application/json` attachment with a safe
+`<name>.fin.json` filename. It uses the app routes' existing profile cookie and
+same-origin protection; unavailable or foreign-profile apps return 404.
+Only published document fields are included. Local upload/API hints, resolved
+bindings, column mappings, saved settings, carried state and run records are excluded.
+The app header exposes **Export app**.
+
+`web/src/compare.ts` renders the **Compare two runs** panel from the existing
+`GET /api/apps/:id/runs` response. Run A defaults to the previous run, Run B to the
+latest. Different app versions can compare settings but not output differences.
+Tables match columns by name and rows by position, with that rule shown on screen;
+only the first 100 rows are displayed, and changed-cell counts include all saved rows.
+Parameter controls honour declared choices and numeric increments.
+
+### Browser data catalogue (added 2026-10-14)
+
+`/data` uses `web/src/data-screen.ts` and the existing data/upload routes, metadata
+only. Catalogue list/detail requests accept `?profile=<profile>` using the same
+name validation and `default` fallback as `/api/uploads`. Shared Tushare metadata
+and persisted uploads for the selected profile are visible. Runtime uploads and
+API datasets without a recorded owner are hidden. No dataset rows are requested.
+Profile selection filters metadata; it does not authenticate a person.
+The existing slice route is unchanged.
+
 ---
 
 ## 4. Storage — owner: Cilian · `src/platform/`
