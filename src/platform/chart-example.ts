@@ -36,14 +36,39 @@ const SCORES: Slice = {
   ],
 };
 
+/** Fictional companies: different row order, a missing day, a null and a real zero. */
+const COMPANIES: Slice = {
+  columns: [{ name: 'Day', type: 'date' }, { name: 'Company', type: 'string' }, { name: 'Value', type: 'number' }],
+  rows: [
+    { Day: '2026-01-05', Company: 'Fictional Amber', Value: 12 },
+    { Day: '2026-01-05', Company: 'Fictional Birch', Value: 8 },
+    { Day: '2026-01-06', Company: 'Fictional Birch', Value: 0 },
+    { Day: '2026-01-06', Company: 'Fictional Amber', Value: null },
+    { Day: '2026-01-07', Company: 'Fictional Amber', Value: 18 },
+    { Day: '2026-01-08', Company: 'Fictional Birch', Value: 10 },
+    { Day: '2026-01-08', Company: 'Fictional Amber', Value: 16 },
+  ],
+};
+const MANY_COMPANIES: Slice = {
+  columns: COMPANIES.columns,
+  rows: Array.from({ length: 21 }, (_, index) => ({
+    Day: '2026-01-05', Company: `Fictional Company ${String(index + 1).padStart(2, '0')}`, Value: index + 1,
+  })),
+};
+
 const DOCUMENT: AppDocument = {
   meta: {
     name: 'Invented Chart Review',
-    description: 'Four ways to explore fictional daily observations, with the source values close at hand.',
+    description: 'Explore fictional observations and company series, with the source values close at hand.',
     spec_version: '1.0', provenance: { created_by: 'platform' },
   },
   params: [],
   data: [
+    ...['companies', 'many_companies'].map((key) => ({ key, fields: [
+      { name: 'Day', type: 'date' as const, required: true },
+      { name: 'Company', type: 'text' as const, required: true },
+      { name: 'Value', type: 'number' as const, required: true },
+    ] })),
     { key: 'daily', fields: DAILY.columns.map((column) => ({ name: column.name, type: column.name === 'Day' ? 'date' as const : 'number' as const, required: true })) },
     { key: 'scores', fields: [
       { name: 'Day', type: 'date', required: true },
@@ -62,12 +87,16 @@ const DOCUMENT: AppDocument = {
     page: { type: 'Section', columns: 1, children: ['notice', 'charts', 'guide'] },
     notice: { type: 'Callout', title: 'Invented data only', tone: 'warning',
       text: 'These observations and scores are fictional. No market data is requested and nothing is saved to your library.' },
-    charts: { type: 'Section', columns: 2, children: ['trend', 'totals', 'prices', 'scores'] },
+    charts: { type: 'Section', columns: 2, children: ['trend', 'totals', 'prices', 'scores', 'company_lines', 'company_bars', 'company_stacked', 'company_limit'] },
     trend: { type: 'Chart', title: 'Daily progress', chart: 'line', from: 'daily_rows', x: 'Day', y: ['Actual', 'Plan'] },
     totals: { type: 'Chart', title: 'Daily totals · stacked', chart: 'bar', from: 'daily_rows', x: 'Day', y: ['Actual', 'Plan'], stacked: true },
     prices: { type: 'Chart', title: 'Fictional daily prices', chart: 'candlestick', from: 'daily_rows', x: 'Day',
       ohlc: { open: 'Open', high: 'High', low: 'Low', close: 'Close' } },
     scores: { type: 'Chart', title: 'Fictional review scores', chart: 'heatmap', from: 'score_rows', x: 'Day', heat: { y: 'Group', value: 'Score' } },
+    company_lines: { type: 'Chart', title: 'Fictional companies · lines', chart: 'line', from: 'companies', x: 'Day', y: ['Value'], series: 'Company' },
+    company_bars: { type: 'Chart', title: 'Fictional companies · grouped bars', chart: 'bar', from: 'companies', x: 'Day', y: ['Value'], series: 'Company' },
+    company_stacked: { type: 'Chart', title: 'Fictional companies · stacked bars', chart: 'bar', from: 'companies', x: 'Day', y: ['Value'], series: 'Company', stacked: true },
+    company_limit: { type: 'Chart', title: 'Fictional companies · 20-series limit', chart: 'bar', from: 'many_companies', x: 'Day', y: ['Value'], series: 'Company' },
     guide: { type: 'Text', text: 'Hover to inspect values. Select a legend item to hide or show a series. Open “View chart data” to read the values with a keyboard. Missing values stay blank; zero remains zero. Price rises are red and falls are green under the default Chinese convention.' },
   } },
 };
@@ -79,7 +108,7 @@ export async function buildChartExample(): Promise<ScreenExample> {
   const want = [...new Set(Object.values(validated.document.ui.elements)
     .map((element) => element.from).filter((from): from is string => typeof from === 'string'))];
   const outcome = await runApplication(validated.document as Parameters<typeof runApplication>[0], {
-    slices: { daily: DAILY, scores: SCORES }, want,
+    slices: { daily: DAILY, scores: SCORES, companies: COMPANIES, many_companies: MANY_COMPANIES }, want,
   });
   return {
     document: validated.document, status: outcome.status,

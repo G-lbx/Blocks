@@ -121,3 +121,17 @@ textarea::placeholder { color: var(--muted); }
   .workspace-label { font-size: calc(var(--text-sm) * 0.9); }
   dialog { padding: var(--space-4); }
 }
+
+.run-workspace { display: grid; gap: var(--space-4); }
+.run-setting { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
+.run-setting input, .run-setting textarea, .run-setting select { width: 100%; font: inherit; }
+.run-inspect { overflow-wrap: anywhere; }
+.run-inspect summary { cursor: pointer; color: var(--accent); }
+.run-inspect pre { white-space: pre-wrap; }
+.run-inspect dt { color: var(--muted); margin-top: var(--space-2); }
+.run-inspect dd { margin: 0; }
+.run-connection { overflow-wrap: anywhere; }
+.run-connection summary { cursor: pointer; color: var(--accent); }
+.run-connection fieldset { min-width: 0; border: thin solid var(--border); border-radius: var(--radius); margin: var(--space-3) 0; }
+.run-connection pre { white-space: pre-wrap; }
+.run-connection .button { margin: var(--space-1); }

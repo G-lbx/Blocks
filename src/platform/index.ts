@@ -10,3 +10,10 @@ export {
   setState,
 } from './storage.ts';
 export type { StoredApp, RunRecord } from './types.ts';
+export { createScheduledTask, getScheduledTask, listScheduledTasks, configureScheduledTask } from './schedules.ts';
+export { runSavedApplication } from './execute.ts';
+export { listExecutionAttempts } from './execution-store.ts';
+export type { ScheduledTask, ExecutionAttempt, ExecutionReply, DataConnectionIssue } from './schedule-types.ts';
+export type { RunSavedApplicationOptions } from './execute.ts';
+export type { ExecutionDataAdapter, InventedDataAdapter, ResolvedExecutionData } from './execution-data.ts';
+export { realExecutionAdapter } from './real-execution.ts';

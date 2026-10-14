@@ -1,0 +1,33 @@
+{
+  "meta": {
+    "name": "C8 Connect Data Review",
+    "description": "Manual connection acceptance. Choose a dataset and map company/day/price before running. A fully connected run requests real data.",
+    "spec_version": "1.0",
+    "provenance": { "created_by": "platform" }
+  },
+  "params": [
+    { "key": "company", "label": "Company code", "type": "text", "default": "600000.SH" }
+  ],
+  "data": [
+    {
+      "key": "prices",
+      "fields": [
+        { "name": "company", "type": "text", "required": true },
+        { "name": "day", "type": "date", "required": true },
+        { "name": "price", "type": "number", "required": true }
+      ],
+      "window": { "field": "day", "lookbackDays": 3 },
+      "filters": [{ "field": "company", "op": "eq", "param": "company" }]
+    }
+  ],
+  "compute": [
+    { "id": "daily_rows", "kind": "operation", "op": "sort_limit", "input": "prices", "params": { "by": [{ "col": "day", "dir": "asc" }] } }
+  ],
+  "triggers": [{ "kind": "manual" }],
+  "ui": {
+    "root": "chart",
+    "elements": {
+      "chart": { "type": "Chart", "title": "Daily close by company", "chart": "line", "from": "daily_rows", "x": "day", "y": ["price"], "series": "company" }
+    }
+  }
+}
