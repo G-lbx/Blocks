@@ -7,6 +7,7 @@ import type { StoredApp } from '../platform/types.ts';
 import type { AppSummary, LibraryApp, LibraryErrorBody } from '../platform/library-types.ts';
 import { listDatasets } from '../data/index.ts';
 import { getConnectionSettings, saveConnectionSettings } from '../platform/connections.ts';
+import { exportApplication, exportFilename } from '../platform/export.ts';
 import { sameOrigin } from './same-origin.ts';
 import { validateApplication } from '../validate/index.ts';
 
@@ -117,6 +118,20 @@ router.get('/api/apps/:id', async (request, response) => {
     response.json({ app: publicApp(app) });
   } catch {
     fail(response, 503, 'STORAGE_UNAVAILABLE', 'This application could not be loaded. Check storage and try again.');
+  }
+});
+
+router.get('/api/apps/:id/export', async (request, response) => {
+  try {
+    const app = await getApp(request.params.id as string);
+    if (!app || app.profile !== response.locals.profile) {
+      fail(response, 404, 'APP_NOT_FOUND', 'This application is not in your library.'); return;
+    }
+    const content = exportApplication(app.doc);
+    response.set('Content-Disposition', `attachment; filename="${exportFilename(app.doc.meta.name)}"`);
+    response.type('application/json').send(content);
+  } catch {
+    fail(response, 503, 'EXPORT_UNAVAILABLE', 'This application could not be exported. Check storage and try again.');
   }
 });
 

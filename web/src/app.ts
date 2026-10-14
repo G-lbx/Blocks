@@ -233,6 +233,9 @@ function showApp(app: LibraryApp): void {
   const back = routeLink('← Back to My Apps', '/apps', 'text-button detail-back');
   const header = element('header', 'detail-header');
   header.append(appIcon(app.doc.meta.name), element('span', 'saved-badge', 'Saved to your library'), element('h1', undefined, app.doc.meta.name), element('p', undefined, app.doc.meta.description));
+  const exportLink = element('a', 'button button-secondary', 'Export app');
+  exportLink.href = `/api/apps/${encodeURIComponent(app.id)}/export`;
+  header.append(exportLink);
   const dates = element('dl', 'app-dates');
   for (const [label, value] of [['Added to your library', app.createdAt], ['Last updated', app.updatedAt]] as const) {
     const group = element('div');
