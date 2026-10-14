@@ -1,4 +1,6 @@
 import { t, locale, statusText } from './i18n.ts';
+import { renderScreenControl } from './screen-controls.ts';
+import type { ScreenControls } from './screen-controls.ts';
 import type { UiSpec } from './app-types.ts';
 import type { QueryResult } from '../../src/compute/context.ts';
 import { renderChart } from './charts.ts';
@@ -264,7 +266,7 @@ function list(definition: Definition, results: ScreenResults, headingLevel: numb
 }
 
 /** Render a validated document using named relations returned by the run engine. */
-export function renderScreen(ui: UiSpec, results: ScreenResults): HTMLElement {
+export function renderScreen(ui: UiSpec, results: ScreenResults, controls?: ScreenControls): HTMLElement {
   const definitions = ui.elements as Record<string, Definition>;
   let remaining = 120;
   function render(id: string, ancestors: Set<string>, headingLevel: number): HTMLElement {
@@ -284,7 +286,7 @@ export function renderScreen(ui: UiSpec, results: ScreenResults): HTMLElement {
         target.append(grid);
         break;
       }
-      case t('Text'):
+      case 'Text':
         target = definition.emphasis === 'heading'
           ? heading(text(definition, 'text') ?? '', headingLevel)
           : node('p', definition.emphasis === 'caption' ? 'screen-prose screen-caption' : 'screen-prose', text(definition, 'text') ?? '');
@@ -293,10 +295,12 @@ export function renderScreen(ui: UiSpec, results: ScreenResults): HTMLElement {
         target = panel(definition, 'callout', headingLevel);
         target.append(node('p', 'screen-prose', text(definition, 'text') ?? ''));
         break;
+      case 'NumberInput': case 'SelectInput': case 'TextInput': case 'DateRangeInput': case 'RunButton':
+        target = renderScreenControl(definition, controls); break;
       case 'Metric': target = metric(definition, results); break;
       case 'Table': target = table(definition, results, headingLevel); break;
       case 'List': target = list(definition, results, headingLevel); break;
-      case t('Chart'): target = renderChart(definition, resultFor(definition, results), headingLevel); break;
+      case 'Chart': target = renderChart(definition, resultFor(definition, results), headingLevel); break;
       default: target = unavailable(t('This part of the app is not available yet.'));
     }
     target.dataset.elementId = id;
@@ -307,4 +311,15 @@ export function renderScreen(ui: UiSpec, results: ScreenResults): HTMLElement {
   const root = node('div', 'screen-elements');
   root.append(render(ui.root, new Set(), 2));
   return root;
+}
+
+/** Refresh result leaves while retaining parameter inputs, focus and section layout. */
+export function refreshScreenResults(root: HTMLElement, ui: UiSpec, results: ScreenResults): void {
+  const fresh = renderScreen(ui, results);
+  const replacements = new Map(Array.from(fresh.querySelectorAll<HTMLElement>('[data-element-id]')).map((element) => [element.dataset.elementId, element]));
+  for (const existing of Array.from(root.querySelectorAll<HTMLElement>('[data-element-id]'))) {
+    if (!['Metric', 'Table', 'List', 'Chart'].includes(existing.dataset.elementType ?? '')) continue;
+    const replacement = replacements.get(existing.dataset.elementId);
+    if (replacement) existing.replaceWith(replacement);
+  }
 }

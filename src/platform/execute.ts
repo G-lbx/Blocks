@@ -1,3 +1,4 @@
+import type { LanguageModel } from 'ai';
 import { createHash, randomUUID } from 'node:crypto';
 import { canonicalJson, IsoDate, ParamDecl, type AppDocument } from '../app-schema/index.ts';
 import { validateApplication } from '../validate/index.ts';
@@ -21,6 +22,8 @@ export type RunSavedApplicationOptions = {
   adapter?: ExecutionDataAdapter;
   allowInventedData?: boolean;
   signal?: AbortSignal;
+  /** Offline tests inject a model; production AI steps use the configured platform model. */
+  model?: LanguageModel;
 };
 
 function object(value: unknown): Record<string, unknown> {
@@ -160,8 +163,6 @@ export async function runSavedApplication(options: RunSavedApplicationOptions): 
     const mappings = state.mappings === undefined ? {} : object(state.mappings);
     failure = { code: 'E_DATA_NOT_CONFIGURED', message: 'Choose a supported data adapter. Invented examples must be explicitly enabled.' };
     if (!adapter || (adapter.kind !== 'real' && adapter.kind !== 'invented') || (adapter.kind === 'invented' && options.allowInventedData !== true)) throw new Error(failure.message);
-    failure = { code: 'E_MODEL_STEP_DISABLED', message: 'This execution entry does not enable external model steps.' };
-    if (checked.document.compute.some((step) => step.kind === 'ai')) throw new Error(failure.message);
     failure = { code: 'E_DATA_RESOLUTION', message: 'The data adapter could not resolve this application.' };
     data = checkedData(checked.document, await resolveData(adapter, {
       app: decodeStoredValue<StoredApp>(encodeStoredValue(claim.app)), params: object(params), bindings, mappings, signal, referenceTime: scheduled?.scheduledFor ?? startedAt,
@@ -171,7 +172,7 @@ export async function runSavedApplication(options: RunSavedApplicationOptions): 
     const { runForScreen } = await import('../compute/result.ts');
     signal.throwIfAborted();
     const outcome = await runForScreen(checked.document, {
-      slices: data.slices, params, ...(carry === undefined ? {} : { carriedState: carry }), signal,
+      slices: data.slices, params, ...(options.model ? { model: options.model } : {}), ...(carry === undefined ? {} : { carriedState: carry }), signal,
     });
     signal.throwIfAborted();
     failure = { code: 'E_RUN_OUTPUT', message: 'The run returned values that cannot be saved.' };
