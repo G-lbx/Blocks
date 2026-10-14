@@ -6,10 +6,11 @@ import { closeStorage } from './platform/database.ts';
 import { specRouter } from './api/routes-spec.ts';
 import { skillRouter } from './api/routes-skill.ts';
 import { chatRouter } from './api/routes-chat.ts';
+import { uploadRouter } from './api/routes-uploads.ts';
+import { dataRoutes } from './api/routes-data.ts';
 import { validateRouter } from './api/routes-validate.ts';
 import { isSupportedNodeVersion } from '../scripts/runtime.mjs';
 import { appRoutes } from './api/routes-apps.ts';
-import { dataRoutes } from './api/routes-data.ts';
 import { createScheduler } from './platform/scheduler.ts';
 
 function main(): void {
@@ -111,8 +112,9 @@ function main(): void {
   app.use(skillRouter);
   app.use(chatRouter);
   app.use(validateRouter);
-  app.use(...appRoutes);
+  app.use(uploadRouter);
   app.use(...dataRoutes);
+  app.use(...appRoutes);
 
   app.use((_request, response) => {
     response.status(404).json({

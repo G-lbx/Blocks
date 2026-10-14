@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import express from 'express';
 import { z } from 'zod';
 import type { ErrorRequestHandler, Request, RequestHandler, Response } from 'express';
-import { getApp, listApps, saveApp, getState, listRuns, runSavedApplication } from '../platform/index.ts';
+import { getDraft, listDrafts, deleteDraft, getApp, listApps, saveApp, getState, listRuns, runSavedApplication } from '../platform/index.ts';
 import type { StoredApp } from '../platform/types.ts';
 import type { AppSummary, LibraryApp, LibraryErrorBody } from '../platform/library-types.ts';
 import { listDatasets } from '../data/index.ts';
@@ -45,7 +45,7 @@ function publicApp(app: StoredApp): LibraryApp {
   return { id: app.id, doc: app.doc, version: app.version, createdAt: app.createdAt, updatedAt: app.updatedAt };
 }
 
-router.use('/api/apps', sameOrigin, (request, response, next) => {
+router.use(['/api/apps', '/api/drafts'], sameOrigin, (request, response, next) => {
   response.set('Cache-Control', 'no-store');
   let profile = profileCookie(request);
   if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -65,6 +65,39 @@ router.use('/api/apps', sameOrigin, (request, response, next) => {
   }
   response.locals.profile = `browser:${profile}`;
   next();
+});
+
+router.get('/api/drafts', async (_request, response) => {
+  try {
+    const drafts = await listDrafts(response.locals.profile as string);
+    response.json({ drafts: drafts.map(({ id, name, reason, createdAt }) => ({ id, name, reason, createdAt })).reverse() });
+  } catch {
+    fail(response, 503, 'STORAGE_UNAVAILABLE', 'Your drafts could not be loaded. Check storage and try again.');
+  }
+});
+
+router.get('/api/drafts/:id', async (request, response) => {
+  try {
+    const draft = await getDraft(request.params.id as string, response.locals.profile as string);
+    if (!draft) { fail(response, 404, 'DRAFT_NOT_FOUND', 'This draft is not in your library.'); return; }
+    const { id, name, reason, doc, errors, createdAt } = draft;
+    response.json({ draft: { id, name, reason, doc, errors, createdAt } });
+  } catch {
+    fail(response, 503, 'STORAGE_UNAVAILABLE', 'This draft could not be loaded. Check storage and try again.');
+  }
+});
+
+router.delete('/api/drafts/:id', async (request, response) => {
+  try {
+    const profile = response.locals.profile as string;
+    if (!await getDraft(request.params.id as string, profile)) {
+      fail(response, 404, 'DRAFT_NOT_FOUND', 'This draft is not in your library.'); return;
+    }
+    await deleteDraft(request.params.id as string, profile);
+    response.json({ deleted: true });
+  } catch {
+    fail(response, 503, 'STORAGE_UNAVAILABLE', 'This draft could not be deleted. Check storage and try again.');
+  }
 });
 
 router.get('/api/apps', async (_request, response) => {

@@ -118,7 +118,7 @@ export async function fetchSlicesFor(
       if (spec.op === 'in' || spec.op === 'not_in') {
         if (!Array.isArray(value)) throw new Error(`${req.key}: ${spec.field} ${spec.op} needs a list`);
       }
-      if (match.dataset.source !== 'upload' && field.field?.name === 'ts_code' && (spec.op === 'eq' || spec.op === 'in')) {
+      if (match.dataset.source === 'tushare' && field.field?.name === 'ts_code' && (spec.op === 'eq' || spec.op === 'in')) {
         const values = spec.op === 'in' ? value as unknown[] : [value];
         if (!values.every((v) => typeof v === 'string' && /^[0-9A-Za-z.]{1,20}$/.test(v))) {
           throw new Error(`${req.key}: ${spec.field} contains an invalid security code`);
@@ -144,7 +144,7 @@ export async function fetchSlicesFor(
       fetched = await resolve({
         datasetId: dataset.id,
         fields: [...new Set(fields.flatMap((f) => f.field ? [f.field.name] : []))],
-        ...dates, ...(dataset.source === 'upload' ? {} : { filter }),
+        ...dates, ...(dataset.source === 'tushare' ? { filter } : {}),
       });
     } catch (e) {
       throw new Error(`${req.key}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });

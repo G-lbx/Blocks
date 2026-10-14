@@ -62,6 +62,6 @@ const handleError: ErrorRequestHandler = (error, _request, response, next) => {
     fail(response, 400, 'INVALID_REQUEST', 'The slice request could not be read.');
   }
 };
-router.use(handleError);
+router.use('/api/data', handleError);
 
 export const dataRoutes: RequestHandler[] = [router];

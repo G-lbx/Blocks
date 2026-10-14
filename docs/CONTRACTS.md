@@ -282,7 +282,8 @@ Show these as the "connect your data" step, not as a failed run.
 
 ### Chat — `POST /api/chat` (`src/api/routes-chat.ts`)
 
-Request: `{ conversationId?: string, message: string, profile?: string }` (JSON, message 1–4000 characters).
+Request: `{ conversationId?: string, message: string, profile?: string, uploads?: string[] }` (JSON, message 1–4000 characters).
+`uploads`: up to 5 dataset ids returned by `POST /api/uploads`, sent with the message the file was attached to. The builder sees each file's name, column names and types, never its rows. With at least one upload, `message` may be empty. Errors before streaming: 400 `BAD_UPLOADS`, 400 `UNKNOWN_UPLOAD` (ask the person to upload again), 403 from another site.
 Leave `conversationId` out to start a new conversation; send back the one you received to continue it.
 
 Response: `text/event-stream`, one JSON object per `data:` line, in this order:
@@ -292,13 +293,36 @@ Response: `text/event-stream`, one JSON object per `data:` line, in this order:
 { kind: 'progress', stage: string, line: string }                      // 0..n, show `line` as-is
 // exactly one of these, always last:
 { kind: 'question', questions: string[], acceptsFile: boolean }        // show; the next message answers it
-{ kind: 'built', appId: string, name: string, description: string }    // already saved: show the app card
-{ kind: 'failed', reason: 'budget'|'stalled'|'silent'|'error', summary: string, draft?: unknown }
+{ kind: 'built', appId: string, name: string, description: string, updated: boolean }  // already saved: show the app card
+{ kind: 'failed', reason: 'budget'|'stalled'|'silent'|'error'|'timeout'|'pasted_data', summary: string, draftId?: string }
 ```
 
-**The server saves the built application** (`saveApp(doc, profile)`) before sending `built`; the client only opens `appId`.
+**The server saves the built application** before sending `built`; the client only opens `appId`.
+The first build in a conversation is a new app (`saveApp`). A later build in the same conversation changes that app
+(`updateApp`: same `appId`, new revision, previous version kept in its history) and `updated` is `true`.
+On `failed` with `draftId`, the last draft is in `GET /api/drafts` ("Needs attention"); `GET /api/drafts/:id` is the
+"download details" content. Show `summary` as-is.
 HTTP 400 for an empty or too long message, 409 when the same conversation is still working on its last message.
 A conversation is kept in memory for one hour of inactivity; a restart forgets unfinished conversations, never saved apps.
+
+### Uploads — `POST/GET /api/uploads` (added 2026-10-14)
+
+`POST /api/uploads?filename=<original filename>&name=<display name>&profile=<profile>`
+accepts raw file bytes with any content type, up to 20 MB. Supported extensions:
+`.csv`, `.tsv`, `.xlsx`, `.xls`, `.xlsm` (case insensitive). Omit `name` to use the
+filename without its extension; names must be 1–80 characters and not blank.
+The same-origin write protection applies (cross-origin requests return 403).
+Success is HTTP 201: `{ dataset: { id, name, source, fields, rowCount, coverageStart?, coverageEnd? }, preview: { columns: string[], rows: string[][] } }`.
+The preview contains at most five rows and is for the person viewing the upload.
+Invalid names, unsupported types, empty files and files without column headers
+return 400; oversized files return 413. Errors use `{ error: { code, message } }`.
+
+`GET /api/uploads?profile=<profile>` returns `{ datasets: Dataset[] }`, metadata
+only for that profile. Both routes accept profile names matching
+`/^[A-Za-z0-9_-]{1,40}$/`; omitted or invalid profiles use `default`.
+Uploads persist as atomic JSON files in `uploads/` beside the configured database
+(`BLOCKS_DB_PATH`). Catalogue reads restore uploads lazily after a restart;
+corrupt upload files are skipped. Saved dataset bindings continue to work.
 
 ### Charts — `series` (added 2026-10-14)
 

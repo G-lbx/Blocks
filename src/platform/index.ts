@@ -1,6 +1,11 @@
 export {
   STUB,
   saveApp,
+  updateApp,
+  saveDraft,
+  listDrafts,
+  getDraft,
+  deleteDraft,
   listApps,
   getApp,
   deleteApp,
@@ -9,7 +14,7 @@ export {
   getState,
   setState,
 } from './storage.ts';
-export type { StoredApp, RunRecord } from './types.ts';
+export type { StoredApp, StoredDraft, RunRecord } from './types.ts';
 export { createScheduledTask, getScheduledTask, listScheduledTasks, configureScheduledTask, setScheduleEnabled } from './schedules.ts';
 export { createScheduler } from './scheduler.ts';
 export { nextCronTime } from './cron.ts';
