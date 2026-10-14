@@ -41,13 +41,6 @@ export class NeedsMappingError extends Error {
   }
 }
 
-export class UploadNotReadableError extends Error {
-  constructor(key: string, datasetId: string) {
-    super(`${key} (${datasetId}): reading rows of an uploaded file is not supported by the data layer yet`);
-    this.name = 'UploadNotReadableError';
-  }
-}
-
 export type FetchSlicesOptions = {
   params?: Record<string, unknown>;
   bindings?: Record<string, string>;
@@ -80,10 +73,6 @@ export async function fetchSlicesFor(
     else bindings.push({ req, dataset });
   }
   if (unbound.length) throw new NeedsBindingError(unbound);
-  for (const { req, dataset } of bindings) {
-    if (dataset.source === 'upload') throw new UploadNotReadableError(req.key, dataset.id);
-  }
-
   const unmatched: NeedsMappingError['problems'] = [];
   const matched = bindings.map(({ req, dataset }) => {
     const fields = req.fields.map((app) => {
@@ -129,7 +118,7 @@ export async function fetchSlicesFor(
       if (spec.op === 'in' || spec.op === 'not_in') {
         if (!Array.isArray(value)) throw new Error(`${req.key}: ${spec.field} ${spec.op} needs a list`);
       }
-      if (field.field?.name === 'ts_code' && (spec.op === 'eq' || spec.op === 'in')) {
+      if (match.dataset.source !== 'upload' && field.field?.name === 'ts_code' && (spec.op === 'eq' || spec.op === 'in')) {
         const values = spec.op === 'in' ? value as unknown[] : [value];
         if (!values.every((v) => typeof v === 'string' && /^[0-9A-Za-z.]{1,20}$/.test(v))) {
           throw new Error(`${req.key}: ${spec.field} contains an invalid security code`);
@@ -155,7 +144,7 @@ export async function fetchSlicesFor(
       fetched = await resolve({
         datasetId: dataset.id,
         fields: [...new Set(fields.flatMap((f) => f.field ? [f.field.name] : []))],
-        ...dates, filter,
+        ...dates, ...(dataset.source === 'upload' ? {} : { filter }),
       });
     } catch (e) {
       throw new Error(`${req.key}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });

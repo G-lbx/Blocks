@@ -263,8 +263,7 @@ const { result, trace, newState } = await runForScreen(doc, { slices, params, ca
 
 It throws, and nothing is fetched, when the person must act first:
 `NeedsBindingError` (a requirement has no dataset; `problems` lists every one) ·
-`NeedsMappingError` (required columns could not be matched; `problems` has dataset column suggestions) ·
-`UploadNotReadableError` (reading rows of an uploaded file is not supported by the data layer yet).
+`NeedsMappingError` (required columns could not be matched; `problems` has dataset column suggestions).
 Show these as the "connect your data" step, not as a failed run.
 
 ### Chat — `POST /api/chat` (`src/api/routes-chat.ts`)
