@@ -18,8 +18,8 @@ uploadRouter.get('/api/uploads', (request, response) => {
 uploadRouter.post('/api/uploads', sameOrigin, raw({ type: () => true, limit: '20mb' }), async (request, response) => {
   const filename = request.query.filename;
   const extension = typeof filename === 'string' ? extname(filename).toLowerCase() : '';
-  if (!['.csv', '.tsv', '.xlsx', '.xls', '.xlsm'].includes(extension)) {
-    response.status(400).json({ error: { code: 'UNSUPPORTED_FILE_TYPE', message: 'Upload a CSV, TSV or Excel file.' } });
+  if (!['.csv', '.tsv', '.xlsx', '.xls', '.xlsm', '.md'].includes(extension)) {
+    response.status(400).json({ error: { code: 'UNSUPPORTED_FILE_TYPE', message: 'Upload a CSV, TSV, Excel or Markdown file.' } });
     return;
   }
   const name = request.query.name ?? basename(filename as string, extname(filename as string));

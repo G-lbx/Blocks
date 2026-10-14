@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { readSheet, listSheets } from './xlsx-reader.ts';
+import { parseMarkdownTables } from './markdown-tables.ts';
 import type { FieldType, FieldSpec, Dataset } from './types.ts';
 
 // ============================================================
@@ -250,6 +251,10 @@ function isExcel(filePath: string): boolean {
   return EXCEL_EXTENSIONS.some((ext) => lower.endsWith(ext));
 }
 
+function isMarkdown(filePath: string): boolean {
+  return filePath.toLowerCase().endsWith('.md');
+}
+
 export type UploadResult = { dataset: Dataset; rows: string[][] };
 
 function emptyUpload(name: string): UploadResult {
@@ -282,9 +287,16 @@ export async function registerUpload(filePath: string, name: string): Promise<Up
     }
   } else if (isExcel(filePath)) {
     result = await parseExcel(filePath);
+  } else if (isMarkdown(filePath)) {
+    const tables = parseMarkdownTables(readFileSync(filePath, 'utf-8'));
+    const first = tables[0];
+    if (!first) {
+      return emptyUpload(name);
+    }
+    result = inferSchema(first.headers, first.rows);
   } else {
     throw new Error(
-      `Unsupported file type: "${filePath}". Supported types: .csv, .tsv, .xlsx, .xls, .xlsm`
+      `Unsupported file type: "${filePath}". Supported types: .csv, .tsv, .xlsx, .xls, .xlsm, .md`
     );
   }
 
@@ -338,7 +350,12 @@ export function parseUploadFile(filePath: string): ParsedSheet[] {
     return rows.length === 0 ? [] : [sheetFromRows('Sheet1', rows)];
   }
 
+  if (isMarkdown(filePath)) {
+    const tables = parseMarkdownTables(readFileSync(filePath, 'utf-8'));
+    return tables.map((table) => sheetFromRows(table.name, [table.headers, ...table.rows]));
+  }
+
   throw new Error(
-    `Unsupported file type: "${filePath}". Supported types: .csv, .tsv, .xlsx, .xls, .xlsm`
+    `Unsupported file type: "${filePath}". Supported types: .csv, .tsv, .xlsx, .xls, .xlsm, .md`
   );
 }
