@@ -82,9 +82,9 @@ export type FieldSpec = {
 };
 
 export type Dataset = {
-  id: string;                // 'tushare:daily' or 'user:a1b2c3'
+  id: string;                // 'tushare:daily', 'user:a1b2c3' or 'api:a1b2c3'
   name: string;
-  source: 'tushare' | 'upload';
+  source: 'tushare' | 'upload' | 'api';
   fields: FieldSpec[];
   coverageStart?: string;    // 'YYYY-MM-DD'
   coverageEnd?: string;
@@ -139,6 +139,20 @@ export type Slice = {
 export async function listDatasets(): Promise<Dataset[]>;
 export async function getDataset(id: string): Promise<Dataset | null>;
 export async function registerUpload(filePath: string, name: string): Promise<Dataset>;
+
+// ADDED by Rachel. Register a user-supplied REST/JSON data API as a Dataset.
+// `auth` selects none, a bearer token, or an API key header; secrets are passed in.
+export type ApiAuth =
+  | { kind: 'none' }
+  | { kind: 'bearer'; token: string }
+  | { kind: 'apiKey'; header: string; value: string };
+export async function registerExternalApi(
+  url: string,
+  auth: ApiAuth,
+  name: string,
+  options?: { allowList?: string[]; pageSize?: number; maxRows?: number },
+): Promise<Dataset>;
+
 export async function resolveSlice(req: SliceRequest): Promise<Slice>;
 export async function checkRequirements(
   reqs: DataRequirement[],
