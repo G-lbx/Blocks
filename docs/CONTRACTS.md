@@ -667,3 +667,11 @@ Cilian owns `web/src/theme.css` and defines these CSS custom properties. **Every
 - If Abdur needs a value that does not exist, he asks Cilian to add it. He does not add his own.
 - Any change here is announced, because it affects both interfaces (see the list at the top of this file).
 - Charts use these variables too, so a chart matches the page it sits on.
+
+## Bundled application templates and local list actions
+
+`GET /api/examples` returns three template summaries. `POST /api/examples/:id/import` accepts only `{ "mode": "demo" | "connect" }`, requires the established browser-profile cookie, same-origin request and `X-Blocks-Request: 1`, and returns `{kind:"imported",appId,mode}`. Demo mode installs separate explicitly invented, profile-owned uploads and bindings. Connect mode installs only the portable definition. Exports omit uploads, bindings, action history and saved parameters. Imports are not idempotent; if confirmation is lost, check My Apps before repeating.
+
+`GET /api/apps/:id/list-actions` returns `{appVersion,revision,params,history}` for the owned application's declared text-list parameters. `POST` accepts `{param,recordId,action:"add"|"remove",note,requestId,revision}`. It atomically updates that saved parameter while preserving other settings, bindings and carry state. Revision is a compare-and-swap token. Within retained history, repeating the same request ID and payload does not reapply the action and returns the current snapshot; different payload or stale revision returns409. Invalid action returns422; foreign applications are404. History holds the latest100 local events; it is not a tamper-proof institutional approval log. Rerun to update derived results.
+
+Templates require explicit dated, comparable supplied inputs. AlphaVista uses adjusted price observations and annual consolidated financial records; RiskRift requires publication dates, financial basis and human-verified excerpts or approved document snapshots; WealthWeave requires authorised client/product/activity records. Demo ranking thresholds are illustrative. Observation/digest tables do not deliver notifications. Local review/task actions do not modify imported source files or create institutional approvals. These definitions use the existing AppDocument format and standard renderer/theme.
