@@ -309,7 +309,7 @@ A conversation is kept in memory for one hour of inactivity; a restart forgets u
 
 `POST /api/uploads?filename=<original filename>&name=<display name>&profile=<profile>`
 accepts raw file bytes with any content type, up to 20 MB. Supported extensions:
-`.csv`, `.tsv`, `.xlsx`, `.xls`, `.xlsm` (case insensitive). Omit `name` to use the
+`.csv`, `.tsv`, `.xlsx`, `.xls`, `.xlsm`, `.md` (case insensitive). Omit `name` to use the
 filename without its extension; names must be 1–80 characters and not blank.
 The same-origin write protection applies (cross-origin requests return 403).
 Success is HTTP 201: `{ dataset: { id, name, source, fields, rowCount, coverageStart?, coverageEnd? }, preview: { columns: string[], rows: string[][] } }`.
@@ -458,7 +458,89 @@ export async function setState(appId: string, profile: string, v: Record<string,
 - Upload responses add `blankCounts`, ordered like `dataset.fields`. The chat shows
   up to five preview rows locally, with bounded columns/cell lengths. Preview rows
   are excluded from chat requests and browser session storage; old previews may
-  expire from the bounded in-memory cache. The app document format is unchanged.
+  expire from the bounded in-memory cache and reload through the owning profile's
+  preview endpoint. The app document format is unchanged.
+
+### Multi-sheet upload integration — added 2026-10-14 by Cilian
+
+The existing `POST /api/uploads` request and 20 MiB limit are unchanged. It now
+calls Rachel's `parseUploadFile` and `analyzeTable`; parsing itself does not
+register or persist a dataset. Success remains HTTP 201, with additive fields:
+
+```ts
+type UploadDetails = {
+  dataset: Dataset;
+  blankCounts: number[]; // whitespace-aware blank count per field
+  preview: { columns: string[]; rows: string[][] }; // first five rows
+  analysis: TableAnalysis | null;
+  analysisWarning?: 'ANALYSIS_UNAVAILABLE';
+};
+type WorkbookUpload = UploadDetails & {
+  sheets: (UploadDetails & { sheetName: string })[];
+  skippedSheets: { sheetName: string; reason: 'NO_COLUMNS' | 'SAVE_FAILED' }[];
+};
+```
+
+- `sheets` contains successfully saved tables in workbook order. Each has its
+  own dataset ID, is persisted with the browser's upload profile, and is added to
+  the catalogue. `sheetName` is the original worksheet name (`Sheet1` for CSV/TSV).
+  Single-sheet dataset names keep the requested upload name; multi-sheet names
+  combine the first 40 characters of that name, ` · ` and the sheet name, capped
+  at 80 characters. IDs distinguish names that truncate to the same display text.
+- Top-level `dataset`, `preview` and `analysis` describe the first successfully
+  saved sheet. Existing single-table clients remain valid. New clients must use
+  `sheets` to handle the whole workbook.
+- Sheets without any nonblank column header are skipped and reported. A sheet
+  with headers but no data rows is saved. No usable sheets gives 400 `NO_COLUMNS`.
+  A parsing failure anywhere gives 400 `INVALID_FILE` before anything is saved.
+- Saving is per sheet, not a workbook transaction. If a write fails, already
+  saved sheets remain usable and `skippedSheets` reports the failed sheet; if no
+  sheet can be saved, the existing 500 `UPLOAD_FAILED` response is returned.
+  Clients must not silently retry the entire file after a partial save.
+- `TableAnalysis` is exported by `src/data/analyze.ts`: `{ rowCount, columnCount,
+  columns: [{ name, type, total, nulls, outliers?, stats?: { count, min, max, mean,
+  sum } }] }`. Statistics cover all rows, not the preview. Nulls follow the data
+  layer's missing-cell/empty-string rule; whitespace strings are not normalized
+  here. Outliers exceed three population standard deviations from the mean.
+  A thrown analysis error or non-finite statistic returns `analysis: null` with
+  `ANALYSIS_UNAVAILABLE`; the readable table remains saved and usable. No sample
+  statistic is presented as a full-table statistic.
+- `GET /api/uploads/:id/preview` returns `UploadDetails`, recomputed from persisted
+  rows. The current cookie profile takes precedence over query profile. Missing
+  or foreign uploads return 404 `UPLOAD_NOT_FOUND`. Upload responses use
+  `Cache-Control: no-store` and same-origin checks. This allows previews to be
+  reopened after refresh/restart without storing rows in browser session storage.
+- Chat displays worksheet checkboxes. A single saved table with no skipped
+  sheets is selected automatically when capacity allows; multi-sheet uploads
+  require selection. At most five table IDs may accompany one message, across
+  files. One worksheet counts as one table. At most five files can be uploaded
+  in one picker/drop action, independently of the selected-table limit.
+- Previews, statistics and outlier counts are user-only. `chatPayload` sends
+  only `message`, optional `conversationId` and selected `uploads` IDs. Session
+  state stores metadata only. The builder's existing metadata projection is
+  unchanged; no preview/analysis fields are added to dataset metadata or tools.
+
+### Markdown upload and chat integration — 2026-10-15
+
+- The shared, browser-safe `src/data/markdown-tables.ts` parser is built locally as
+  `web/assets/markdown-tables.js`. Both clients and the upload API use the same
+  table boundaries. Tables may omit their outer pipes. Backtick/tilde fenced code
+  is excluded; escaped pipes and literal backslashes are preserved. Missing cells
+  are padded, blank rows retained, and extra cells or mismatched separator widths
+  reject the entire file with `INVALID_FILE` before any dataset is saved.
+- Every Markdown table passes through the same `sheets`/`skippedSheets` pipeline
+  as an Excel worksheet. Top-level first-sheet fields and `blankCounts` remain
+  compatible with existing consumers. The legacy singular `registerUpload`
+  helper retains its first-table return type; the API uses `parseUploadFile`.
+- Chat reads `.md` locally and appends only `description` to the editable composer.
+  The user sends it through the existing `message` field of `/api/chat`; no new
+  chat contract is added. Tables go through `/api/uploads` and only selected IDs
+  accompany the message. Uploading does not send a message automatically.
+- A prose-only file skips the dataset endpoint. Table-only files remain attachable.
+  Message plus descriptions must fit the existing 4,000-character limit; the whole
+  batch is checked before uploading, without truncation. Failed chat requests
+  preserve the composed message and selected IDs for explicit retry. Data-space
+  uploads save tables only; files without tables receive `NO_COLUMNS`.
 
 ## 5. Adding a route without touching anyone else's file
 
@@ -482,6 +564,54 @@ export const allRoutes = [...dataRoutes, ...appRoutes, ...generateRoutes];
 - Application code never reads the filesystem and never makes its own network calls.
 
 ---
+
+### Appearance foundation — 2026-10-14
+
+This update supersedes the historical four-theme names below. The root attribute
+and shared preference API now accept only `light` and `dark`. Browser storage
+retains the `blocks:theme` key: `daylight`, `paper`, and `desk` migrate to `light`;
+`night` migrates to `dark`. Without a recognized stored preference, the initial
+appearance follows the system preference. Cross-tab theme notifications apply
+without writing back. `theme-init.js` runs before CSS on all three page shells.
+
+Existing visual variables remain available. Added tokens: `--surface-subtle`,
+`--on-accent`, `--finance-red`, `--finance-green`, `--radius-control`,
+`--radius-large`, `--text-data`, `--text-title`, `--line-body`, `--line-heading`,
+`--tracking-heading`, and `--tracking-label`. Financial direction remains
+independent of appearance through `data-convention`. UI component type identifiers
+remain untranslated; only display text is localized.
+
+### Desktop-only frontend scope — 2026-10-14
+
+The frontend targets desktop browsers. Layout, interaction design and acceptance
+checks cover desktop use only; mobile-specific breakpoints, touch-only styling
+and mobile viewport configuration have been removed. Normal desktop window
+resizing, text wrapping and chart resizing remain supported. Future frontend
+changes should follow this desktop-only scope.
+
+### Desktop workspace layout — 2026-10-14
+
+The shared shell keeps Create app, My Apps and Data in the left navigation;
+application detail routes remain under My Apps. `workspace-ui.ts` provides
+accessible tabs whose panels stay mounted, preserving form and result state.
+The app library filters and sorts the existing list locally and stores only
+its search/sort/view preferences in session storage. It does not infer task state.
+
+App details place run parameters/connections beside results, with separate tabs
+for history, comparison, schedules and source inspection. Existing run IDs,
+connection revisions and schedule version confirmation retain their meanings.
+Previous results remain visible while a new run is pending, with their timestamp.
+
+Chat keeps its composer and attachment nodes mounted during streaming updates.
+`chat.css` defines the desktop transcript/composer layout. Attachment file/sheet
+grouping adds optional `sourceFile` and `sheetName` metadata; requests still send
+only selected dataset IDs, with the existing five-table limit. Previews and
+statistics remain outside persisted chat metadata and model messages.
+
+Data uses the existing upload/preview endpoints, establishes the browser library
+cookie before catalogue requests, and preserves filters/selection in session
+storage. Only uploaded tables have a row-preview tab. Preview statistics are
+collapsed until requested. `workspace-ui.js` and `chat.css` are local assets.
 
 ## 6. Shared visual variables — owner: Cilian · `web/src/theme.css`
 

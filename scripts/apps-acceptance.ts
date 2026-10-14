@@ -214,13 +214,14 @@ async function main(): Promise<void> {
   try {
     const firstServer = await startServer(databasePath, evidenceDir);
     await checkCore(firstServer);
-    for (const path of ['/apps', '/apps/invented-missing', '/chat', '/chat/', '/data']) {
+    for (const path of ['/', '/apps', '/apps/invented-missing', '/chat', '/chat/', '/data', '/charts', '/screen-elements']) {
       const response = await request(firstServer, path);
       check(response.status === 200 && (await response.text()).includes('<title>Blocks</title>'),
         'Application navigation and refresh must serve the browser shell.');
     }
-    for (const path of ['/assets/app.js', '/assets/theme.css', '/assets/platform.css',
-      '/assets/i18n.js', '/assets/preferences.js', '/assets/chat-stream.js', '/assets/chat-screen.js']) {
+    for (const path of ['/assets/app.js', '/assets/theme-init.js', '/assets/workspace-ui.js', '/assets/chat.css', '/assets/theme.css', '/assets/platform.css',
+      '/assets/markdown-tables.js', '/assets/screen-controls.js', '/assets/upload-preview.js', '/assets/ui-icon.js', '/assets/desktop.css', '/assets/appearance.js', '/assets/pointer-motion.js', '/assets/SplitText.min.js', '/assets/gsap.min.js', '/assets/motion-runtime.js', '/assets/motion-elements.js', '/assets/workspace-motion.js', '/assets/workspace-motion.css', '/assets/theme-transition.js', '/assets/theme-transition.css',
+      '/assets/i18n.js', '/assets/preferences.js', '/assets/chat-stream.js', '/assets/chat-screen.js', '/assets/chat-upload.js']) {
       const response = await request(firstServer, path);
       check(response.status === 200 && (await response.text()).trim().length > 0, 'The browser shell must have its local assets.');
     }

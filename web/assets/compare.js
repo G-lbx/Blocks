@@ -74,6 +74,7 @@ function diffTable(rows, caption) {
     const body = node('tbody');
     for (const row of rows) {
         const tr = node('tr');
+        tr.dataset.changed = String(row.changed);
         const th = node('th', row.label);
         th.scope = 'row';
         tr.append(th, node('td', shown(row.left)), node('td', shown(row.right)), node('td', row.changed ? row.delta === undefined ? t('Changed') : String(row.delta) : t('Unchanged')));
@@ -128,13 +129,18 @@ export function createComparePanel(appId, request, labels = {}) {
             return;
         }
         const comparison = compareRuns(left, right);
+        const metadata = node('div', undefined, 'compare-summary');
         for (const [label, run] of [['A', left], ['B', right]]) {
-            output.append(node('p', t('Run {label}: {date} · {status} · Data as of {asOf}', { label, date: runDate(run.startedAt), status: statusText(run.status), asOf: run.asOfDate ?? run.result?.asOfDate ?? t('Not supplied') }), 'field-help'));
+            const card = node('section', undefined, 'compare-run-card');
+            card.append(node('h3', t(label === 'A' ? 'Run A' : 'Run B')), node('p', t('Run {label}: {date} · {status} · Data as of {asOf}', { label, date: runDate(run.startedAt), status: statusText(run.status), asOf: run.asOfDate ?? run.result?.asOfDate ?? t('Not supplied') }), 'field-help'));
+            card.append(node('p', t('App version: {version}', { version: run.appVersion.slice(0, 12) }), 'field-help'));
             if (run.failure ?? run.result?.failure)
-                output.append(node('p', `Run ${label}: ${(run.failure ?? run.result?.failure).message}`, 'notice'));
+                card.append(node('p', `Run ${label}: ${(run.failure ?? run.result?.failure).message}`, 'notice'));
             for (const warning of run.result?.warnings ?? [])
-                output.append(node('p', `Run ${label}: ${warning}`, 'notice'));
+                card.append(node('p', `Run ${label}: ${warning}`, 'notice'));
+            metadata.append(card);
         }
+        output.append(metadata);
         const settings = comparison.settings.filter((row) => row.changed).map((row) => ({ ...row, label: labels.settingsLabels?.[row.label] ?? row.label }));
         output.append(node('h3', t('Settings that differ')), settings.length ? diffTable(settings, t('Changed settings')) : node('p', t('The settings are identical.'), 'field-help'));
         if (!comparison.compatible) {
@@ -146,7 +152,7 @@ export function createComparePanel(appId, request, labels = {}) {
         if (!comparison.tables.length)
             output.append(node('p', t('No saved output values or tables are available.'), 'field-help'));
         for (const table of comparison.tables) {
-            const section = node('section');
+            const section = node('section', undefined, 'compare-output');
             section.append(node('h3', `${labels.outputLabels?.[table.name] ?? table.name}${table.scalar ? t(' · Single value') : ''}`), node('p', t('Run A: {left} rows · Run B: {right} rows · {changed} changed cells', { left: table.leftRows, right: table.rightRows, changed: table.changedCells }), 'field-help'));
             const changedColumns = table.columns.filter((column) => column.changed);
             if (changedColumns.length)
@@ -186,7 +192,7 @@ export function createComparePanel(appId, request, labels = {}) {
             feedback.replaceChildren();
             output.replaceChildren();
             if (runs.length < 2)
-                feedback.append(node('p', t('Save at least two runs to compare. Change the run settings above and run the application again.'), 'field-help'));
+                feedback.append(node('p', t('Save at least two runs to compare. Change the run settings and run the application again.'), 'field-help'));
             else
                 display();
         }
@@ -204,7 +210,6 @@ export function createComparePanel(appId, request, labels = {}) {
     refresh.addEventListener('click', () => { void load(); });
     // Load after the caller has mounted this panel.
     queueMicrotask(() => { if (panel.isConnected) {
-        heading.focus();
         void load();
     } });
     return panel;

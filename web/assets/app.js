@@ -1,5 +1,10 @@
+import { showExampleScreen } from "./screen-example.js";
 import { t, locale, statusText } from "./i18n.js";
+import { createTabs, filterApps } from "./workspace-ui.js";
+import { mountAppearance } from "./appearance.js";
 import { mountPreferences } from "./preferences.js";
+import { mountWorkspaceMotion } from "./workspace-motion.js";
+import { expandingTool, magneticButton } from "./motion-elements.js";
 import { showChatScreen } from "./chat-screen.js";
 import { ScreenControls } from "./screen-controls.js";
 import { createComparePanel } from "./compare.js";
@@ -17,6 +22,7 @@ const submitImport = requiredElement('submit-import');
 const closeImport = requiredElement('close-import');
 const cancelImport = requiredElement('cancel-import');
 let renderSequence = 0;
+let disposeExample;
 let runScreen;
 let selectedRunId;
 let importing = false;
@@ -24,6 +30,21 @@ let activeAppRuns = 0;
 let refreshLanguageAfterRun = false;
 let returnAppId;
 let importOpener = null;
+const libraryState = { query: '', sort: 'updated', layout: 'grid' };
+try {
+    const saved = JSON.parse(sessionStorage.getItem('blocks:library-view') ?? '{}');
+    if (typeof saved.query === 'string')
+        libraryState.query = saved.query;
+    if (['updated', 'created', 'name'].includes(saved.sort))
+        libraryState.sort = saved.sort;
+    if (saved.layout === 'list')
+        libraryState.layout = 'list';
+}
+catch { /* The library remains usable without browser storage. */ }
+function saveLibraryView() { try {
+    sessionStorage.setItem('blocks:library-view', JSON.stringify(libraryState));
+}
+catch { /* In-memory fallback. */ } }
 class LibraryRequestError extends Error {
     issues;
     code;
@@ -83,6 +104,7 @@ function navigate(path) {
         window.history.pushState(null, '', path);
     announcements.replaceChildren();
     void render(true);
+    requiredElement('main').scrollTop = 0;
 }
 async function request(path, options = {}, timeoutMs = 30_000) {
     const controller = new AbortController();
@@ -142,7 +164,7 @@ function listHeading() {
     const text = element('div');
     text.append(element('p', 'eyebrow', t('YOUR LIBRARY')), element('h1', undefined, t('My Apps')), element('p', undefined, t('A home for the apps you make your own.')));
     const actions = element('div', 'heading-actions');
-    actions.append(routeLink(t('Create app'), '/chat', 'button button-primary'), button(t('＋ Import app'), openImport, 'button button-secondary'));
+    actions.append(magneticButton(routeLink(t('Create app'), '/chat', 'button button-primary')), magneticButton(button(t('＋ Import app'), openImport, 'button button-secondary')));
     header.append(text, actions);
     return header;
 }
@@ -167,25 +189,71 @@ function showLibrary(apps, drafts) {
         view.append(empty);
         return;
     }
-    view.append(element('p', 'library-caption', t('{count} apps in your library', { count: apps.length })));
-    const grid = element('ul', 'app-grid');
-    for (const app of apps) {
-        const item = element('li');
-        const card = routeLink('', `/apps/${encodeURIComponent(app.id)}`, 'app-card', app.id);
-        card.dataset.appId = app.id;
-        card.setAttribute('aria-label', t('Open {name}', { name: app.name }));
-        card.append(appIcon(app.name), element('h2', undefined, app.name), element('p', undefined, app.description));
-        const footer = element('div', 'app-card-footer');
-        const arrow = element('span', 'open-arrow', '↗');
-        arrow.setAttribute('aria-hidden', 'true');
-        footer.append(element('span', undefined, t('Saved {date}', { date: dateLabel(app.createdAt) })), arrow);
-        card.append(footer);
-        item.append(card);
-        grid.append(item);
+    const tools = element('div', 'library-tools');
+    const searchLabel = element('label', 'run-setting', t('Find an app'));
+    const search = element('input');
+    search.type = 'search';
+    search.placeholder = t('Search apps');
+    search.value = libraryState.query;
+    searchLabel.append(search);
+    const sortLabel = element('label', 'run-setting', t('Sort by'));
+    const sort = element('select');
+    for (const [value, label] of [['updated', 'Recently updated'], ['created', 'Recently added'], ['name', 'Name']]) {
+        const option = element('option', undefined, t(label));
+        option.value = value;
+        sort.append(option);
     }
-    view.append(grid);
+    sort.value = libraryState.sort;
+    sortLabel.append(sort);
+    const layout = element('div', 'segmented-control');
+    layout.setAttribute('role', 'group');
+    layout.setAttribute('aria-label', t('Library view'));
+    const gridButton = button(t('Grid'), () => { libraryState.layout = 'grid'; refresh(); }, 'button button-secondary');
+    const listButton = button(t('List'), () => { libraryState.layout = 'list'; refresh(); }, 'button button-secondary');
+    layout.append(gridButton, listButton);
+    tools.append(searchLabel, sortLabel, layout);
+    const count = element('p', 'library-caption');
+    count.setAttribute('role', 'status');
+    const grid = element('ul', 'app-grid');
+    const noMatches = element('div', 'empty-state');
+    noMatches.append(element('h2', undefined, t('No apps match your search.')), button(t('Clear search'), () => { search.value = ''; libraryState.query = ''; refresh(); search.focus(); }, 'button button-secondary'));
+    function refresh() {
+        saveLibraryView();
+        grid.dataset.layout = libraryState.layout;
+        gridButton.setAttribute('aria-pressed', String(libraryState.layout === 'grid'));
+        listButton.setAttribute('aria-pressed', String(libraryState.layout === 'list'));
+        const shown = filterApps(apps, libraryState.query, libraryState.sort, locale());
+        count.textContent = t('{count} of {total} apps', { count: shown.length, total: apps.length });
+        grid.replaceChildren();
+        noMatches.hidden = shown.length !== 0;
+        grid.hidden = shown.length === 0;
+        for (const app of shown) {
+            const item = element('li');
+            const card = routeLink('', `/apps/${encodeURIComponent(app.id)}`, 'app-card', app.id);
+            card.dataset.cardSpotlight = '';
+            card.dataset.appId = app.id;
+            card.setAttribute('aria-label', t('Open {name}', { name: app.name }));
+            const copy = element('div', 'app-card-copy');
+            copy.append(element('h2', undefined, app.name), element('p', undefined, app.description));
+            const footer = element('div', 'app-card-footer');
+            const arrow = element('span', 'open-arrow', '↗');
+            arrow.setAttribute('aria-hidden', 'true');
+            footer.append(element('span', undefined, t('Updated {date}', { date: dateLabel(app.updatedAt) })), arrow);
+            const visual = element('div', 'card-visual');
+            visual.dataset.cursorImage = '';
+            visual.setAttribute('aria-hidden', 'true');
+            visual.append(appIcon(app.name));
+            card.append(visual, copy, footer);
+            item.append(card);
+            grid.append(item);
+        }
+    }
+    search.addEventListener('input', () => { libraryState.query = search.value; refresh(); });
+    sort.addEventListener('change', () => { libraryState.sort = sort.value; refresh(); });
+    view.append(tools, count, grid, noMatches);
+    refresh();
     if (drafts.length > 0) {
-        view.append(element('h2', undefined, t('Drafts')));
+        view.append(element('h2', 'draft-heading', t('Drafts')), element('p', 'muted', t('Drafts need review before they can become runnable apps.')));
         const draftGrid = element('ul', 'app-grid');
         for (const draft of drafts) {
             const item = element('li');
@@ -237,25 +305,20 @@ function showLibrary(apps, drafts) {
 function showApp(app) {
     const back = routeLink(t('← Back to My Apps'), '/apps', 'text-button detail-back');
     const header = element('header', 'detail-header');
-    header.append(appIcon(app.doc.meta.name), element('span', 'saved-badge', t('Saved to your library')), element('h1', undefined, app.doc.meta.name), element('p', undefined, app.doc.meta.description));
+    const copy = element('div', 'detail-title');
+    copy.append(element('p', 'eyebrow', t('Saved to your library')), element('h1', undefined, app.doc.meta.name), element('p', 'muted', app.doc.meta.description));
     const exportLink = element('a', 'button button-secondary', t('Export app'));
     exportLink.href = `/api/apps/${encodeURIComponent(app.id)}/export`;
-    header.append(exportLink);
-    const dates = element('dl', 'app-dates');
-    for (const [label, value] of [[t('Added to your library'), app.createdAt], [t('Last updated'), app.updatedAt]]) {
-        const group = element('div');
-        group.append(element('dt', undefined, label), element('dd', undefined, dateLabel(value)));
-        dates.append(group);
-    }
-    view.replaceChildren(back, header, dates);
+    const tools = element('div', 'heading-actions');
+    const inspect = button(t('Inspect · Where the data came from'), () => {
+        const tab = document.getElementById('app-workspace-tab-inspect');
+        tab?.click();
+        tab?.focus();
+    }, 'button button-secondary');
+    tools.append(expandingTool(exportLink, '↥'), expandingTool(inspect, '⌕'));
+    header.append(copy, tools);
+    view.replaceChildren(back, header);
     showRunWorkspace(app);
-    const compare = element('div');
-    view.append(button(t('Compare two runs'), () => {
-        compare.replaceChildren(createComparePanel(app.id, request, {
-            settingsLabels: Object.fromEntries(app.doc.params.map((param) => [param.key, param.label])),
-            outputLabels: Object.fromEntries(Object.values(app.doc.ui.elements).flatMap((item) => 'from' in item && typeof item.from === 'string' && 'label' in item && typeof item.label === 'string' ? [[item.from, item.label]] : [])),
-        }));
-    }, 'button button-secondary'), compare);
 }
 function inspectRun(run) {
     const inspect = element('details', 'screen-panel run-inspect');
@@ -385,13 +448,39 @@ function showRunWorkspace(app) {
     const workspace = element('section', 'run-workspace');
     const status = element('div');
     status.setAttribute('role', 'status');
-    const history = element('div');
-    const output = element('div');
+    const history = element('section', 'run-history');
+    const output = element('section', 'run-output');
+    const inspection = element('section', 'run-inspection');
+    const comparison = element('section');
+    const schedules = element('section');
+    const resultMeta = element('p', 'result-meta');
     const runNotices = element('div');
     const screenHost = element('div');
-    const runInspect = element('div');
-    output.append(element('h2', undefined, t('Application')), runNotices, screenHost, runInspect);
-    const controls = element('form', 'screen-panel');
+    output.append(element('h2', undefined, t('Application')), resultMeta, runNotices, screenHost);
+    inspection.append(element('p', 'field-help', t('Select a saved run to inspect its sources.')));
+    let compared = false;
+    let scheduled = false;
+    const tabs = createTabs('app-workspace', t('Application views'), [
+        { id: 'results', label: t('Results'), panel: output, activate: () => { if (runScreen)
+                mountScreenCharts(runScreen); } },
+        { id: 'history', label: t('Run history'), panel: history },
+        { id: 'compare', label: t('Compare'), panel: comparison, activate: () => {
+                if (compared)
+                    return;
+                compared = true;
+                comparison.append(createComparePanel(app.id, request, {
+                    settingsLabels: Object.fromEntries(app.doc.params.map((param) => [param.key, param.label])),
+                    outputLabels: Object.fromEntries(Object.values(app.doc.ui.elements).flatMap((item) => 'from' in item && typeof item.from === 'string' && (('label' in item && typeof item.label === 'string') || ('title' in item && typeof item.title === 'string'))
+                        ? [[item.from, 'label' in item ? String(item.label) : String(item.title)]] : [])),
+                }));
+            } },
+        { id: 'schedules', label: t('Scheduled tasks'), panel: schedules, activate: () => { if (!scheduled) {
+                scheduled = true;
+                schedules.append(schedulePanel(app));
+            } } },
+        { id: 'inspect', label: t('Inspect'), panel: inspection },
+    ]);
+    const controls = element('form', 'screen-panel run-controls');
     controls.append(element('h2', undefined, t('Run application')), element('p', 'field-help', t('Run with the settings below. Run changes apply once. Use Save connection and settings below to keep them for future runs.')));
     const readers = new Map();
     const inputs = [];
@@ -613,9 +702,26 @@ function showRunWorkspace(app) {
         }
         catch { /* The in-page request is already resolved. */ }
     };
+    function inspectDisplayedRun(...inspections) {
+        const dates = element('dl', 'app-dates');
+        for (const [label, value] of [[t('Added to your library'), app.createdAt], [t('Last updated'), app.updatedAt]]) {
+            const group = element('div');
+            group.append(element('dt', undefined, label), element('dd', undefined, dateLabel(value)));
+            dates.append(group);
+        }
+        for (const item of inspections)
+            if (item instanceof HTMLDetailsElement)
+                item.open = true;
+        inspection.replaceChildren(dates, ...inspections);
+    }
     let lastSuccessfulRun;
     const display = (run) => {
         selectedRunId = run.id;
+        const date = new Date(run.startedAt);
+        resultMeta.textContent = t('Showing run from {date} · {status}', { date: Number.isNaN(date.getTime()) ? run.startedAt : date.toLocaleString(locale()), status: statusText(run.status) });
+        resultMeta.dataset.status = run.status;
+        for (const item of Array.from(history.querySelectorAll('[data-run-id]')))
+            item.setAttribute('aria-pressed', String(item.dataset.runId === run.id));
         runNotices.replaceChildren();
         if (run.failure)
             runNotices.append(element('p', 'notice', t(run.failure.message)));
@@ -626,7 +732,7 @@ function showRunWorkspace(app) {
             runNotices.append(element('p', 'notice', t('This run failed. The dimmed values below are from the last displayed successful run ({date}). Your settings are retained.', { date: lastSuccessfulRun.startedAt })));
             const failedInspect = inspectRun(run);
             failedInspect.querySelector('summary').textContent = t('Inspect · Failed run attempt');
-            runInspect.replaceChildren(inspectRun(lastSuccessfulRun), failedInspect);
+            inspectDisplayedRun(inspectRun(lastSuccessfulRun), failedInspect);
             return;
         }
         if (runScreen)
@@ -644,7 +750,7 @@ function showRunWorkspace(app) {
         delete runScreen.dataset.stale;
         lastSuccessfulRun = run.result !== undefined && run.status !== 'failed' ? run : undefined;
         mountScreenCharts(runScreen);
-        runInspect.replaceChildren(inspectRun(run));
+        inspectDisplayedRun(inspectRun(run));
     };
     async function loadHistory(initial) {
         try {
@@ -725,11 +831,22 @@ function showRunWorkspace(app) {
                 runScreen = renderScreen(app.doc.ui, new Map(), embeddedControls);
                 screenHost.append(runScreen);
             }
-            history.replaceChildren(element('h3', undefined, t('Recent runs')));
+            history.replaceChildren(element('h2', undefined, t('Recent runs')), element('p', 'field-help', t('Times are shown in your browser time zone.')), reloadButton);
             if (!response.runs.length)
                 history.append(element('p', 'field-help', t('No saved runs yet.')));
-            for (const run of response.runs)
-                history.append(button(`${run.startedAt} · ${statusText(run.status)}`, () => display(run), 'button button-secondary'));
+            const timeline = element('ol', 'run-history-list');
+            for (const run of response.runs) {
+                const row = element('li');
+                const choose = button('', () => { display(run); tabs.select('results', true); }, 'run-history-choice');
+                const date = new Date(run.startedAt);
+                choose.append(element('span', 'run-status', statusText(run.status)), element('strong', undefined, Number.isNaN(date.getTime()) ? run.startedAt : date.toLocaleString(locale())), element('span', 'muted', t('Data as of {date}', { date: run.asOfDate ?? run.result?.asOfDate ?? t('Not supplied') })));
+                choose.dataset.runId = run.id;
+                choose.dataset.status = run.status;
+                choose.setAttribute('aria-pressed', String(run.id === selectedRunId));
+                row.append(choose);
+                timeline.append(row);
+            }
+            history.append(timeline);
             if (initial && response.runs[0]) {
                 const latest = response.runs.find((run) => run.id === selectedRunId) ?? response.runs[0];
                 if (latest.status === 'failed') {
@@ -778,6 +895,7 @@ function showRunWorkspace(app) {
                 resumeRunId = undefined;
                 status.replaceChildren(element('p', undefined, t('Run {status}{reused}.', { status: statusText(reply.record.status), reused: reply.reused ? t(' · saved result reused') : '' })));
                 display(reply.record);
+                tabs.select('results');
                 await loadHistory(false);
             }
             else if (reply.kind === 'needs_data') {
@@ -786,6 +904,7 @@ function showRunWorkspace(app) {
                 connectionRequired = true;
                 rememberDraft();
                 connection.open = true;
+                connection.querySelector('summary')?.focus();
                 status.replaceChildren(element('h3', undefined, t('Connect your data')), element('p', undefined, t(reply.issue.message)), element('p', 'field-help', reply.issue.code === 'NeedsBindingError' ? t('Choose an available dataset below, then save and run. No failed run was saved.') : t('Match the required columns below, then save and run. Your other entries are retained.')));
                 if ('problems' in reply.issue) {
                     const list = element('ul');
@@ -811,22 +930,59 @@ function showRunWorkspace(app) {
             }
         }
     }
-    controls.append(runButton, retryButton, reloadButton);
+    controls.append(runButton, retryButton);
     controls.addEventListener('submit', (event) => { event.preventDefault(); void submit(false); });
-    workspace.append(controls, status, connection, schedulePanel(app), history, output);
+    const setup = element('aside', 'run-setup');
+    setup.setAttribute('aria-label', t('Run settings'));
+    setup.append(controls, connection);
+    const results = element('div', 'run-main');
+    results.append(status, tabs.root);
+    history.append(element('h2', undefined, t('Recent runs')), reloadButton);
+    workspace.append(setup, results);
     view.append(workspace);
     void loadHistory(true);
 }
 async function render(moveFocus = false, importedId) {
     const sequence = ++renderSequence;
+    disposeExample?.();
+    disposeExample = undefined;
     if (runScreen)
         disposeScreenCharts(runScreen);
     runScreen = undefined;
     for (const link of Array.from(document.querySelectorAll('.nav-item, .data-nav-link'))) {
-        if (link.pathname === window.location.pathname)
+        if (link.pathname === (window.location.pathname.replace(/\/$/, '') || '/') || (link.pathname === '/apps' && window.location.pathname.startsWith('/apps/')))
             link.setAttribute('aria-current', 'page');
         else
             link.removeAttribute('aria-current');
+    }
+    const home = window.location.pathname === '/';
+    const label = document.querySelector('.workspace-label');
+    if (label) {
+        const key = window.location.pathname.startsWith('/apps/') ? 'My Apps' : { '/chat': 'Create app', '/apps': 'My Apps', '/data': 'Data space', '/charts': 'Charts', '/screen-elements': 'Components' }[window.location.pathname] ?? 'Your workspace';
+        label.dataset.i18n = key;
+        label.textContent = t(key);
+    }
+    document.body.dataset.view = home ? 'home' : 'workspace';
+    const skip = document.querySelector('.skip-link');
+    if (skip)
+        skip.href = home ? '#landing-main' : '#main';
+    requiredElement('landing-main').hidden = !home;
+    requiredElement('app-shell').hidden = home;
+    const preferences = document.querySelector('[data-preferences]');
+    if (preferences)
+        requiredElement(home ? 'home-tools' : 'workspace-tools').append(preferences);
+    requiredElement('main').dataset.page = /^\/chat\/?$/.test(window.location.pathname) ? 'chat' : 'workspace';
+    if (window.location.pathname === '/charts' || window.location.pathname === '/screen-elements') {
+        disposeExample = showExampleScreen(view, window.location.pathname === '/charts' ? 'charts' : 'components');
+        if (moveFocus)
+            focusPage();
+        return;
+    }
+    if (home) {
+        view.replaceChildren();
+        if (moveFocus)
+            requiredElement('landing-main').focus();
+        return;
     }
     if (/^\/chat\/?$/.test(window.location.pathname)) {
         showChatScreen(view, navigate);
@@ -839,7 +995,11 @@ async function render(moveFocus = false, importedId) {
     const match = /^\/apps\/([^/]+)\/?$/.exec(window.location.pathname);
     const loading = element('p', 'loading-message', match ? t('Opening your app…') : t('Loading your apps…'));
     loading.setAttribute('role', 'status');
-    view.replaceChildren(loading);
+    const placeholders = element('div', match ? 'run-workspace loading-placeholders' : 'app-grid loading-placeholders');
+    placeholders.setAttribute('aria-hidden', 'true');
+    for (let index = 0; index < (match ? 2 : 3); index++)
+        placeholders.append(element('div', 'loading-placeholder'));
+    view.replaceChildren(loading, placeholders);
     try {
         if (match?.[1]) {
             const id = decodeURIComponent(match[1]);
@@ -854,6 +1014,10 @@ async function render(moveFocus = false, importedId) {
             const { drafts } = await request('/api/drafts');
             if (sequence !== renderSequence)
                 return;
+            if (importedId) {
+                libraryState.query = '';
+                saveLibraryView();
+            }
             showLibrary(apps, drafts);
         }
         if (moveFocus)
@@ -939,13 +1103,14 @@ fileInput.addEventListener('change', () => { if (fileInput.files?.length)
     contentInput.value = ''; });
 contentInput.addEventListener('input', () => { if (contentInput.value.length > 0)
     fileInput.value = ''; });
+window.addEventListener('blocks:navigate', (event) => navigate(event.detail));
 window.addEventListener('popstate', () => {
     if (dialog.open && !importing)
         dialog.close();
     announcements.replaceChildren();
     void render(true);
 });
-for (const link of Array.from(document.querySelectorAll('.brand, .nav-item, .data-nav-link'))) {
+for (const link of Array.from(document.querySelectorAll('.brand, .nav-item, .data-nav-link, .landing-launch, .sidebar-previews a, .landing-nav a'))) {
     link.addEventListener('click', (event) => {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
             return;
@@ -957,7 +1122,11 @@ window.addEventListener('pagehide', () => { if (runScreen)
     disposeScreenCharts(runScreen); });
 window.addEventListener('pageshow', () => { if (runScreen)
     mountScreenCharts(runScreen); });
+// A full document load starts at home; subsequent navigation uses the History API.
+window.history.replaceState(null, '', '/');
 mountPreferences();
+mountAppearance();
+mountWorkspaceMotion(document.body);
 window.addEventListener('blocks:language', () => {
     if (activeAppRuns)
         refreshLanguageAfterRun = true;

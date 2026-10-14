@@ -238,6 +238,7 @@ export function renderChart(definition: Definition, result: Result | undefined, 
   let resize: ResizeObserver | undefined;
   let theme: MutationObserver | undefined;
   let mounted = false;
+  let needsRedraw = false;
   let generation = 0;
   const dispose = (): void => {
     generation += 1; mounted = false;
@@ -259,13 +260,17 @@ export function renderChart(definition: Definition, result: Result | undefined, 
         status.hidden = true;
       };
       const safeDraw = (): void => {
+        // A result tab can be hidden when the theme changes. Apply its new
+        // palette when it becomes visible, instead of only resizing old colors.
+        if (host.clientWidth === 0 || host.clientHeight === 0) { needsRedraw = true; return; }
+        needsRedraw = false;
         try { draw(); } catch {
           dispose(); status.hidden = false; status.textContent = t('The chart could not be displayed. Source values are available below.');
         }
       };
       resize = new ResizeObserver(() => {
         if (!host.isConnected) { dispose(); return; }
-        if (instance) instance.resize(); else safeDraw();
+        if (instance && !needsRedraw) instance.resize(); else safeDraw();
       });
       resize.observe(host);
       theme = new MutationObserver(safeDraw);

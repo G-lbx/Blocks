@@ -1,141 +1,85 @@
-// src/data/markdown-tables.ts
-// Parse pipe tables out of Markdown. One table becomes one dataset sheet.
-
+// Shared by the data layer and browser; keep this module free of Node imports.
+// One pipe table becomes one dataset sheet. The same scan removes table rows
+// from the builder description, so extraction and redaction cannot disagree.
 export type MarkdownTable = { name: string; headers: string[]; rows: string[][] };
+export type MarkdownDocument = { description: string; tables: MarkdownTable[] };
+export class MarkdownTableError extends Error {}
 
-function isSeparatorRow(cells: string[]): boolean {
-  return cells.length > 0 && cells.every((c) => /^:?-{3,}:?$/.test(c.trim()));
-}
-
-function splitRow(line: string): string[] {
-  let content = line.trim();
-  if (content.startsWith('|')) content = content.slice(1);
-  if (content.endsWith('|')) content = content.slice(0, -1);
+function splitRow(line: string): { cells: string[]; pipe: boolean } {
+  const content = line.trim();
   const cells: string[] = [];
-  let current = '';
-  let escaped = false;
-  for (const ch of content) {
-    if (escaped) {
-      current += ch;
-      escaped = false;
-      continue;
-    }
-    if (ch === '\\') {
-      escaped = true;
-      continue;
-    }
-    if (ch === '|') {
-      cells.push(current);
-      current = '';
-      continue;
-    }
-    current += ch;
+  let current = '', lastDelimiter = -1;
+  for (let index = 0; index < content.length; index++) {
+    const ch = content[index]!;
+    if (ch === '\\' && index + 1 < content.length) {
+      // Preserve escapes for cleanCell, while keeping escaped pipes in a cell.
+      current += ch + content[++index];
+    } else if (ch === '|') {
+      cells.push(current); current = ''; lastDelimiter = index;
+    } else current += ch;
   }
   cells.push(current);
-  return cells;
+  if (content.startsWith('|')) cells.shift();
+  if (lastDelimiter === content.length - 1 && lastDelimiter >= 0) cells.pop();
+  return { cells, pipe: lastDelimiter >= 0 };
 }
-
-/** Strip bold, italic, inline code, links and strikethrough from a cell. */
+function isSeparator(cells: string[]): boolean {
+  return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell.trim()));
+}
 function cleanCell(cell: string): string {
-  return cell
-    .trim()
+  // Only ASCII punctuation can be escaped in Markdown. In particular, do not
+  // turn a path such as C:\new\file into C:newfile or drop a trailing backslash.
+  const escaped: string[] = [];
+  return cell.trim()
+    .replace(/\\([!-/:-@\[-`{-~])/g, (_, value: string) => `\u0000${escaped.push(value) - 1}\u0000`)
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/~~([^~]+)~~/g, '$1');
+    .replace(/~~([^~]+)~~/g, '$1')
+    .replace(/\u0000(\d+)\u0000/g, (match, index: string) => escaped[Number(index)] ?? match);
 }
 
-export function parseMarkdownTables(markdown: string): MarkdownTable[] {
-  const lines = markdown.split(/\r?\n/);
-  const tables: MarkdownTable[] = [];
+/** Split prose from pipe tables. Fenced and indented code are not descriptions. */
+export function parseMarkdownDocument(markdown: string): MarkdownDocument {
+  const lines = markdown.replace(/^\uFEFF/, '').split(/\r\n?|\n/);
+  const tables: MarkdownTable[] = [], prose: string[] = [];
+  let fence: { marker: string; length: number } | undefined;
   let index = 0;
-  let inFence = false;
-
   while (index < lines.length) {
-    const line = lines[index] ?? '';
-    if (/^\s*```/.test(line)) {
-      inFence = !inFence;
-      index++;
-      continue;
+    const line = lines[index]!;
+    const opening = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      if (opening && opening[1]![0] === fence.marker && opening[1]!.length >= fence.length && !opening[2]!.trim()) fence = undefined;
+      index++; continue;
     }
-    if (inFence || !/^\s*\|/.test(line)) {
-      index++;
-      continue;
+    if (opening) { fence = { marker: opening[1]![0]!, length: opening[1]!.length }; index++; continue; }
+    if (/^( {4}|\t)/.test(line)) { index++; continue; }
+    const header = splitRow(line);
+    const separator = splitRow(lines[index + 1] ?? '');
+    if (!header.pipe || !isSeparator(separator.cells)) { prose.push(line); index++; continue; }
+    if (header.cells.length !== separator.cells.length) {
+      throw new MarkdownTableError(`Markdown table at line ${index + 1} has different header and separator column counts.`);
     }
-
-    const headers = splitRow(line).map(cleanCell);
-    if (headers.length === 0 || headers.every((h) => h === '')) {
-      index++;
-      continue;
-    }
-
-    const separator = lines[index + 1] ?? '';
-    if (!isSeparatorRow(splitRow(separator))) {
-      index++;
-      continue;
-    }
+    const headers = header.cells.map(cleanCell), rows: string[][] = [];
     index += 2;
-
-    const rows: string[][] = [];
     while (index < lines.length) {
-      const row = lines[index] ?? '';
-      if (/^\s*```/.test(row) || !/^\s*\|/.test(row)) break;
-      const cells = splitRow(row).map(cleanCell);
-      if (cells.length === headers.length && cells.some((c) => c !== '')) {
-        rows.push(cells);
+      const row = lines[index]!;
+      if (!row.trim() || /^ {0,3}(`{3,}|~{3,})/.test(row) || /^( {4}|\t)/.test(row)) break;
+      const parsed = splitRow(row);
+      if (!parsed.pipe) break;
+      if (parsed.cells.length > headers.length) {
+        // Reject the whole file before saving anything instead of discarding
+        // rows or silently truncating extra values.
+        throw new MarkdownTableError(`Markdown table row at line ${index + 1} has more cells than its header. Escape a literal pipe as \\|.`);
       }
+      rows.push(Array.from({ length: headers.length }, (_, column) => cleanCell(parsed.cells[column] ?? '')));
       index++;
     }
-
     tables.push({ name: `Table ${tables.length + 1}`, headers, rows });
   }
-
-  return tables;
+  return { description: prose.join('\n').replace(/\n{3,}/g, '\n\n').trim(), tables };
 }
-
-export type MarkdownDocument = {
-  description: string;
-  tables: MarkdownTable[];
-};
-
-/** Remove code fences and pipe-table blocks, keeping the prose as a description. */
-function stripTables(markdown: string): string {
-  const lines = markdown.split(/\r?\n/);
-  const kept: string[] = [];
-  let inFence = false;
-  let index = 0;
-
-  while (index < lines.length) {
-    const line = lines[index] ?? '';
-    if (/^\s*```/.test(line)) {
-      inFence = !inFence;
-      index++;
-      continue;
-    }
-    if (inFence) {
-      index++;
-      continue;
-    }
-    if (/^\s*\|/.test(line)) {
-      const next = lines[index + 1] ?? '';
-      if (isSeparatorRow(splitRow(next))) {
-        index += 2;
-        while (index < lines.length && /^\s*\|/.test(lines[index] ?? '')) index++;
-        continue;
-      }
-    }
-    kept.push(line);
-    index++;
-  }
-
-  return kept.join('\n').replace(/\n{3,}/g, '\n\n');
-}
-
-/** Split a Markdown document into its prose description and its pipe tables. */
-export function parseMarkdownDocument(markdown: string): MarkdownDocument {
-  return {
-    description: stripTables(markdown).trim(),
-    tables: parseMarkdownTables(markdown),
-  };
+export function parseMarkdownTables(markdown: string): MarkdownTable[] {
+  return parseMarkdownDocument(markdown).tables;
 }

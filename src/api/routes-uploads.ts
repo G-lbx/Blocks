@@ -3,16 +3,37 @@ import type { ErrorRequestHandler } from 'express';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, extname, join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { sameOrigin } from './same-origin.ts';
 import { datasetProfile } from '../platform/browser-profile.ts';
-import { registerUpload } from '../data/file-upload.ts';
-import { addUpload } from '../data/catalogue.ts';
+import { parseUploadFile } from '../data/file-upload.ts';
+import { MarkdownTableError } from '../data/markdown-tables.ts';
+import { addUpload, getUploadRows } from '../data/catalogue.ts';
 import { listUploads, saveUpload } from '../data/upload-store.ts';
+import { describeUpload, type UploadedSheet, type SkippedSheet } from '../platform/upload-preview.ts';
+import type { Dataset } from '../data/types.ts';
 
 export const uploadRouter = Router();
 
+uploadRouter.use('/api/uploads', (_request, response, next) => {
+  response.set('Cache-Control', 'no-store'); next();
+}, sameOrigin);
+
 uploadRouter.get('/api/uploads', (request, response) => {
   response.json({ datasets: listUploads(datasetProfile(request, request.query.profile)) });
+});
+
+uploadRouter.get('/api/uploads/:id/preview', (request, response) => {
+  const dataset = listUploads(datasetProfile(request, request.query.profile))
+    .find((item) => item.id === request.params.id);
+  if (!dataset) {
+    response.status(404).json({ error: { code: 'UPLOAD_NOT_FOUND', message: 'This uploaded table is not available in your workspace.' } }); return;
+  }
+  const rows = getUploadRows(dataset.id);
+  if (!rows) {
+    response.status(404).json({ error: { code: 'UPLOAD_NOT_FOUND', message: 'This uploaded table is not available in your workspace.' } }); return;
+  }
+  response.json(describeUpload(dataset, rows));
 });
 
 uploadRouter.post('/api/uploads', sameOrigin, raw({ type: () => true, limit: '20mb' }), async (request, response) => {
@@ -33,28 +54,44 @@ uploadRouter.post('/api/uploads', sameOrigin, raw({ type: () => true, limit: '20
   }
 
   const directory = await mkdtemp(join(tmpdir(), 'blocks-upload-'));
-  let upload;
+  let parsed;
   try {
     const path = join(directory, `file${extension}`);
     await writeFile(path, request.body);
     try {
-      upload = await registerUpload(path, name);
-    } catch {
-      response.status(400).json({ error: { code: 'INVALID_FILE', message: 'The file could not be read as a table.' } });
+      parsed = parseUploadFile(path);
+    } catch (error) {
+      response.status(400).json({ error: { code: 'INVALID_FILE', message: error instanceof MarkdownTableError ? error.message : 'The file could not be read as a table.' } });
       return;
     }
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
-  const { dataset, rows } = upload;
-  if (dataset.fields.length === 0 || dataset.fields.every((field) => !field.name.trim())) {
+  const usable = parsed.filter((sheet) => sheet.fields.some((field) => field.name.trim()));
+  if (!usable.length) {
     response.status(400).json({ error: { code: 'NO_COLUMNS', message: 'The file must have column headers.' } });
     return;
   }
-  saveUpload(dataset, rows, datasetProfile(request, request.query.profile));
-  addUpload(dataset, rows);
-  const blankCounts = dataset.fields.map((_, index) => rows.reduce((total, row) => total + (row[index] === undefined || row[index] === null || row[index]!.trim() === '' ? 1 : 0), 0));
-  response.status(201).json({ dataset, blankCounts, preview: { columns: dataset.fields.map((field) => field.name), rows: rows.slice(0, 5) } });
+  const skippedSheets: SkippedSheet[] = parsed.filter((sheet) => !sheet.fields.some((field) => field.name.trim()))
+    .map((sheet) => ({ sheetName: sheet.name, reason: 'NO_COLUMNS' }));
+  const sheets: UploadedSheet[] = [];
+  const profile = datasetProfile(request, request.query.profile);
+  for (const sheet of usable) {
+    const dataset: Dataset = {
+      id: `user:${randomUUID()}`, name: parsed.length === 1 ? name : `${name.slice(0, 40)} · ${sheet.name}`.slice(0, 80),
+      source: 'upload', fields: sheet.fields, rowCount: sheet.rows.length,
+    };
+    try { saveUpload(dataset, sheet.rows, profile); }
+    catch { skippedSheets.push({ sheetName: sheet.name, reason: 'SAVE_FAILED' }); continue; }
+    addUpload(dataset, sheet.rows);
+    sheets.push({ sheetName: sheet.name, ...describeUpload(dataset, sheet.rows) });
+  }
+  if (!sheets.length) {
+    response.status(500).json({ error: { code: 'UPLOAD_FAILED', message: 'The upload could not be stored or read. Please try again.' } }); return;
+  }
+  // The first usable sheet keeps the existing single-table response contract.
+  const { dataset, blankCounts, preview, analysis, analysisWarning } = sheets[0]!;
+  response.status(201).json({ dataset, blankCounts, preview, analysis, ...(analysisWarning ? { analysisWarning } : {}), sheets, skippedSheets });
 });
 
 const handleError: ErrorRequestHandler = (error: unknown, _request, response, next) => {

@@ -97,8 +97,11 @@ an empty library. The home page and `/health` remain available.
 
 ## Appearance and language
 
-Use the **Theme** and **Language** selectors in the page header. The four themes
-are Daylight, Night, Paper and Desk. English and 中文 apply to the platform's
+Use the **Theme** and **Language** selectors in the page header. The two themes
+are Light and Dark. On a first visit without a saved theme, the system appearance
+selects Light or Dark. A saved selection takes precedence. Legacy Daylight, Paper
+and Desk preferences migrate to Light; Night migrates to Dark. Appearance is
+applied before stylesheet loading on workspace and example pages. English and 中文 apply to the platform's
 navigation, controls, statuses, chart controls and examples. Preferences persist
 in this browser and synchronize across tabs on the same origin. If browser
 storage is unavailable, they still work for the current page.
@@ -116,11 +119,42 @@ follow-up questions. A successful build shows **Open app** and saves the app to
 this browser's My Apps library. Further requests in the same conversation update
 that app. A failed build can provide a link to a retained draft.
 
-Use **Attach files** or drag CSV, TSV or Excel files into the page: up to five
-files per message, each at most 20 MiB. Only metadata (names, columns, types and
-counts) is attached to the builder request; file rows stay in the workspace.
+Use **Attach files** or drag CSV, TSV, Excel or Markdown files into the page: up to five
+files per upload action, each at most 20 MiB. Every usable worksheet is saved
+separately. Select up to five tables per message using the checkboxes: one
+worksheet counts as one table, even when several come from one Excel file.
+Single-table uploads are selected automatically if there is room; multi-sheet
+uploads require an explicit choice. Uncheck a table to make room for another.
+Only metadata (names, columns, types and counts) is attached to the builder
+request; file rows stay in the workspace.
 Use uploads instead of pasting data rows into messages. Uploaded datasets also
 appear in Data and the app's connection choices for this browser profile.
+
+For Markdown (`.md`), chat adds the prose description to the message box for you
+to review and edit before sending. Each pipe table is saved as a separate table;
+select the tables to attach as usual. Prose-only files do not create datasets.
+The combined message must be at most 4,000 characters; oversized descriptions are
+rejected before upload, never truncated. Data-space Markdown uploads save tables
+only. Missing table cells become empty strings; extra cells produce a line-numbered
+error instead of silently losing data. Escape literal pipes inside a cell as `\|`.
+
+Expand a table's name to see the first five rows and full-table column statistics:
+numeric count, minimum, maximum, mean, sum, empty cells and outlier count. Outliers
+are values more than three population standard deviations from the mean. Empty
+cells mean missing cells or empty strings; whitespace-only strings retain the
+data layer's existing behavior. These summaries are hints to inspect, not proof
+that a value is wrong. The view shows up to 50 preview columns and 200 statistics
+columns, with a notice if additional columns exist. Rows and statistics are only
+shown to the user, never attached to the builder or saved in browser session
+storage. Refresh/restart reloads previews from the saved upload through its owning
+profile.
+
+Empty sheets without headers are reported as skipped; header-only sheets remain
+available. A malformed workbook is rejected before saving. If some sheets fail
+to save, the UI names them while retaining the successful tables. If analysis
+fails (for example, a large table exceeds the current analyser's argument limit,
+or a sum overflows), a clear message replaces the statistics; the table stays
+usable. There is no automatic retry of a partially saved workbook.
 
 Enter sends, Shift+Enter adds a line, and **Stop** cancels waiting for the current
 request. If a connection ends unexpectedly, check My Apps before sending again:
@@ -134,6 +168,48 @@ the UI reports that AI is not configured; it does not generate a fake app. See
 `.env.example` for configuration names. Do not enter service keys in chat.
 
 ## Development checks
+
+### Desktop frontend phase two — manual acceptance
+
+Restart the local server after updating the explicit asset routes, then reload
+the browser. Use a desktop window (1280 pixels wide or wider is recommended).
+Visual acceptance is performed by the user; automated checks below are separate.
+
+1. Navigate between Create app, My Apps and Data using the left sidebar. Open
+   an app and confirm My Apps remains selected. Check light/dark and English/中文.
+2. Import `test/fixtures/desktop-workspace.fin.json`. This contains invented
+   values and requires neither a data provider nor AI credentials. Search by
+   `Desktop`, switch Grid/List, change the sort, and return from its detail page.
+   Search/sort/view choices should remain. A nonmatching search offers Clear search.
+3. Open the imported app: results are on the left, parameters/connections on the
+   right. Run with Example multiplier 1, then 2: totals are 30 and 60; bars and
+   table amounts are 10/20 and 20/40. The previous result remains during loading.
+   Select a run in Run history, then open Compare; choosing the two runs shows
+   multiplier 1 → 2 and total 30 → 60 (B − A = 30 when A is the first run).
+   Inspect shows the selected run's settings and provenance. This fixture has no
+   schedules, so Scheduled tasks shows the explicit no-trigger state.
+4. For an existing app with data requirements, run it without a valid binding.
+   The connection panel should open with missing requirements. Match columns and
+   Save and run. Switching result tabs must preserve parameter drafts. Existing
+   scheduled applications retain Pause/Resume and version-confirmation controls.
+5. In Create app, type several lines (Shift+Enter inserts a line) and check the
+   composer grows to a limit. Upload `test/fixtures/invented-upload-review.xlsx`:
+   six usable sheets appear under their file, the empty sheet is reported, and
+   at most five tables can be selected. Expanding a preview or changing a
+   selection must not reset other expanded previews; statistics open separately.
+   The tray scrolls without hiding Send. With AI configured, send a request and
+   check streaming updates, Stop and Open app. Reading older messages must not
+   force a scroll; a new-message shortcut appears when a reply arrives.
+6. In Data, upload the same fictional workbook and check the saved-table feedback.
+   Select Numbers, open Preview and statistics, and expand Column statistics:
+   12 rows, 3 columns, amount minimum 0, maximum 1000, sum 1000, one outlier.
+   Search/filter, refresh, navigate away/back, and confirm the selection remains
+   when it matches the filter. Provider datasets show metadata fields only.
+
+The isolated fictional chat server can also be used for user acceptance:
+`node scripts/workspace-acceptance.ts --serve`. Open the loopback URL it prints.
+It uses temporary storage and a mock model; `ask fixture` yields a question and
+`slow fixture` allows testing Stop. This does not validate the real AI service.
 
 With Node.js 24.11.0 or later active, install dependencies after pulling team
 updates and run the required pre-commit checks:
@@ -161,9 +237,9 @@ configuration in `scripts/tsconfig.web.json`. Keep the existing dependencies and
 scripts when adding packages. After changing a browser entry or its renderer, run
 `npm run build:web` with development dependencies already installed, and commit
 all generated files in `web/assets/` alongside the source. `npm run check:web`
-checks the ten application modules (`app`, `screen-elements`, `screen-example`,
-`charts`, `compare`, `data-screen`, `i18n`, `preferences`, `chat-stream` and
-`chat-screen`), the ECharts browser distribution and its license and notice files.
+checks every browser module listed in `scripts/build-web.mjs`, including the
+shared Markdown parser, embedded controls, upload previews, desktop appearance and
+motion modules, plus local ECharts/GSAP distributions and their license notices.
 The build uses native browser modules and the existing TypeScript compiler,
 rewriting local `.ts` imports to `.js`. It copies the already-installed, declared
 ECharts version; it installs and downloads nothing. It does not replace type
@@ -184,10 +260,23 @@ stream decoding and translation helpers. It uses an invented model, files and
 temporary database, rejects external fetches, and does not exercise the real AI
 service. It requires permission to listen on a loopback port.
 
-Manual acceptance for this change: switch all four themes with a chart open;
+For manual multi-sheet acceptance, upload `test/fixtures/invented-upload-review.xlsx`.
+It contains only invented values: six usable tables and one empty sheet. Confirm
+that `Empty` is reported as skipped, all six usable tables appear, and selecting
+five prevents selecting a sixth until one is unchecked. Expand `Numbers`: 12
+rows, 3 columns, amount minimum 0, maximum 1000, mean 83.3333333333333, sum 1000,
+one amount outlier, and one empty note cell. The first five preview amounts are
+zero, demonstrating that statistics cover rows beyond the preview. `Headers only`
+has zero data rows. Refresh and reopen the previews, then restart the server and
+repeat. Also upload `invented-single-upload.xlsx` from the same fixture directory
+and a small invented CSV; each should select its sole table when there is room.
+Check English/中文, light/dark themes and keyboard checkbox/expand controls in a
+desktop browser. These are expected results, not a claim that visual acceptance ran.
+
+Manual acceptance for this change: switch light/dark themes with a chart open;
 switch English/中文 on My Apps, Data, chat and an app's run/compare views; refresh
 to check preference persistence; send a chat request, answer a question, attach a
-file, open the built app and request an update; check keyboard and narrow-screen
+file, open the built app and request an update; check keyboard controls and desktop
 layouts. Automated checks do not substitute for this visual acceptance.
 
 ## Screen elements — user-reported manual acceptance
@@ -230,7 +319,7 @@ engine's `want` option, including those not marked as key steps.
 
 When acceptance is authorized, check all five element types, the table's
 document labels and 5/3 row pagination, a count of 8, an average move of -1.86%,
-missing values, grouped notes, keyboard navigation and a narrow viewport. These
+missing values, grouped notes, keyboard navigation and desktop layouts. These
 numbers are static expectations, not recorded test results. Missing-result,
 empty-result and unsafe-text/link handling also require acceptance. Stop on any
 failure. The previously deferred NodeList type error remains outside this change.
@@ -284,7 +373,8 @@ Manual acceptance checklist (expected values, not recorded results):
    is flat; January 8 has no candle; January 9 rises and January 12 falls.
 5. The heatmap has three days and three groups, eight numeric cells and one gap
    (Birch, January 6). Amber on January 6 is a real zero. Scores range from -4 to 4.
-6. Resize to a narrow viewport; charts fit their panels and panels form one column.
+6. Resize the desktop browser window; charts fit their panels and retain the
+   document-defined column layout.
    Refresh, follow Back to My Apps, then use browser Back to check restoration.
 7. Recheck `/screen-elements` and `/gate1`. My Apps continues to open saved details.
 

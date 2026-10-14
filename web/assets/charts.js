@@ -267,6 +267,7 @@ export function renderChart(definition, result, headingLevel) {
     let resize;
     let theme;
     let mounted = false;
+    let needsRedraw = false;
     let generation = 0;
     const dispose = () => {
         generation += 1;
@@ -296,6 +297,13 @@ export function renderChart(definition, result, headingLevel) {
                 status.hidden = true;
             };
             const safeDraw = () => {
+                // A result tab can be hidden when the theme changes. Apply its new
+                // palette when it becomes visible, instead of only resizing old colors.
+                if (host.clientWidth === 0 || host.clientHeight === 0) {
+                    needsRedraw = true;
+                    return;
+                }
+                needsRedraw = false;
                 try {
                     draw();
                 }
@@ -310,7 +318,7 @@ export function renderChart(definition, result, headingLevel) {
                     dispose();
                     return;
                 }
-                if (instance)
+                if (instance && !needsRedraw)
                     instance.resize();
                 else
                     safeDraw();

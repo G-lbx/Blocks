@@ -56,7 +56,7 @@ function diffTable(rows: Difference[], caption: string): HTMLElement {
   const table = node('table', undefined, 'screen-data-table'); table.append(node('caption', caption));
   const header = node('tr'); for (const label of [t('Field'), t('Run A'), t('Run B'), t('Difference (B − A)')]) { const th = node('th', label); th.scope = 'col'; header.append(th); }
   const head = node('thead'); head.append(header); const body = node('tbody');
-  for (const row of rows) { const tr = node('tr'); const th = node('th', row.label); th.scope = 'row'; tr.append(th, node('td', shown(row.left)), node('td', shown(row.right)), node('td', row.changed ? row.delta === undefined ? t('Changed') : String(row.delta) : t('Unchanged'))); body.append(tr); }
+  for (const row of rows) { const tr = node('tr'); tr.dataset.changed = String(row.changed); const th = node('th', row.label); th.scope = 'row'; tr.append(th, node('td', shown(row.left)), node('td', shown(row.right)), node('td', row.changed ? row.delta === undefined ? t('Changed') : String(row.delta) : t('Unchanged'))); body.append(tr); }
   table.append(head, body); scroll.append(table); return scroll;
 }
 export type CompareLabels = { settingsLabels?: Record<string, string>; outputLabels?: Record<string, string> };
@@ -89,18 +89,23 @@ export function createComparePanel(appId: string, request: <T>(path: string) => 
     if (!left || !right) return;
     if (left.id === right.id) { output.append(node('p', t('Choose two different runs.'), 'notice')); return; }
     const comparison = compareRuns(left, right);
+    const metadata = node('div', undefined, 'compare-summary');
     for (const [label, run] of [['A', left], ['B', right]] as const) {
-      output.append(node('p', t('Run {label}: {date} · {status} · Data as of {asOf}', { label, date: runDate(run.startedAt), status: statusText(run.status), asOf: run.asOfDate ?? run.result?.asOfDate ?? t('Not supplied') }), 'field-help'));
-      if (run.failure ?? run.result?.failure) output.append(node('p', `Run ${label}: ${(run.failure ?? run.result?.failure)!.message}`, 'notice'));
-      for (const warning of run.result?.warnings ?? []) output.append(node('p', `Run ${label}: ${warning}`, 'notice'));
+      const card = node('section', undefined, 'compare-run-card');
+      card.append(node('h3', t(label === 'A' ? 'Run A' : 'Run B')), node('p', t('Run {label}: {date} · {status} · Data as of {asOf}', { label, date: runDate(run.startedAt), status: statusText(run.status), asOf: run.asOfDate ?? run.result?.asOfDate ?? t('Not supplied') }), 'field-help'));
+      card.append(node('p', t('App version: {version}', { version: run.appVersion.slice(0, 12) }), 'field-help'));
+      if (run.failure ?? run.result?.failure) card.append(node('p', `Run ${label}: ${(run.failure ?? run.result?.failure)!.message}`, 'notice'));
+      for (const warning of run.result?.warnings ?? []) card.append(node('p', `Run ${label}: ${warning}`, 'notice'));
+      metadata.append(card);
     }
+    output.append(metadata);
     const settings = comparison.settings.filter((row) => row.changed).map((row) => ({ ...row, label: labels.settingsLabels?.[row.label] ?? row.label }));
     output.append(node('h3', t('Settings that differ')), settings.length ? diffTable(settings, t('Changed settings')) : node('p', t('The settings are identical.'), 'field-help'));
     if (!comparison.compatible) { output.append(node('p', t('These runs used different app versions. Settings can be compared, but result differences are unavailable. Choose runs from the same version.'), 'notice')); return; }
     if (!left.result || !right.result) output.append(node('p', t('One run has no saved results. Missing values are labelled below.'), 'notice'));
     if (!comparison.tables.length) output.append(node('p', t('No saved output values or tables are available.'), 'field-help'));
     for (const table of comparison.tables) {
-      const section = node('section'); section.append(node('h3', `${labels.outputLabels?.[table.name] ?? table.name}${table.scalar ? t(' · Single value') : ''}`), node('p', t('Run A: {left} rows · Run B: {right} rows · {changed} changed cells', { left: table.leftRows, right: table.rightRows, changed: table.changedCells }), 'field-help'));
+      const section = node('section', undefined, 'compare-output'); section.append(node('h3', `${labels.outputLabels?.[table.name] ?? table.name}${table.scalar ? t(' · Single value') : ''}`), node('p', t('Run A: {left} rows · Run B: {right} rows · {changed} changed cells', { left: table.leftRows, right: table.rightRows, changed: table.changedCells }), 'field-help'));
       const changedColumns = table.columns.filter((column) => column.changed);
       if (changedColumns.length) section.append(diffTable(changedColumns, t('Column differences')));
       section.append(node('p', t('Rows are compared by position; columns are matched by name. A change in row order also counts as a difference.'), 'field-help'));
@@ -119,11 +124,11 @@ export function createComparePanel(appId: string, request: <T>(path: string) => 
         for (const run of runs) { const option = node('option', optionLabels.get(run.id)!); option.value = run.id; select.append(option); }
         select.value = runs.some((run) => run.id === previous[index]) ? previous[index]! : runs[index === 0 ? 1 : 0]?.id ?? '';
       });
-      feedback.replaceChildren(); output.replaceChildren(); if (runs.length < 2) feedback.append(node('p', t('Save at least two runs to compare. Change the run settings above and run the application again.'), 'field-help')); else display();
+      feedback.replaceChildren(); output.replaceChildren(); if (runs.length < 2) feedback.append(node('p', t('Save at least two runs to compare. Change the run settings and run the application again.'), 'field-help')); else display();
     } catch (error) { feedback.replaceChildren(node('p', error instanceof Error ? error.message : t('Saved runs could not be loaded. Try Refresh runs.'), 'notice')); }
     finally { loading = false; refresh.disabled = false; selects.forEach((select) => { select.disabled = runs.length < 2; }); panel.setAttribute('aria-busy', 'false'); }
   }
   selects.forEach((select) => select.addEventListener('change', display)); refresh.addEventListener('click', () => { void load(); });
   // Load after the caller has mounted this panel.
-  queueMicrotask(() => { if (panel.isConnected) { heading.focus(); void load(); } }); return panel;
+  queueMicrotask(() => { if (panel.isConnected) { void load(); } }); return panel;
 }

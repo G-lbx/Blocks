@@ -1,7 +1,8 @@
-import { uploadCard, readUploadPacket, rememberUploadPreview, metadataChatState, chatRequestBody } from "./upload-preview.js";
-import { t } from "./i18n.js";
+import { t, getLanguage } from "./i18n.js";
+import { revealNewContent } from "./motion-runtime.js";
 import { readChatStream } from "./chat-stream.js";
-const previews = new Map();
+import { readUploadPacket } from "./upload-preview.js";
+import { uploadMetadata, uploadSummary, uploadWorkbook, cacheUploadPreview, selectTable, chatPayload, MAX_ATTACHED_TABLES, UPLOAD_ACCEPT, prepareChatUploads, appendDescription, metadataChatState, clearUploadPreviews } from "./chat-upload.js";
 const key = 'blocks:chat:v1';
 let state = { messages: [], input: '', attachments: [] };
 try {
@@ -21,6 +22,7 @@ let active;
 let uploading = false;
 let progress = '';
 let error = '';
+let uploadNotices = [];
 let view;
 let navigate;
 const save = () => { try {
@@ -50,113 +52,117 @@ function link(label, path) {
     } });
     return el;
 }
-function uploadSummary(file) { return uploadCard(file, previews.get(file.id)); }
+let mounted;
 function redraw() { if (view?.isConnected && /^\/chat\/?$/.test(location.pathname))
     draw(); }
-function draw() {
-    if (!view)
-        return;
-    const focused = document.activeElement?.id === 'chat-message';
-    const position = focused ? document.activeElement.selectionStart : undefined;
+function grow(input) {
+    input.style.height = 'auto';
+    input.style.height = `${Math.min(160, Math.max(64, input.scrollHeight))}px`;
+}
+function messageElement(message) {
+    const article = node('article', undefined, `chat-message chat-${message.role}`);
+    article.append(node('p', t(message.role === 'user' ? 'You' : 'Blocks'), 'chat-speaker'));
+    if (message.text)
+        article.append(node('p', message.system ? t(message.text) : message.text, 'chat-prose'));
+    for (const file of message.files ?? [])
+        article.append(uploadSummary(file));
+    if (message.built) {
+        const card = node('div', undefined, 'chat-app-card');
+        card.append(node('span', t(message.built.updated ? 'App updated' : 'App created'), 'saved-badge'), node('h3', message.built.name), node('p', message.built.description), link('Open app', `/apps/${encodeURIComponent(message.built.appId)}`));
+        article.append(card);
+    }
+    if (message.draftId)
+        article.append(link('View drafts in My Apps', '/apps'));
+    return article;
+}
+function mount() {
     const section = node('section', undefined, 'chat-screen');
     const heading = node('header', undefined, 'page-heading');
     const title = node('div');
     title.append(node('p', 'BLOCKS', 'eyebrow'), node('h1', t('Create app')));
-    const fresh = button('New conversation', () => { previews.clear(); state = { messages: [], input: '', attachments: [] }; progress = ''; error = ''; save(); redraw(); document.getElementById('chat-message')?.focus(); });
-    fresh.disabled = !!active || uploading;
+    const fresh = button('New conversation', () => {
+        clearUploadPreviews();
+        state = { messages: [], input: '', attachments: [] };
+        progress = '';
+        error = '';
+        uploadNotices = [];
+        mounted = undefined;
+        save();
+        redraw();
+        document.getElementById('chat-message')?.focus();
+    });
     heading.append(title, fresh);
     section.append(heading);
-    if (!state.messages.length) {
-        const welcome = node('div', undefined, 'chat-welcome');
-        welcome.append(node('div', '✦', 'chat-mark'), node('h2', t('What would you like to build?')), node('p', t('Describe the task. Blocks will ask what it needs, then build an app you can keep using.')));
-        const suggestions = node('div', undefined, 'chat-suggestions');
-        for (const suggestion of ['Show a daily chart for the companies I follow.', 'Summarise my spreadsheet in a table and a few key numbers.', 'Compare companies using the metrics I choose.']) {
-            const item = button(suggestion, () => { state.input = t(suggestion); save(); redraw(); document.getElementById('chat-message')?.focus(); });
-            item.disabled = !!active;
-            suggestions.append(item);
-        }
-        welcome.append(suggestions);
-        section.append(welcome);
-    }
     const transcript = node('div', undefined, 'chat-transcript');
     transcript.id = 'chat-transcript';
-    transcript.setAttribute('role', 'log');
-    transcript.setAttribute('aria-live', 'polite');
-    transcript.setAttribute('aria-label', t('Message'));
-    for (const message of state.messages) {
-        const article = node('article', undefined, `chat-message chat-${message.role}`);
-        article.append(node('p', t(message.role === 'user' ? 'You' : 'Blocks'), 'chat-speaker'));
-        if (message.text)
-            article.append(node('p', message.system ? t(message.text) : message.text, 'chat-prose'));
-        for (const file of message.files ?? [])
-            article.append(uploadSummary(file));
-        if (message.built) {
-            const card = node('div', undefined, 'chat-app-card');
-            card.append(node('span', t(message.built.updated ? 'App updated' : 'App created'), 'saved-badge'), node('h3', message.built.name), node('p', message.built.description), link('Open app', `/apps/${encodeURIComponent(message.built.appId)}`));
-            article.append(card);
-        }
-        if (message.draftId)
-            article.append(link('View drafts in My Apps', '/apps'));
-        transcript.append(article);
+    transcript.tabIndex = 0;
+    transcript.setAttribute('role', 'region');
+    transcript.setAttribute('aria-label', t('Conversation'));
+    const welcome = node('div', undefined, 'chat-welcome');
+    welcome.append(node('div', '✦', 'chat-mark'), node('h2', t('What would you like to build?')), node('p', t('Describe the task. Blocks will ask what it needs, then build an app you can keep using.')));
+    const suggestions = node('div', undefined, 'chat-suggestions');
+    for (const suggestion of ['Show a daily chart for the companies I follow.', 'Summarise my spreadsheet in a table and a few key numbers.', 'Compare companies using the metrics I choose.']) {
+        const item = button(suggestion, () => { if (active || uploading)
+            return; state.input = t(suggestion); save(); redraw(); input.focus(); }, 'button button-secondary suggestion-card');
+        const fill = node('span', undefined, 'suggestion-fill');
+        fill.setAttribute('aria-hidden', 'true');
+        const arrow = node('span', '↗', 'suggestion-arrow');
+        arrow.setAttribute('aria-hidden', 'true');
+        item.replaceChildren(fill, node('span', t(suggestion), 'suggestion-copy'), arrow);
+        suggestions.append(item);
     }
-    const status = node('p', active ? t(progress || 'Working on your app…') : '', 'chat-progress');
+    welcome.append(suggestions);
+    const messages = node('div', undefined, 'chat-messages');
+    messages.setAttribute('role', 'log');
+    messages.setAttribute('aria-live', 'polite');
+    messages.setAttribute('aria-relevant', 'additions');
+    const status = node('p', '', 'chat-progress');
     status.id = 'chat-progress';
     status.setAttribute('role', 'status');
-    transcript.append(status);
-    section.append(transcript);
+    transcript.append(welcome, messages, status);
+    const latest = button('New messages · Jump to latest', () => { transcript.scrollTop = transcript.scrollHeight; latest.hidden = true; }, 'button button-secondary chat-latest');
+    latest.hidden = true;
+    transcript.addEventListener('scroll', () => { if (transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 80)
+        latest.hidden = true; });
     const form = node('form', undefined, 'chat-composer');
-    const label = node('label', t('Message'));
+    const label = node('label', t('Message'), 'screen-visually-hidden');
     label.htmlFor = 'chat-message';
-    label.className = 'screen-visually-hidden';
     const input = node('textarea');
     input.id = 'chat-message';
-    input.rows = 3;
+    input.rows = 2;
     input.maxLength = 4000;
-    input.value = state.input;
     input.placeholder = t('Describe an app, or ask for a change…');
-    input.disabled = !!active;
-    input.setAttribute('aria-describedby', 'chat-privacy chat-file-help');
-    input.addEventListener('input', () => { state.input = input.value; save(); send.disabled = !!active || uploading || (!state.input.trim() && !state.attachments.length); });
+    input.setAttribute('aria-describedby', 'chat-input-help chat-file-help');
+    const send = node('button', t('Send'), 'button button-primary');
+    send.type = 'submit';
+    const counter = node('span', undefined, 'chat-counter');
+    input.addEventListener('input', () => { state.input = input.value; save(); grow(input); counter.textContent = `${input.value.length} / 4000`; send.disabled = !!active || uploading || (!state.input.trim() && !state.attachments.length); });
     input.addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
         event.preventDefault();
         if (!send.disabled)
             form.requestSubmit();
     } });
+    const tray = node('details', undefined, 'chat-attachment-tray');
+    const trayTitle = node('summary');
     const attachments = node('div', undefined, 'chat-attachments');
-    for (const file of state.attachments) {
-        const item = node('div', undefined, 'chat-attachment');
-        item.append(uploadSummary(file));
-        const remove = button('Remove attachment', () => { previews.delete(file.id); state.attachments = state.attachments.filter((upload) => upload.id !== file.id); save(); redraw(); });
-        remove.disabled = !!active || uploading;
-        item.append(remove);
-        attachments.append(item);
-    }
+    tray.append(trayTitle, attachments);
     const fileInput = node('input');
     fileInput.type = 'file';
     fileInput.multiple = true;
-    fileInput.accept = '.csv,.tsv,.xlsx,.xls,.xlsm';
+    fileInput.accept = UPLOAD_ACCEPT;
     fileInput.hidden = true;
     fileInput.addEventListener('change', () => { if (fileInput.files)
-        void uploadFiles(Array.from(fileInput.files)); });
-    const attach = button(uploading ? 'Uploading…' : 'Attach files', () => fileInput.click());
-    attach.disabled = !!active || uploading || state.attachments.length >= 5;
-    const send = node('button', t('Send'), 'button button-primary');
-    send.type = 'submit';
-    send.disabled = !!active || uploading || (!state.input.trim() && !state.attachments.length);
+        void uploadFiles(Array.from(fileInput.files)); fileInput.value = ''; });
+    const attach = button('Attach files', () => fileInput.click());
+    const stop = button('Stop', () => active?.abort());
+    stop.hidden = true;
     const actions = node('div', undefined, 'chat-actions');
-    actions.append(attach, fileInput);
-    const fileHelp = node('span', t('CSV or Excel · Up to 5 files · 20 MB each'), 'field-help');
-    fileHelp.id = 'chat-file-help';
-    actions.append(fileHelp);
-    if (active)
-        actions.append(button('Stop', () => active?.abort()));
-    else
-        actions.append(send);
-    const feedback = node('div');
+    const inputHelp = node('span', t('Enter to send · Shift + Enter for a new line'), 'field-help');
+    inputHelp.id = 'chat-input-help';
+    actions.append(attach, fileInput, inputHelp, counter, stop, send);
+    const feedback = node('div', undefined, 'chat-feedback');
     feedback.setAttribute('role', 'alert');
-    if (error)
-        feedback.append(node('p', t(error), 'notice'), link('Open My Apps', '/apps'));
-    form.append(label, input, attachments, actions, feedback);
+    form.append(tray, label, input, actions);
     form.addEventListener('submit', (event) => { event.preventDefault(); void submit(); });
     for (const type of ['dragover', 'dragenter'])
         section.addEventListener(type, (event) => { event.preventDefault(); form.classList.add('chat-drop'); });
@@ -164,15 +170,108 @@ function draw() {
         form.classList.remove('chat-drop'); });
     section.addEventListener('drop', (event) => { event.preventDefault(); form.classList.remove('chat-drop'); if (event.dataTransfer?.files.length)
         void uploadFiles(Array.from(event.dataTransfer.files)); });
-    const privacy = node('p', t('Files stay in this workspace. The builder sees column names, types and counts, not your rows. Attach files instead of pasting rows into chat.'), 'field-help');
-    privacy.id = 'chat-privacy';
-    section.append(form, privacy, node('p', t('Conversations expire after an hour of inactivity or a server restart. Saved apps remain in My Apps.'), 'field-help'));
+    const help = node('details', undefined, 'chat-help');
+    help.append(node('summary', t('Files and conversation privacy')));
+    const fileHelp = node('p', t('CSV, TSV, Excel or Markdown · 20 MB per file · Up to 5 selected tables per message'), 'field-help');
+    fileHelp.id = 'chat-file-help';
+    help.append(fileHelp, node('p', t('Markdown prose is added to your message for review. Tables are saved separately; only selected table IDs accompany your message.'), 'field-help'), node('p', t('Files stay in this workspace. The builder sees column names, types and counts, not your rows. Attach files instead of pasting rows into chat.'), 'field-help'), node('p', t('Conversations expire after an hour of inactivity or a server restart. Saved apps remain in My Apps.'), 'field-help'));
+    section.append(transcript, latest, feedback, form, help);
     view.replaceChildren(section);
-    if (focused && !active) {
-        input.focus();
-        if (position !== undefined)
-            input.setSelectionRange(position, position);
+    return { section, transcript, messages, welcome, input, send, stop, attach, fresh, tray, trayTitle, attachments, status, feedback, latest, counter,
+        messageCount: 0, attachmentKey: '', error: '', language: getLanguage() };
+}
+function draw() {
+    if (!view)
+        return;
+    const created = !mounted || !view.contains(mounted.section) || mounted.language !== getLanguage();
+    if (created)
+        mounted = mount();
+    const ui = mounted;
+    const follow = created || ui.transcript.scrollHeight - ui.transcript.scrollTop - ui.transcript.clientHeight < 80;
+    const added = state.messages.length > ui.messageCount;
+    const incoming = state.messages.slice(ui.messageCount).map(messageElement);
+    ui.messages.append(...incoming);
+    if (!created && follow)
+        void revealNewContent(incoming);
+    ui.messageCount = state.messages.length;
+    ui.welcome.hidden = state.messages.length > 0;
+    ui.status.textContent = active ? t(progress || 'Working on your app…') : '';
+    if (ui.input.value !== state.input) {
+        ui.input.value = state.input;
+        grow(ui.input);
     }
+    ui.input.disabled = !!active || uploading;
+    ui.counter.textContent = `${state.input.length} / 4000`;
+    ui.fresh.disabled = !!active || uploading;
+    ui.attach.disabled = !!active || uploading;
+    ui.attach.textContent = t(uploading ? 'Uploading…' : 'Attach files');
+    ui.send.hidden = !!active;
+    ui.stop.hidden = !active;
+    ui.send.disabled = !!active || uploading || (!state.input.trim() && !state.attachments.length);
+    const available = [...new Map([...(state.available ?? []), ...state.attachments].map((file) => [file.id, file])).values()];
+    ui.tray.hidden = !available.length && !uploadNotices.length;
+    ui.trayTitle.textContent = t('Saved tables: {saved} · Selected: {selected} / 5', { saved: available.length, selected: state.attachments.length });
+    const signature = JSON.stringify([available.map((file) => file.id), uploadNotices]);
+    if (ui.attachmentKey !== signature) {
+        ui.attachmentKey = signature;
+        ui.attachments.replaceChildren(node('p', t('Each worksheet counts as one table. All saved tables are also available in Data.'), 'field-help'));
+        const groups = new Map();
+        for (const file of available) {
+            const name = file.sourceFile || t('Saved tables');
+            const group = groups.get(name) ?? [];
+            group.push(file);
+            groups.set(name, group);
+        }
+        for (const [name, files] of groups) {
+            const group = node('section', undefined, 'chat-file-group');
+            group.append(node('h3', name));
+            for (const file of files) {
+                const item = node('div', undefined, 'chat-attachment');
+                const label = node('label', undefined, 'chat-table-choice');
+                const choice = node('input');
+                choice.type = 'checkbox';
+                choice.dataset.uploadId = file.id;
+                choice.setAttribute('aria-label', t('Attach {name}', { name: file.name }));
+                choice.addEventListener('change', () => {
+                    try {
+                        state.attachments = selectTable(state.attachments, file, choice.checked);
+                        error = '';
+                    }
+                    catch (cause) {
+                        error = cause.message;
+                    }
+                    save();
+                    redraw();
+                });
+                label.append(choice, node('span', t('Attach table')));
+                item.append(label, uploadSummary(file));
+                group.append(item);
+            }
+            ui.attachments.append(group);
+        }
+        for (const notice of uploadNotices)
+            ui.attachments.append(node('p', t(notice.key, { name: notice.name }), 'notice'));
+    }
+    for (const choice of Array.from(ui.attachments.querySelectorAll('input[data-upload-id]'))) {
+        choice.checked = state.attachments.some((file) => file.id === choice.dataset.uploadId);
+        choice.disabled = !!active || uploading || (!choice.checked && state.attachments.length >= MAX_ATTACHED_TABLES);
+    }
+    if (ui.error !== error) {
+        ui.error = error;
+        ui.feedback.replaceChildren();
+        if (error)
+            ui.feedback.append(node('p', t(error), 'notice'), link('Open My Apps', '/apps'));
+    }
+    if (follow)
+        ui.transcript.scrollTop = ui.transcript.scrollHeight;
+    else if (added) {
+        const wasHidden = ui.latest.hidden;
+        ui.latest.hidden = false;
+        if (wasHidden)
+            void revealNewContent([ui.latest]);
+    }
+    if (created)
+        grow(ui.input);
 }
 async function ready() {
     // This also establishes the HttpOnly browser library cookie on a direct /chat visit.
@@ -184,38 +283,36 @@ async function uploadFiles(files) {
     if (active || uploading)
         return;
     error = '';
-    if (files.length + state.attachments.length > 5) {
-        error = 'Attach at most 5 files per message.';
+    if (files.length > 5) {
+        error = 'Upload at most 5 files at a time.';
         redraw();
         return;
-    }
-    for (const file of files) {
-        if (!/\.(csv|tsv|xlsx|xls|xlsm)$/i.test(file.name)) {
-            error = 'Upload a CSV, TSV or Excel file.';
-            redraw();
-            return;
-        }
-        if (file.size > 20 * 1024 * 1024) {
-            error = 'Upload a file no larger than 20 MB.';
-            redraw();
-            return;
-        }
     }
     uploading = true;
     redraw();
     try {
+        const prepared = await prepareChatUploads(files, state.input);
         await ready();
-        for (const file of files) {
-            const response = await fetch(`/api/uploads?filename=${encodeURIComponent(file.name)}`, {
-                method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream', 'X-Blocks-Request': '1' }, body: file, signal: AbortSignal.timeout(90_000),
-            });
-            const result = await response.json();
-            if (!response.ok)
-                throw new Error(result.error?.message ?? 'The file could not be uploaded. Try again.');
-            const { upload, preview } = readUploadPacket(result);
-            if (preview)
-                rememberUploadPreview(previews, upload.id, preview);
-            state.attachments.push(upload);
+        for (const { file, description, hasTables } of prepared) {
+            if (hasTables) {
+                const uploaded = await uploadWorkbook(file);
+                const sheets = uploaded.sheets ?? [{ dataset: uploaded.dataset, blankCounts: uploaded.blankCounts, preview: uploaded.preview, analysis: uploaded.analysis }];
+                for (const sheet of sheets) {
+                    const metadata = uploadMetadata({ ...readUploadPacket(sheet).upload, sourceFile: file.name, ...('sheetName' in sheet && typeof sheet.sheetName === 'string' ? { sheetName: sheet.sheetName } : {}) });
+                    state.available = [...(state.available ?? []), metadata];
+                    cacheUploadPreview(sheet);
+                    if (sheets.length === 1 && !uploaded.skippedSheets?.length && state.attachments.length < MAX_ATTACHED_TABLES) {
+                        state.attachments = selectTable(state.attachments, metadata, true);
+                    }
+                }
+                for (const skipped of uploaded.skippedSheets ?? [])
+                    uploadNotices.push({ name: `${file.name} · ${skipped.sheetName}`,
+                        key: skipped.reason === 'NO_COLUMNS' ? 'Skipped {name}: no column headers.' : 'Could not save {name}. Other saved tables remain available below.' });
+            }
+            if (description) {
+                state.input = appendDescription(state.input, description);
+                uploadNotices.push({ name: file.name, key: 'Added Markdown description from {name}. Review it in the message before sending.' });
+            }
             save();
         }
     }
@@ -225,6 +322,8 @@ async function uploadFiles(files) {
     finally {
         uploading = false;
         redraw();
+        if (mounted?.section.isConnected)
+            mounted.tray.open = true;
     }
 }
 async function submit() {
@@ -248,13 +347,17 @@ async function submit() {
     state.attachments = [];
     save();
     redraw();
+    if (mounted?.section.isConnected) {
+        mounted.tray.open = false;
+        mounted.transcript.scrollTop = mounted.transcript.scrollHeight;
+    }
     const timer = window.setTimeout(() => controller.abort(), 11 * 60_000);
     let accepted = false;
     try {
         await ready();
         const response = await fetch('/api/chat', { method: 'POST', credentials: 'same-origin', signal: controller.signal,
             headers: { 'Content-Type': 'application/json', 'X-Blocks-Request': '1' },
-            body: chatRequestBody(message, files, previous),
+            body: JSON.stringify(chatPayload(message, previous, files)),
         });
         if (!response.ok) {
             const body = await response.json();
@@ -304,7 +407,8 @@ async function submit() {
         progress = '';
         save();
         redraw();
-        document.getElementById('chat-message')?.focus();
+        if (mounted?.section.isConnected && mounted.latest.hidden)
+            mounted.input.focus({ preventScroll: true });
     }
 }
 export function showChatScreen(target, go) { view = target; navigate = go; draw(); }
