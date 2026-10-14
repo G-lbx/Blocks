@@ -279,11 +279,15 @@ Response: `text/event-stream`, one JSON object per `data:` line, in this order:
 { kind: 'progress', stage: string, line: string }                      // 0..n, show `line` as-is
 // exactly one of these, always last:
 { kind: 'question', questions: string[], acceptsFile: boolean }        // show; the next message answers it
-{ kind: 'built', appId: string, name: string, description: string }    // already saved: show the app card
-{ kind: 'failed', reason: 'budget'|'stalled'|'silent'|'error', summary: string, draft?: unknown }
+{ kind: 'built', appId: string, name: string, description: string, updated: boolean }  // already saved: show the app card
+{ kind: 'failed', reason: 'budget'|'stalled'|'silent'|'error'|'timeout'|'pasted_data', summary: string, draftId?: string }
 ```
 
-**The server saves the built application** (`saveApp(doc, profile)`) before sending `built`; the client only opens `appId`.
+**The server saves the built application** before sending `built`; the client only opens `appId`.
+The first build in a conversation is a new app (`saveApp`). A later build in the same conversation changes that app
+(`updateApp`: same `appId`, new revision, previous version kept in its history) and `updated` is `true`.
+On `failed` with `draftId`, the last draft is in `GET /api/drafts` ("Needs attention"); `GET /api/drafts/:id` is the
+"download details" content. Show `summary` as-is.
 HTTP 400 for an empty or too long message, 409 when the same conversation is still working on its last message.
 A conversation is kept in memory for one hour of inactivity; a restart forgets unfinished conversations, never saved apps.
 
