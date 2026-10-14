@@ -268,7 +268,8 @@ Show these as the "connect your data" step, not as a failed run.
 
 ### Chat — `POST /api/chat` (`src/api/routes-chat.ts`)
 
-Request: `{ conversationId?: string, message: string, profile?: string }` (JSON, message 1–4000 characters).
+Request: `{ conversationId?: string, message: string, profile?: string, uploads?: string[] }` (JSON, message 1–4000 characters).
+`uploads`: up to 5 dataset ids returned by `POST /api/uploads`, sent with the message the file was attached to. The builder sees each file's name, column names and types, never its rows. With at least one upload, `message` may be empty. Errors before streaming: 400 `BAD_UPLOADS`, 400 `UNKNOWN_UPLOAD` (ask the person to upload again), 403 from another site.
 Leave `conversationId` out to start a new conversation; send back the one you received to continue it.
 
 Response: `text/event-stream`, one JSON object per `data:` line, in this order:

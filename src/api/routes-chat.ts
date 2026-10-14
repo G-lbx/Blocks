@@ -1,7 +1,9 @@
 /**
  * The chat that builds applications.
  *
- * POST /api/chat  { conversationId?, message, profile? }
+ * POST /api/chat  { conversationId?, message, profile?, uploads? }
+ * `uploads` lists dataset ids returned by POST /api/uploads; the builder sees their column
+ * names and types, never their rows. A message may be empty when it carries uploads.
  * answers as a stream of server-sent events, one JSON object per `data:` line:
  *   { kind: 'conversation', conversationId }   first, always
  *   { kind: 'progress', stage, line }          zero or more, written by the platform
@@ -19,13 +21,16 @@ import { randomUUID } from 'node:crypto';
 import { newConversation, runTurn, type Conversation } from '../generate/agent.ts';
 import type { BuilderDeps } from '../generate/tools.ts';
 import { configuredModel, configuredModelName, ModelNotConfiguredError } from '../platform/model.ts';
-import { listAllDatasets } from '../data/catalogue.ts';
+import { findDataset, listAllDatasets } from '../data/catalogue.ts';
+import type { Attachment } from '../generate/agent.ts';
 import { readSkillFamily } from '../skill/build.ts';
 import { saveApp } from '../platform/storage.ts';
+import { sameOrigin } from './same-origin.ts';
 
 const MAX_CONVERSATIONS = 200;
 const IDLE_MS = 60 * 60 * 1000;
 const MAX_MESSAGE_CHARS = 4000;
+const MAX_UPLOADS = 5;
 
 const conversations = new Map<string, { conv: Conversation; lastSeen: number; busy: boolean }>();
 
@@ -40,9 +45,28 @@ function sweep(now: number): void {
 
 export const chatRouter = Router();
 
-chatRouter.post('/api/chat', json({ limit: '64kb' }), async (request, response) => {
-  const body = (request.body ?? {}) as { conversationId?: unknown; message?: unknown; profile?: unknown };
-  const message = typeof body.message === 'string' ? body.message.trim() : '';
+chatRouter.post('/api/chat', sameOrigin, json({ limit: '64kb' }), async (request, response) => {
+  const body = (request.body ?? {}) as { conversationId?: unknown; message?: unknown; profile?: unknown; uploads?: unknown };
+  const ids = body.uploads === undefined ? [] : body.uploads;
+  if (!Array.isArray(ids) || ids.length > MAX_UPLOADS || !ids.every((id) => typeof id === 'string')) {
+    response.status(400).json({ error: { code: 'BAD_UPLOADS', message: `Attach at most ${MAX_UPLOADS} uploaded files.` } });
+    return;
+  }
+  const attachments: Attachment[] = [];
+  for (const id of new Set(ids as string[])) {
+    const dataset = findDataset(id);
+    if (!dataset || dataset.source !== 'upload') {
+      response.status(400).json({ error: { code: 'UNKNOWN_UPLOAD', message: 'That file is no longer available. Please upload it again.' } });
+      return;
+    }
+    attachments.push({
+      id: dataset.id, name: dataset.name, fields: dataset.fields, rowCount: dataset.rowCount,
+      coverageStart: dataset.coverageStart, coverageEnd: dataset.coverageEnd,
+    });
+  }
+  // A message is always a string; it may be empty only when it carries a file.
+  const typed = typeof body.message === 'string' ? body.message.trim() : undefined;
+  const message = typed || (typed !== undefined && attachments.length ? 'I attached a file.' : '');
   if (!message || message.length > MAX_MESSAGE_CHARS) {
     response.status(400).json({ error: { code: 'BAD_MESSAGE', message: `Send a message of 1 to ${MAX_MESSAGE_CHARS} characters.` } });
     return;
@@ -85,7 +109,7 @@ chatRouter.post('/api/chat', json({ limit: '64kb' }), async (request, response) 
     };
     try {
       const result = await runTurn(entry.conv, message, {
-        model, deps, today: new Date().toISOString().slice(0, 10), onEvent: send, signal: abort.signal,
+        model, deps, today: new Date().toISOString().slice(0, 10), onEvent: send, signal: abort.signal, attachments,
       });
       // The error detail is for the "send me the details" download, not for the screen.
       send(result.kind === 'failed' ? { ...result, errors: undefined } : result);
