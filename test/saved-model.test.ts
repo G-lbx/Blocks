@@ -118,9 +118,15 @@ test('scheduled occurrence uses shared model runtime and finishes its task exact
   assert.equal((await listRuns(app.id)).length, 1);
 });
 test('a timed execution signal bounds an unresponsive runtime model and records the failed attempt', async () => {
-  const model = new MockLanguageModelV4({ doGenerate: async () => new Promise(() => {}) });
+  const controller = new AbortController();
+  const model = new MockLanguageModelV4({ doGenerate: async () => {
+    // Begin the model timeout after setup/SQL has reached the hanging call.
+    // Parallel-suite contention must not expire it before the call starts.
+    setTimeout(() => controller.abort(new DOMException('Invented model timeout', 'TimeoutError')), 50);
+    return new Promise(() => {});
+  } });
   const start = Date.now();
-  const { app, reply } = await invoke('fail', model, AbortSignal.timeout(50));
+  const { app, reply } = await invoke('fail', model, controller.signal);
   assert.equal(reply.record.status, 'failed');
   assert.equal(reply.record.failure?.code, 'E_RUN_CANCELLED');
   assert.ok(Date.now() - start < 2000);

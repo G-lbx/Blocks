@@ -10,7 +10,7 @@ try {
   process.exit(1);
 }
 
-const checker = spawn(runtime.executable, ['src/platform/check.ts'], {
+const checker = spawn(runtime.executable, ['--env-file-if-exists=.env', 'src/platform/check.ts'], {
   cwd: fileURLToPath(new URL('../', import.meta.url)),
   env: createRuntimeEnvironment(runtime.executable),
   stdio: 'inherit',

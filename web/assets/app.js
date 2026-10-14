@@ -956,12 +956,6 @@ async function render(moveFocus = false, importedId) {
             link.removeAttribute('aria-current');
     }
     const home = window.location.pathname === '/';
-    const label = document.querySelector('.workspace-label');
-    if (label) {
-        const key = window.location.pathname.startsWith('/apps/') ? 'My Apps' : { '/chat': 'Create app', '/apps': 'My Apps', '/data': 'Data space', '/charts': 'Charts', '/screen-elements': 'Components' }[window.location.pathname] ?? 'Your workspace';
-        label.dataset.i18n = key;
-        label.textContent = t(key);
-    }
     document.body.dataset.view = home ? 'home' : 'workspace';
     const skip = document.querySelector('.skip-link');
     if (skip)

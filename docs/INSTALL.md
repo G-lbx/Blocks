@@ -37,6 +37,14 @@ dependencies or runs configuration/service checks. Missing dependencies cause
 startup to fail; install them manually or run `npm run go` to prepare them.
 Neither startup command requires service credentials or successful online checks.
 
+Both commands load the repository's `.env` automatically when it exists. Put
+`GITEE_AI_API_KEY`, `CD80_LLM_BASE_URL` and `CD80_LLM_MODEL` in that local file
+once, then restart after editing it. `.env` is ignored by Git; `.env.example`
+contains the configuration shape without credentials. Existing terminal
+environment variables take precedence over the file, including empty values.
+For a direct Node invocation, use `node --env-file-if-exists=.env src/server.ts`
+from the repository directory.
+
 To select a specific runtime, set `BLOCKS_NODE_PATH` to its executable:
 
 ```sh
@@ -60,12 +68,12 @@ remains supported for compatibility when `CD80_PORT` is unset. If both are set,
 The selected value must be an integer from 0 to 65535; port 0 requests an
 available port from the operating system. An empty or invalid `CD80_PORT`
 reports an error instead of falling back to `BLOCKS_PORT`. Set variables in the
-terminal environment; `.env.example` is a reference and is not loaded by the
-startup launcher.
+terminal environment or local `.env`; `.env.example` itself is a reference and
+is not loaded by the startup launcher.
 
 ## Verify startup
 
-The home page opens My Apps. `GET /health` returns the server status and Node
+The home page opens the landing screen. `GET /health` returns the server status and Node
 version. Unavailable endpoints return a JSON error.
 
 ## My Apps
@@ -546,8 +554,9 @@ attempts. Tests for the later timer/recovery features are not covered by this st
 
 ## Configuration and service verification
 
-Set `TUSHARE_TOKEN` and `GITEE_AI_API_KEY` in the terminal environment without
-writing their values to source files or shell history. Run:
+Set `TUSHARE_TOKEN` and `GITEE_AI_API_KEY` in the ignored local `.env` or terminal
+environment without writing their values to tracked files or shell history.
+`npm run check` also loads `.env`. Run:
 
 ```sh
 npm run check

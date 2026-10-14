@@ -37,7 +37,7 @@ export function resolveNode() {
 
 export function launchServer(runtime) {
   console.log(`Starting Blocks with Node.js ${runtime.version}...`);
-  const server = spawn(runtime.executable, ['src/server.ts'], {
+  const server = spawn(runtime.executable, ['--env-file-if-exists=.env', 'src/server.ts'], {
     cwd: fileURLToPath(new URL('../', import.meta.url)),
     env: createRuntimeEnvironment(runtime.executable),
     stdio: 'inherit',
