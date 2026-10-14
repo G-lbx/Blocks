@@ -16,7 +16,12 @@ import { orderSteps, OrderError, type OrderableStep } from './order.ts';
 import { checkSqlStep } from './sql.ts';
 import { OPERATIONS, RUNNERS, OpCompileError, type CompiledStep, type OpCompileInput } from './ops/index.ts';
 import { OPERATION_SHAPE } from '../app-schema/operations.ts';
-import { identifiersOf } from './expr.ts';
+import { checkExpression, compileExpression, identifiersOf, quoteIdentifier } from './expr.ts';
+import type { LanguageModel } from 'ai';
+import type { FieldType } from '../app-schema/fields.ts';
+import { runAi, type AiBudget } from './ai.ts';
+import { runCode } from './code.ts';
+import { configuredModelName } from '../platform/model.ts';
 
 /** A resolved data slice: the rows a requirement bound to. */
 export type Slice = { columns: readonly IngestColumn[]; rows: readonly Record<string, unknown>[] };
@@ -28,6 +33,9 @@ export type StepRecord = {
   rowsOut: number;
   durationMs: number;
   failed?: string;
+  model?: string;
+  warnings?: string[];
+  logs?: string[];
 };
 
 export type RunOutcome = {
@@ -40,6 +48,7 @@ export type RunOutcome = {
   params: Map<string, unknown>;
   warnings: string[];
   failure?: string;
+  newState?: Record<string, unknown>;
 };
 
 type Doc = {
@@ -52,6 +61,10 @@ type Doc = {
     input?: string | string[];
     params?: Record<string, unknown>;
     sql?: string;
+    expr?: string;
+    body?: string;
+    carry_state?: boolean;
+    output?: { columns: { name: string; type: FieldType }[] };
     key?: boolean;
   }[];
 };
@@ -92,6 +105,13 @@ function depsOf(step: NonNullable<Doc['compute']>[number]): string[] {
   return deps;
 }
 
+/** Whether a relation also supplies a value to later formulas. */
+function isScalarStep(step: NonNullable<Doc['compute']>[number]): boolean {
+  return step.kind === 'expression'
+    || (step.kind === 'ai' && step.params?.mode === 'whole' && (step.params?.output as { kind?: string })?.kind === 'text')
+    || (step.kind === 'operation' && !!step.op && OPERATION_SHAPE[step.op as keyof typeof OPERATION_SHAPE]?.output === 'scalar');
+}
+
 /**
  * Single-value steps a step's formulas name. They are not inputs, but they must run first:
  * without this edge a formula declared before the `irr` it reads ran first and failed
@@ -102,13 +122,11 @@ function scalarRefs(
   step: NonNullable<Doc['compute']>[number],
   all: NonNullable<Doc['compute']>,
 ): string[] {
-  const scalarIds = new Set(all
-    .filter((s) => s.id !== step.id && s.kind === 'operation' && s.op
-      && OPERATION_SHAPE[s.op as keyof typeof OPERATION_SHAPE]?.output === 'scalar')
-    .map((s) => s.id));
+  const scalarIds = new Set(all.filter(isScalarStep).map((s) => s.id));
   if (scalarIds.size === 0) return [];
 
   const formulas: string[] = [];
+  if (step.kind === 'expression' && typeof step.expr === 'string') formulas.push(step.expr);
   const where = step.params?.where;
   if (typeof where === 'string') formulas.push(where);
   const cols = step.params?.columns;
@@ -132,18 +150,46 @@ export async function runApplication(
     params?: Record<string, unknown>;
     /** Relation names whose rows the caller wants back. Defaults to every step marked `key`. */
     want?: string[];
+    model?: LanguageModel;
+    signal?: AbortSignal;
+    carriedState?: Record<string, unknown>;
   },
 ): Promise<RunOutcome> {
   const params = resolveParams(doc, options.params);
   const steps = doc.compute ?? [];
   const warnings: string[] = [];
   const records: StepRecord[] = [];
+  let newState: Record<string, unknown> | undefined;
   const relations = new Map<string, readonly ResultColumn[]>();
   const results = new Map<string, QueryResult>();
 
+  const controller = new AbortController();
+  const signal = options.signal ? AbortSignal.any([options.signal, controller.signal]) : controller.signal;
+  const budget: AiBudget = { elapsedMs: 0, signal };
   const ctx = await RunContext.create();
+  const runTimer = setTimeout(() => controller.abort(new Error('The run exceeded its time limit')), ctx.remainingMs);
 
   try {
+    if (steps.filter((s) => s.kind === 'ai').length > 4) {
+      return { status: 'failed', steps: records, relations, results, params, warnings,
+        failure: 'E_LIMIT_AI_STEPS at compute: a run may have at most 4 AI steps' };
+    }
+
+    if (steps.filter((s) => s.kind === 'code').length > 1) {
+      return { status: 'failed', steps: records, relations, results, params, warnings,
+        failure: 'E_LIMIT_CODE_STEPS at compute: a run may have at most 1 code step' };
+    }
+
+    const scalarIds = steps.filter(isScalarStep).map((s) => s.id);
+    for (const [index, step] of steps.entries()) {
+      if (step.kind !== 'expression') continue;
+      const problems = checkExpression(step.expr ?? '', { columns: [], params: [...params.keys()], scalars: scalarIds });
+      if (problems.length > 0) {
+        return { status: 'failed', steps: records, relations, results, params, warnings,
+          failure: `step '${step.id}'.expr: expressions may read settings and single values only; ${problems[0]!.message} (compute[${index}].expr)` };
+      }
+    }
+
     // ---- data in
     for (const req of doc.data ?? []) {
       const slice = options.slices[req.key];
@@ -184,17 +230,74 @@ export async function runApplication(
       if (!step) continue;
 
       const t0 = Date.now();
+      const detail: Pick<StepRecord, 'model' | 'warnings' | 'logs'> = step.kind === 'ai' ? { model: configuredModelName() } : {};
+      if (step.kind === 'code') detail.logs = [];
       try {
         ctx.checkDeadline();
-        const sql = await compileStep(ctx, step, relations, params, scalars);
-        await ctx.query(`CREATE TABLE "${id.replace(/"/g, '""')}" AS ${sql.sql}`, sql.bindings as never[]);
+        signal.throwIfAborted();
+        if (step.kind === 'ai') {
+          const input = declaredInputs(step)[0];
+          if (!input) throw new OpCompileError('a model step needs one input');
+          const source = quoteIdentifier(input);
+          const read = await ctx.query(`SELECT * FROM ${source} LIMIT 200`);
+          const count = await ctx.query(`SELECT count(*) AS n FROM ${source}`);
+          const answer = await runAi(step.params, read.rows, Number(count.rows[0]?.n ?? 0), params, budget, options.model);
+          detail.model = answer.model;
+          detail.warnings = answer.warnings;
+          warnings.push(...answer.warnings.map((w) => `step '${id}': ${w}`));
+          const perRow = step.params?.mode === 'per_row';
+          if (perRow) {
+            const names = new Set(read.columns.map((c) => c.name.toLowerCase()));
+            if (answer.columns.some((c) => names.has(c.name.toLowerCase()))) throw new OpCompileError('output columns overlap input columns');
+          }
+          await createRelationFromRows(ctx, id, answer.columns, answer.rows);
+          if (perRow) {
+            // Match by position, so duplicate input keys cannot multiply rows.
+            let scratch = 'step_output';
+            while (relations.has(scratch) || steps.some((s) => s.id === scratch)) scratch += '_';
+            await ctx.query(`ALTER TABLE ${quoteIdentifier(id)} RENAME TO ${quoteIdentifier(scratch)}`);
+            let ordinal = '__row';
+            while (read.columns.some((c) => c.name.toLowerCase() === ordinal) || answer.columns.some((c) => c.name.toLowerCase() === ordinal)) ordinal += '_';
+            const q = quoteIdentifier(ordinal);
+            const left = read.columns.map((c) => `a.${quoteIdentifier(c.name)}`);
+            const right = answer.columns.map((c) => `b.${quoteIdentifier(c.name)}`);
+            await ctx.query(`CREATE TABLE ${quoteIdentifier(id)} AS SELECT ${[...left, ...right].join(', ')}
+              FROM (SELECT *, row_number() OVER () AS ${q} FROM ${source}) a
+              LEFT JOIN (SELECT *, row_number() OVER () AS ${q} FROM ${quoteIdentifier(scratch)}) b USING (${q})
+              ORDER BY a.${q}`);
+            await ctx.query(`DROP TABLE ${quoteIdentifier(scratch)}`);
+          }
+        } else if (step.kind === 'code') {
+          if (!step.body || !step.output) throw new OpCompileError('code body and output columns are required');
+          const names = declaredInputs(step);
+          if (names.length < 1 || names.length > 3) throw new OpCompileError('code needs one to three inputs');
+          const input: Record<string, Record<string, unknown>[]> = Object.create(null);
+          for (const name of names) {
+            input[name] = (await ctx.query(`SELECT * FROM ${quoteIdentifier(name)} LIMIT 50001`)).rows;
+          }
+          const columns: IngestColumn[] = step.output.columns.map((c) => ({ name: c.name, type: c.type === 'text' ? 'string' : c.type }));
+          const answer = await runCode({
+            input, params, columns, body: step.body,
+            carryState: step.carry_state ?? false, state: options.carriedState, signal, logs: detail.logs!,
+          });
+          detail.warnings = answer.warnings;
+          warnings.push(...answer.warnings.map((w) => `step '${id}': ${w}`));
+          const loaded = await createRelationFromRows(ctx, id, columns, answer.rows);
+          for (const [column, lost] of Object.entries(loaded.coercedToNull)) {
+            warnings.push(`${lost} value(s) in '${id}.${column}' could not be read and are blank`);
+          }
+          newState = answer.state;
+        } else {
+          const sql = await compileStep(ctx, step, relations, params, scalars);
+          await ctx.query(`CREATE TABLE ${quoteIdentifier(id)} AS ${sql.sql}`, sql.bindings as never[]);
+        }
 
         const shape = await ctx.query(`SELECT * FROM "${id.replace(/"/g, '""')}" LIMIT 0`);
         relations.set(id, shape.columns);
 
         const counted = await ctx.query(`SELECT count(*) AS n FROM "${id.replace(/"/g, '""')}"`);
 
-        if (step.kind === 'operation' && step.op && OPERATION_SHAPE[step.op as keyof typeof OPERATION_SHAPE]?.output === 'scalar') {
+        if (isScalarStep(step)) {
           const one = await ctx.query(`SELECT * FROM "${id.replace(/"/g, '""')}" LIMIT 2`);
           const col = one.columns[0]?.name;
           if (one.rows.length !== 1 || one.columns.length !== 1 || col === undefined) {
@@ -203,13 +306,13 @@ export async function runApplication(
           scalars.set(id, one.rows[0]![col]);
         }
         records.push({
-          id, kind: step.kind, op: step.op,
+          id, kind: step.kind, op: step.op, ...detail,
           rowsOut: Number(counted.rows[0]?.n ?? 0),
           durationMs: Date.now() - t0,
         });
       } catch (e) {
         records.push({
-          id, kind: step.kind, op: step.op, rowsOut: 0,
+          id, kind: step.kind, op: step.op, ...detail, rowsOut: 0,
           durationMs: Date.now() - t0,
           failed: e instanceof Error ? e.message : String(e),
         });
@@ -233,8 +336,11 @@ export async function runApplication(
     return {
       status: warnings.length > 0 ? 'partial' : 'ok',
       steps: records, relations, results, params, warnings,
+      ...(newState === undefined ? {} : { newState }),
     };
   } finally {
+    clearTimeout(runTimer);
+    controller.abort();
     ctx.close();
   }
 }
@@ -289,6 +395,18 @@ async function compileStep(
   params: Map<string, unknown>,
   scalars: Map<string, unknown>,
 ): Promise<{ sql: string; bindings: unknown[] }> {
+  if (step.kind === 'expression') {
+    if (typeof step.expr !== 'string') throw new OpCompileError(`step '${step.id}'.expr is missing`);
+    try {
+      const formula = compileExpression(step.expr, {
+        scope: { columns: [], params: [...params.keys()], scalars: [...scalars.keys()] }, params, scalars,
+      });
+      return { sql: `SELECT ${formula.sql} AS value`, bindings: formula.bindings };
+    } catch (e) {
+      throw new OpCompileError(`step '${step.id}'.expr: expressions may read settings and single values only; ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
   if (step.kind === 'sql') {
     if (typeof step.sql !== 'string') {
       throw new OpCompileError(`step '${step.id}' is a SQL step but carries no SQL`);
