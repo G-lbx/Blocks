@@ -5,6 +5,7 @@ import { gate1Page } from './api/routes-gate1.ts';
 import { closeStorage } from './platform/database.ts';
 import { specRouter } from './api/routes-spec.ts';
 import { skillRouter } from './api/routes-skill.ts';
+import { chatRouter } from './api/routes-chat.ts';
 
 function main(): void {
   if (Number(process.versions.node.split('.')[0]) < 24) {
@@ -57,6 +58,7 @@ function main(): void {
 
   app.use(specRouter);
   app.use(skillRouter);
+  app.use(chatRouter);
 
   app.use((_request, response) => {
     response.status(404).json({
