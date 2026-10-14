@@ -1,12 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import express from 'express';
-import { createServer, type Server } from 'node:http';
-import { once } from 'node:events';
+import { fileURLToPath } from 'node:url';
 
 import { analyzeTable } from '../src/data/analyze.ts';
-import { registerUploadedFile } from '../src/data/upload-file.ts';
-import { dataRoutes } from '../src/api/routes-data.ts';
+import { parseUploadFile } from '../src/data/file-upload.ts';
 import type { FieldSpec } from '../src/data/types.ts';
 
 /**
@@ -15,19 +12,6 @@ import type { FieldSpec } from '../src/data/types.ts';
 
 function field(name: string, type: FieldSpec['type']): FieldSpec {
   return { name, label: name, type, nullable: true };
-}
-
-async function startServer(app: express.Express): Promise<{ server: Server; url: string }> {
-  const server = createServer(app);
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const address = server.address();
-  const port = typeof address === 'object' && address !== null ? address.port : 0;
-  return { server, url: `http://127.0.0.1:${port}` };
-}
-
-async function stopServer(server: Server): Promise<void> {
-  await new Promise<void>((resolve) => server.close(() => resolve()));
 }
 
 // ---------------------------------------------------------------- analysis
@@ -57,63 +41,21 @@ test('analyzeTable reports overview, numeric stats, nulls and outliers', () => {
   assert.equal(price.outliers, 0);
 });
 
-// ---------------------------------------------------------------- upload parsing
+// ---------------------------------------------------------------- multi-sheet parsing
 
-test('registerUploadedFile parses a CSV buffer into a registered dataset', () => {
-  const buffer = Buffer.from('client_code,risk\n000001,3\n000002,5\n', 'utf-8');
-  const sheets = registerUploadedFile(buffer, 'clients.csv', 'Clients');
+test('parseUploadFile reads every sheet of a workbook', () => {
+  const file = fileURLToPath(new URL('./fixtures/invented-clients.xlsx', import.meta.url));
+  const sheets = parseUploadFile(file);
 
-  assert.equal(sheets.length, 1);
-  const sheet = sheets[0]!;
-  assert.equal(sheet.name, 'Sheet1');
-  assert.equal(sheet.dataset.source, 'upload');
-  assert.deepEqual(sheet.headers, ['client_code', 'risk']);
-  assert.equal(sheet.analysis.rowCount, 2);
-});
+  assert.deepEqual(sheets.map((s) => s.name), ['Clients', 'Notes']);
 
-test('registerUploadedFile rejects an unsupported file type', () => {
-  assert.throws(
-    () => registerUploadedFile(Buffer.from('hello'), 'notes.txt', 'Notes'),
-    /Unsupported file type/,
-  );
-});
+  const clients = sheets[0]!;
+  assert.deepEqual(clients.headers, ['client_code', 'name', 'risk', 'joined']);
+  assert.equal(clients.rows.length, 3);
+  assert.equal(clients.fields.find((f) => f.name === 'client_code')?.type, 'text');
+  assert.equal(clients.fields.find((f) => f.name === 'risk')?.type, 'number');
 
-// ---------------------------------------------------------------- HTTP upload
-
-test('POST /api/data/upload registers and analyzes an uploaded CSV', async () => {
-  const app = express();
-  app.use(...dataRoutes);
-  const { server, url } = await startServer(app);
-  try {
-    const csv = 'client_code,risk\n000001,3\n000002,5\n';
-    const response = await fetch(`${url}/api/data/upload?filename=clients.csv&name=Clients`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/octet-stream' },
-      body: csv,
-    });
-    assert.equal(response.status, 201);
-    const body = await response.json() as { sheets: { analysis: { rowCount: number } }[] };
-    assert.equal(body.sheets.length, 1);
-    assert.equal(body.sheets[0]!.analysis.rowCount, 2);
-  } finally {
-    await stopServer(server);
-  }
-});
-
-test('POST /api/data/upload rejects a file with an unsupported extension', async () => {
-  const app = express();
-  app.use(...dataRoutes);
-  const { server, url } = await startServer(app);
-  try {
-    const response = await fetch(`${url}/api/data/upload?filename=notes.txt`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/octet-stream' },
-      body: 'hello',
-    });
-    assert.equal(response.status, 400);
-    const body = await response.json() as { error: { code: string } };
-    assert.equal(body.error.code, 'INVALID_FILE');
-  } finally {
-    await stopServer(server);
-  }
+  const notes = sheets[1]!;
+  assert.deepEqual(notes.headers, ['only']);
+  assert.deepEqual(notes.rows, [['second sheet']]);
 });

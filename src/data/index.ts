@@ -3,7 +3,6 @@
 export { callTushare, fetchTable, getCallStats, resetCallHistory } from './tushare-client.ts';
 export { parseCSV, inferSchema, parseUploadFile, type ParsedSheet } from './file-upload.ts';
 export { registerUpload } from './register-upload.ts';
-export { registerUploadedFile, type UploadedSheet } from './upload-file.ts';
 export { analyzeTable, type TableAnalysis, type ColumnAnalysis, type NumericStats } from './analyze.ts';
 export { registerExternalApi } from './register-external-api.ts';
 export { readApiRows, assertSafeUrl, extractRows, ApiError, type ApiAuth, type ApiReadOptions } from './api-client.ts';
