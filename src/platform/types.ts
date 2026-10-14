@@ -1,4 +1,5 @@
 import type { AppDocument, FieldType } from '../app-schema/index.ts';
+import type { RunTrace } from '../compute/result.ts';
 
 export type StoredApp = {
   id: string;
@@ -32,7 +33,14 @@ export type RunRecord = {
     asOfDate?: string;
     startedAt: string;
     durationMs: number;
+    warnings?: string[];
   };
   failure?: { code: string; message: string };
   asOfDate?: string;
+  trace?: RunTrace;
+  scheduledFor?: string;
+  taskId?: string;
+  completedAt?: string;
+  dataSource?: { kind: 'invented' | 'unavailable'; id: string; label: string };
+  datasetVersions?: Record<string, string>;
 };

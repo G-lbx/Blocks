@@ -9,6 +9,13 @@ const publicErrors = new Set([
   'BLOCKS_DB_PATH must be a non-empty file path.',
   'Application not found.',
   'Application not found for this profile.',
+  'Scheduled task not found for this profile.',
+  'A scheduled task already exists for this application trigger.',
+  'The scheduled task is disabled or its next execution time has changed.',
+  'The scheduled task no longer matches the saved application.',
+  'This trigger cannot be scheduled by the current execution entry point.',
+  'The execution record is no longer running.',
+  'The execution identifier belongs to a different request.',
   'The storage database contains an invalid record.',
   'The storage database version is not supported.',
   'The storage database schema is not supported.',
@@ -46,6 +53,35 @@ const schema = `
   PRAGMA user_version = 1;
 `;
 
+// Version 2 adds scheduling metadata without replacing any version 1 records.
+const schedulingSchema = `
+  CREATE TABLE scheduled_tasks (
+    id TEXT PRIMARY KEY,
+    app_id TEXT NOT NULL,
+    profile TEXT NOT NULL,
+    trigger_index INTEGER NOT NULL CHECK (trigger_index >= 0),
+    record TEXT NOT NULL CHECK (json_valid(record) AND json_type(record) = 'object'),
+    FOREIGN KEY (app_id, profile) REFERENCES apps (id, profile) ON DELETE CASCADE,
+    UNIQUE (app_id, trigger_index)
+  ) STRICT;
+  CREATE INDEX scheduled_tasks_profile ON scheduled_tasks (profile, app_id);
+  CREATE TABLE executions (
+    id TEXT PRIMARY KEY,
+    app_id TEXT NOT NULL,
+    profile TEXT NOT NULL,
+    task_id TEXT REFERENCES scheduled_tasks (id) ON DELETE CASCADE,
+    scheduled_for TEXT,
+    status TEXT NOT NULL CHECK (status IN ('running', 'finished')),
+    record TEXT NOT NULL CHECK (json_valid(record) AND json_type(record) = 'object'),
+    FOREIGN KEY (app_id, profile) REFERENCES apps (id, profile) ON DELETE CASCADE,
+    CHECK ((task_id IS NULL) = (scheduled_for IS NULL)),
+    UNIQUE (task_id, scheduled_for)
+  ) STRICT;
+  CREATE UNIQUE INDEX executions_one_running_app ON executions (app_id) WHERE status = 'running';
+  CREATE INDEX executions_profile ON executions (profile, app_id);
+  PRAGMA user_version = 2;
+`;
+
 function storageError(error: unknown): Error {
   if (error && typeof error === 'object' && 'errcode' in error
     && typeof error.errcode === 'number' && [5, 6].includes(error.errcode & 0xff)) {
@@ -68,7 +104,7 @@ function initialize(database: DatabaseSync): void {
   try {
     const version = database.prepare('PRAGMA user_version').get()?.user_version;
     const applicationId = database.prepare('PRAGMA application_id').get()?.application_id;
-    if (version !== 0 && version !== 1) {
+    if (version !== 0 && version !== 1 && version !== 2) {
       throw new Error('The storage database version is not supported.');
     }
     if (version === 0) {
@@ -83,6 +119,9 @@ function initialize(database: DatabaseSync): void {
       database.prepare('SELECT sequence, id, app_id, started_at, record FROM runs LIMIT 0').all();
       database.prepare('SELECT app_id, profile, record FROM states LIMIT 0').all();
     }
+    if (version === 0 || version === 1) database.exec(schedulingSchema);
+    database.prepare('SELECT id, app_id, profile, trigger_index, record FROM scheduled_tasks LIMIT 0').all();
+    database.prepare('SELECT id, app_id, profile, task_id, scheduled_for, status, record FROM executions LIMIT 0').all();
     database.exec('COMMIT');
   } catch (error) {
     database.exec('ROLLBACK');

@@ -239,6 +239,124 @@ Missing-result/column, duplicate-category, all-empty and resource-load failure
 paths also need acceptance beyond this fixed example. No browser acceptance or
 full `verify` pass is claimed for task 5. The deferred NodeList issue is unchanged.
 
+## Scheduled execution foundation — implementation awaiting verification
+
+The platform now has storage and an explicitly invoked, single-run entry point
+for the first three scheduler integration steps. This code has not yet been
+type-checked, built or tested. It does not start a scheduling loop, expose new
+HTTP endpoints, run applications on import, or connect the My Apps Run button.
+Cron calculation, trading-calendar triggers, restart recovery, catch-up policy
+and alert delivery remain separate work.
+
+On the first storage operation, a transaction upgrades a recognized version 1
+Blocks database to version 2, adding `scheduled_tasks` and `executions`. Existing
+applications, runs and state are retained. New databases use the same migration
+path; unsupported or foreign databases are rejected. The migration has not been
+executed as part of preparing this change. The previous version of the platform
+does not understand a version 2 database.
+
+The existing eight storage interfaces remain unchanged. New module interfaces
+are exported from `src/platform/index.ts`:
+
+- `createScheduledTask(appId, profile, triggerIndex)` stores one declared
+  `schedule` or `market` trigger, disabled with no next execution time. A second
+  task for the same application trigger is rejected. Manual and alert triggers
+  are not accepted by this entry point.
+- `getScheduledTask(id, profile)` and `listScheduledTasks(profile)` read tasks
+  only for the selected profile.
+- `configureScheduledTask(id, profile, { enabled, nextRunAt })` stores an explicit
+  next occurrence; it does not compute it. Times use canonical UTC strings such
+  as `2026-10-14T08:00:00.000Z`. The declared trigger retains its own time zone.
+  An enabled task must be configured with a next occurrence.
+- `runSavedApplication({ appId, profile, runId?, params?, scheduled?, adapter?,
+  allowInventedData?, signal? })` invokes one saved application through
+  `runForScreen`. For a scheduled invocation, `scheduled` contains `taskId` and
+  `scheduledFor`; the task must be enabled, match the application's version and
+  next occurrence, and be due. It never waits for a future occurrence.
+- `listExecutionAttempts(profile)` shows persistent running and finished
+  attempts. Attempts are distinct from completed `RunRecord` objects.
+
+The state object convention is `{ params?, bindings?, mappings?, carry?, ... }`.
+Run parameters resolve in this order: explicit overrides, saved `params`, then
+document defaults. Unknown settings, missing values and values outside the
+declared types/ranges/options are rejected with a failed run record. Per-run
+overrides are recorded, not written over the saved settings. The binding and
+mapping objects are passed to the explicit data adapter; production binding is
+not implemented here.
+
+The execution entry point checks application ownership before claiming work.
+It records the application version and actual start time, plus the planned
+time for scheduled invocations. One database constraint permits only one running
+execution per application, across manual and scheduled calls and across
+processes. Another permits only one attempt per task and planned time. Supply
+and retain a `runId` for manual request retries; a fresh id represents a new run.
+Repeat calls return `in_progress` or the previous `completed` record with
+`reused: true`. Different work against a running application returns `busy`.
+Reusing an id with different inputs is rejected.
+
+Data resolution, validation and engine failures become failed run records.
+The engine trace's undefined optional step fields are omitted at the platform
+boundary; all remaining stored values still pass the strict JSON encoder.
+Results, trace, effective parameters, data-source labels and dataset versions
+are retained in the run record. An adapter may supply an `asOfDate`; no date is
+invented when it does not. No output values are converted for display here.
+
+For `ok` or `partial`, an available `newState` replaces only `state.carry`, while
+preserving the latest settings, mappings, bindings and other state fields.
+Failed runs never update carry. If another writer changes carry during a run,
+the run is recorded as failed with `E_STATE_CHANGED` instead of overwriting it.
+The run record, carry update, execution completion and task's last-run markers
+are saved in one transaction. Completing the configured occurrence clears its
+`nextRunAt`; the future scheduler must calculate and configure the next one.
+A newer occurrence or pause configured while the run was active is preserved.
+
+Storage failures propagate instead of reporting success. The unfinished claim
+remains visible and prevents an automatic rerun. A process crash likewise leaves
+a `running` attempt; there is no automatic unlock, retry, or recovery policy yet.
+Do not describe this foundation as restart recovery or exactly-once execution.
+
+### Explicit invented data adapter
+
+`src/platform/invented-execution.ts` exports `inventedScheduledDocument()` and
+`inventedExecutionAdapter()`. The document has one numeric scale setting and two
+fictional values, 12 and 8, supplied separately by the adapter. The adapter only
+accepts that normalized example document's version, never an arbitrary imported
+application. It uses no external service. Execution with an invented adapter
+requires `allowInventedData: true` and rejects model steps so that the example
+does not make model calls. No adapter is selected automatically.
+
+The following is a module integration example to run only when execution is
+authorized, from the repository root in a suitable TypeScript entry file:
+
+```ts
+import { randomUUID } from 'node:crypto';
+import { saveApp, runSavedApplication } from './src/platform/index.ts';
+import { inventedScheduledDocument, inventedExecutionAdapter } from './src/platform/invented-execution.ts';
+
+const profile = 'invented-scheduler-example';
+const app = await saveApp(inventedScheduledDocument(), profile);
+const runId = randomUUID(); // Keep this id for retries of this request.
+const reply = await runSavedApplication({
+  appId: app.id, profile, runId,
+  adapter: inventedExecutionAdapter(), allowInventedData: true,
+  params: { scale: 2 },
+});
+// Expected total: 40. This is an expectation, not a recorded acceptance result.
+// reply.kind distinguishes completed, in_progress and busy.
+```
+
+These records use a separate explicit profile; they do not appear in a browser's
+My Apps library unless the host integration deliberately uses its owning profile.
+Every invented execution includes an invented-data source label and warning.
+Without an adapter or explicit permission, the entry point records a failure;
+it never supplies fixtures to a real application as a fallback.
+
+Acceptance remains pending: version 1 migration with existing records, independent
+process persistence and competing claims, ownership checks, duplicate occurrence
+handling, failed resolution, result/trace serialization, successful and failed
+carry updates, concurrent settings edits, transactional rollback and interrupted
+attempts. Tests for the later timer/recovery features are not covered by this stage.
+
 ## Configuration and service verification
 
 Set `TUSHARE_TOKEN` and `GITEE_AI_API_KEY` in the terminal environment without
