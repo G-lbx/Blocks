@@ -17,16 +17,7 @@ export async function getDataset(id: string): Promise<Dataset | null> {
   return findDataset(id);
 }
 
-/**
- * Not implemented yet.
- *
- * It must throw rather than return an empty slice. An empty result is indistinguishable
- * from a query that legitimately matched nothing, so a caller would report that the
- * application ran and found nothing instead of reporting that the data layer is absent.
- */
-export async function resolveSlice(_req: SliceRequest): Promise<Slice> {
-  throw new Error('resolveSlice is not implemented yet');
-}
+export { resolveSlice, clearSliceCache } from './resolve-slice.ts';
 
 export async function checkRequirements(
   reqs: DataRequirement[],

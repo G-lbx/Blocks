@@ -12,7 +12,8 @@ import {
   primeCalendar,
   clearCalendarCache,
 } from '../src/data/trading-cal.ts';
-import { resolveSlice, listDatasets } from '../src/data/index.ts';
+import { listDatasets } from '../src/data/index.ts';
+import { resolveSliceWith, clearSliceCache } from '../src/data/resolve-slice.ts';
 
 /**
  * Every row in this file is invented. Nothing here is real market data.
@@ -127,12 +128,50 @@ test('a calendar year that returned nothing raises an error rather than closing 
 
 // ---------------------------------------------------------------- the rest
 
-test('resolveSlice fails loudly instead of returning an empty slice', async () => {
-  await assert.rejects(
-    () => resolveSlice({ requirement: { key: 'prices', fields: [] } } as never),
-    /not implemented/,
-    'an empty slice would be read as "ran fine, found nothing"',
+// ---------------------------------------------------------------- resolveSlice
+
+test('resolveSlice maps rows by column name, never by position', async () => {
+  clearSliceCache();
+  const slice = await resolveSliceWith(
+    { datasetId: 'tushare:daily', fields: ['ts_code', 'close', 'trade_date'] },
+    async () => ({
+      fields: ['trade_date', 'close', 'ts_code'], // reversed on purpose
+      rows: [['20261012', 11.32, '000001.SZ']],
+    }),
   );
+  assert.deepEqual(slice.schema.map((f) => f.name), ['ts_code', 'close', 'trade_date']);
+  assert.deepEqual(slice.rows, [['000001.SZ', 11.32, '20261012']]);
+  assert.equal(slice.asOfDate, '2026-10-12');
+  assert.equal(slice.datasetVersion, '1.0.0');
+});
+
+test('resolveSlice fails loudly for an unknown dataset', async () => {
+  await assert.rejects(
+    () => resolveSliceWith({ datasetId: 'tushare:nope', fields: ['close'] }, async () => ({ fields: [], rows: [] })),
+    /not found/,
+    'a typo in a dataset id must not read as an empty result',
+  );
+});
+
+test('resolveSlice fails loudly for a field the dataset does not have', async () => {
+  await assert.rejects(
+    () => resolveSliceWith({ datasetId: 'tushare:daily', fields: ['not_a_field'] }, async () => ({ fields: [], rows: [] })),
+    /not in dataset/,
+  );
+});
+
+test('resolveSlice respects its row limit', async () => {
+  clearSliceCache();
+  const rows = [
+    ['000001.SZ', '20261012', 1],
+    ['000001.SZ', '20261011', 2],
+    ['000001.SZ', '20261010', 3],
+  ];
+  const slice = await resolveSliceWith(
+    { datasetId: 'tushare:daily', fields: ['ts_code', 'trade_date', 'close'], limit: 2 },
+    async () => ({ fields: ['ts_code', 'trade_date', 'close'], rows }),
+  );
+  assert.equal(slice.rows.length, 2);
 });
 
 test('the catalogue loads and every dataset declares its fields', async () => {
