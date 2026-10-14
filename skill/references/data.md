@@ -45,7 +45,7 @@ Choose a CSV or XLSX spreadsheet in the data connection screen and upload it. Re
 
 Name: Adjustment Factor.
 
-Coverage: 2024-01-01 to 2026-10-10.
+Coverage: 1990-12-19 to 2026-10-10.
 
 | Name | Type |
 | --- | --- |
@@ -209,7 +209,7 @@ Coverage: 2015-01-01 to 2026-10-10.
 
 Name: Daily Stock Prices.
 
-Coverage: 2024-01-01 to 2026-10-10.
+Coverage: 1990-12-19 to 2026-10-13.
 
 | Name | Type |
 | --- | --- |
@@ -228,7 +228,7 @@ Coverage: 2024-01-01 to 2026-10-10.
 
 Name: Daily Basic Indicators.
 
-Coverage: 2024-01-01 to 2026-10-10.
+Coverage: 2004-01-01 to 2026-10-10.
 
 | Name | Type |
 | --- | --- |
@@ -457,7 +457,7 @@ Coverage: 2020-01-01 to 2026-06-30.
 
 Name: Index Daily Data.
 
-Coverage: 2024-01-01 to 2026-10-10.
+Coverage: 1990-12-19 to 2026-10-10.
 
 | Name | Type |
 | --- | --- |
