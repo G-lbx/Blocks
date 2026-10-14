@@ -6290,9 +6290,9 @@ Example:
 ```json
 {
   "files": {
-    "SKILL.md": "9e13b1b409b32dc814cf27fac77fd1bc5447492cde4041a0b770fd8de1c3fa89",
+    "SKILL.md": "7fac17af19e17f0ce561c62b1eea2e463d9d9f63056995ee8270d4ff8ca415d6",
     "application.schema.json": "171df3ed225c7fdf8a10efc0b934533cfc136d68c8cee2fc69c67acf4725a4e3",
-    "examples/ex-01-daily-movers.json": "c883e09f0bc5325c9ea2a5b252eae084063965242dde9170d6479d4738600bf3",
+    "examples/ex-01-daily-movers.json": "555ab54c1c19b5ad9344c589eb3ebe5b9eb152e6b378f9019394cd0d7e960233",
     "references/blocks.md": "2883a16b2b8c071fee2b45b553e401e03999fe65ccab4411184315b5108dbb39",
     "references/data.md": "539c4ffbcfeb1c76ee7a5678ad7c19ce724cc19114925d5804958a98d506422b",
     "references/errors.md": "eefa0f01f39616520bf3a5b83c9d26da2c148b62a62547f20e4fd4a4b4767f81",

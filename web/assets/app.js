@@ -1,3 +1,4 @@
+import { renderScreen, mountScreenCharts, disposeScreenCharts } from "./screen-elements.js";
 const MAX_DOCUMENT_BYTES = 1024 * 1024;
 const view = requiredElement('view');
 const announcements = requiredElement('announcements');
@@ -10,6 +11,7 @@ const submitImport = requiredElement('submit-import');
 const closeImport = requiredElement('close-import');
 const cancelImport = requiredElement('cancel-import');
 let renderSequence = 0;
+let runScreen;
 let importing = false;
 let returnAppId;
 let importOpener = null;
@@ -73,9 +75,9 @@ function navigate(path) {
     announcements.replaceChildren();
     void render(true);
 }
-async function request(path, options = {}) {
+async function request(path, options = {}, timeoutMs = 30_000) {
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 30_000);
+    const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
     let response;
     let body;
     try {
@@ -84,7 +86,9 @@ async function request(path, options = {}) {
     }
     catch {
         throw new LibraryRequestError(options.method === 'POST'
-            ? 'The import could not be confirmed. Close this window and refresh your library before trying again.'
+            ? path.endsWith('/run') ? 'The run could not be confirmed. Retry the same request or check run history.'
+                : path.endsWith('/connection') ? 'Saving could not be confirmed. Your draft is retained. Review latest saved settings before saving again.'
+                    : 'The import could not be confirmed. Close this window and refresh your library before trying again.'
             : 'We could not connect to your library. Please try again.');
     }
     finally {
@@ -173,22 +177,417 @@ function showApp(app) {
     const back = routeLink('← Back to My Apps', '/apps', 'text-button detail-back');
     const header = element('header', 'detail-header');
     header.append(appIcon(app.doc.meta.name), element('span', 'saved-badge', 'Saved to your library'), element('h1', undefined, app.doc.meta.name), element('p', undefined, app.doc.meta.description));
-    const note = element('section', 'app-note');
-    const symbol = element('span', 'note-symbol', '◷');
-    symbol.setAttribute('aria-hidden', 'true');
-    const copy = element('div');
-    copy.append(element('h2', undefined, 'Your app is saved'), element('p', undefined, 'Running apps is not available yet. You can open this app and return to your library at any time.'));
-    note.append(symbol, copy);
     const dates = element('dl', 'app-dates');
     for (const [label, value] of [['Added to your library', app.createdAt], ['Last updated', app.updatedAt]]) {
         const group = element('div');
         group.append(element('dt', undefined, label), element('dd', undefined, dateLabel(value)));
         dates.append(group);
     }
-    view.replaceChildren(back, header, note, dates);
+    view.replaceChildren(back, header, dates);
+    showRunWorkspace(app);
+}
+function inspectRun(run) {
+    const inspect = element('details', 'screen-panel run-inspect');
+    inspect.append(element('summary', undefined, 'Inspect · Where the data came from'));
+    inspect.append(element('p', 'field-help', `Run ${run.id} · ${run.startedAt} · ${run.status}`));
+    inspect.append(element('h3', undefined, 'Settings used'), element('pre', undefined, JSON.stringify(run.params, null, 2)));
+    if (!run.sources?.length)
+        inspect.append(element('p', undefined, 'No source records were saved for this run.'));
+    for (const source of run.sources ?? []) {
+        const section = element('section');
+        section.append(element('h3', undefined, source.key));
+        const details = element('dl');
+        const values = [
+            ['Dataset', source.datasetId], ['Source', source.datasetSource],
+            ['Field mapping', source.fields.map((field) => `${field.app} ← ${field.dataset}`).join(', ')],
+            ['Requested dates', `${source.dateFrom ?? 'Not specified'} → ${source.dateTo ?? 'Not specified'}`],
+            ['Data as of', source.asOfDate ?? 'Not supplied'], ['Rows after filtering', String(source.rows)],
+            ['Dataset version', source.datasetVersion], ['Fetch duration', `${source.durationMs} ms`],
+            ['Filters sent to provider', JSON.stringify(source.filtersSentToProvider)],
+            ['Local filters', source.filtersAppliedAfter.join('; ') || 'None'],
+        ];
+        for (const [label, value] of values)
+            details.append(element('dt', undefined, label), element('dd', undefined, value));
+        section.append(details);
+        for (const warning of source.warnings)
+            section.append(element('p', 'notice', warning));
+        inspect.append(section);
+    }
+    return inspect;
+}
+function showRunWorkspace(app) {
+    const workspace = element('section', 'run-workspace');
+    const status = element('div');
+    status.setAttribute('role', 'status');
+    const history = element('div');
+    const output = element('div');
+    const controls = element('form', 'screen-panel');
+    controls.append(element('h2', undefined, 'Run application'), element('p', 'field-help', 'Run with the settings below. Run changes apply once. Use Save connection and settings below to keep them for future runs.'));
+    const readers = new Map();
+    const inputs = [];
+    const runButton = element('button', 'button button-primary', 'Run application');
+    runButton.type = 'submit';
+    runButton.disabled = true;
+    const retryButton = button('Retry same run', () => { void submit(true); }, 'button button-secondary');
+    retryButton.hidden = true;
+    const reloadButton = button('Refresh run history', () => { void loadHistory(false); }, 'button button-secondary');
+    const pendingKey = `blocks:pending-run:${app.id}`;
+    let pending;
+    let running = false;
+    let settingsReady = false;
+    let connectionRequired = false;
+    let connectionDirty = false;
+    let resumeRunId;
+    const draftKey = `blocks:connection-draft:${app.id}`;
+    let draft;
+    try {
+        const stored = sessionStorage.getItem(draftKey);
+        if (stored)
+            draft = JSON.parse(stored);
+    }
+    catch { /* Keep the in-page draft usable. */ }
+    connectionDirty = draft?.dirty === true;
+    const paramInputs = new Map();
+    const connection = element('details', 'screen-panel run-connection');
+    connection.append(element('summary', undefined, 'Connect your data'));
+    const connectionForm = element('form');
+    const connectionFields = element('div');
+    const connectionFeedback = element('div');
+    connectionFeedback.setAttribute('role', 'status');
+    const bindingInputs = new Map();
+    const mappingInputs = new Map();
+    let revision = '';
+    let connectionSnapshot;
+    let datasets = [];
+    const saveConnectionButton = element('button', 'button button-secondary', 'Save connection and settings');
+    saveConnectionButton.type = 'submit';
+    const saveRunButton = button('Save and run', () => { void saveConnection(true); });
+    const refreshConnectionButton = button('Review latest saved settings', () => { void loadConnection(true); }, 'button button-secondary');
+    connectionForm.append(element('p', 'field-help', 'Choose a dataset for each requirement, then match its columns. Saving also keeps the parameter values above for future runs.'), connectionFields, saveConnectionButton, saveRunButton, refreshConnectionButton, connectionFeedback);
+    connection.append(connectionForm);
+    connectionForm.addEventListener('submit', (event) => { event.preventDefault(); void saveConnection(false); });
+    const connectionValues = () => ({
+        bindings: Object.fromEntries([...bindingInputs].map(([key, input]) => [key, input.value])),
+        mappings: Object.fromEntries([...mappingInputs].map(([key, fields]) => [key,
+            Object.fromEntries([...fields].filter(([, input]) => input.value !== '').map(([name, input]) => [name, input.value]))])),
+    });
+    const rememberDraft = () => {
+        draft = { params: Object.fromEntries([...paramInputs].map(([key, input]) => [key, input.value])), ...connectionValues(), dirty: connectionDirty, ...(revision ? { revision } : {}) };
+        try {
+            sessionStorage.setItem(draftKey, JSON.stringify(draft));
+        }
+        catch { /* Inputs remain intact in this page. */ }
+    };
+    function fillMappings(key, chosen) {
+        const container = connectionFields.querySelector(`[data-mapping-key="${key}"]`);
+        container.replaceChildren();
+        const fields = new Map();
+        const dataset = datasets.find((item) => item.id === bindingInputs.get(key).value);
+        const requirement = app.doc.data.find((item) => item.key === key);
+        for (const field of requirement.fields) {
+            const label = element('label', 'run-setting', `${field.name} · ${field.type}${field.required ? ' · required' : ''}`);
+            const select = element('select');
+            const automatic = element('option', undefined, 'Automatic matching');
+            automatic.value = '';
+            select.append(automatic);
+            for (const column of dataset?.fields ?? []) {
+                const option = element('option', undefined, `${column.name} · ${column.type}`);
+                option.value = column.name;
+                select.append(option);
+            }
+            const value = chosen[field.name] ?? '';
+            if (value && !dataset?.fields.some((item) => item.name === value)) {
+                const option = element('option', undefined, `${value} (not in this dataset)`);
+                option.value = value;
+                select.append(option);
+            }
+            select.value = value;
+            select.addEventListener('change', () => { connectionDirty = true; rememberDraft(); setBusy(false); });
+            fields.set(field.name, select);
+            label.append(select);
+            container.append(label);
+        }
+        mappingInputs.set(key, fields);
+    }
+    async function loadConnection(review = false) {
+        try {
+            const response = await request(`/api/apps/${encodeURIComponent(app.id)}/connection`);
+            if (!workspace.isConnected)
+                return;
+            connectionSnapshot = response;
+            datasets = response.datasets;
+            revision = review ? response.revision : draft?.revision ?? response.revision;
+            if (review && bindingInputs.size === app.doc.data.length) {
+                connectionFeedback.replaceChildren(element('p', undefined, 'Latest saved settings are shown below. Your draft is unchanged. Review before saving your draft over these settings.'), element('pre', undefined, JSON.stringify(response.settings, null, 2)));
+                rememberDraft();
+                setBusy(false);
+                return;
+            }
+            const values = draft ?? response.settings;
+            connectionFields.replaceChildren();
+            bindingInputs.clear();
+            mappingInputs.clear();
+            for (const requirement of app.doc.data) {
+                const group = element('fieldset');
+                group.append(element('legend', undefined, requirement.key));
+                const label = element('label', 'run-setting', 'Dataset');
+                const select = element('select');
+                const empty = element('option', undefined, 'Choose a dataset');
+                empty.value = '';
+                select.append(empty);
+                for (const dataset of datasets) {
+                    const option = element('option', undefined, `${dataset.name} (${dataset.id})`);
+                    option.value = dataset.id;
+                    select.append(option);
+                }
+                const value = values.bindings[requirement.key] ?? requirement.datasetHint ?? '';
+                if (value && !datasets.some((item) => item.id === value)) {
+                    const option = element('option', undefined, `${value} (unavailable or uploaded data)`);
+                    option.value = value;
+                    select.append(option);
+                }
+                select.value = value;
+                bindingInputs.set(requirement.key, select);
+                const mappings = element('div');
+                mappings.dataset.mappingKey = requirement.key;
+                label.append(select);
+                group.append(label, mappings);
+                connectionFields.append(group);
+                fillMappings(requirement.key, values.mappings[requirement.key] ?? {});
+                select.addEventListener('change', () => {
+                    const current = Object.fromEntries([...mappingInputs.get(requirement.key)].map(([name, input]) => [name, input.value]));
+                    fillMappings(requirement.key, current);
+                    connectionDirty = true;
+                    rememberDraft();
+                    setBusy(false);
+                });
+            }
+            setBusy(running);
+        }
+        catch (error) {
+            if (workspace.isConnected) {
+                showFailure(connectionFeedback, error);
+                connection.open = true;
+            }
+        }
+    }
+    async function saveConnection(runAfter) {
+        if (running || pending || !settingsReady || !revision || !controls.reportValidity())
+            return;
+        rememberDraft();
+        setBusy(true);
+        try {
+            const settings = { params: Object.fromEntries([...readers].map(([key, read]) => [key, read()])), ...connectionValues() };
+            const saved = await request(`/api/apps/${encodeURIComponent(app.id)}/connection`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Blocks-Request': '1' }, body: JSON.stringify({ settings, revision }),
+            });
+            if (!workspace.isConnected)
+                return;
+            connectionSnapshot = saved;
+            revision = saved.revision;
+            connectionDirty = false;
+            rememberDraft();
+            connectionRequired = false;
+            connectionFeedback.replaceChildren(element('p', undefined, 'Connection and settings saved. Running will check that the selected data is readable.'));
+            setBusy(false);
+            if (runAfter)
+                await submit(false);
+        }
+        catch (error) {
+            if (workspace.isConnected)
+                showFailure(connectionFeedback, error);
+        }
+        finally {
+            if (workspace.isConnected)
+                setBusy(false);
+        }
+    }
+    try {
+        const saved = sessionStorage.getItem(pendingKey);
+        if (saved)
+            pending = JSON.parse(saved);
+    }
+    catch { /* The user can still inspect saved history when browser storage is unavailable. */ }
+    const setBusy = (busy) => {
+        running = busy;
+        runButton.disabled = busy || pending !== undefined || !settingsReady || connectionRequired || connectionDirty;
+        retryButton.disabled = busy || !settingsReady;
+        reloadButton.disabled = busy;
+        for (const input of inputs)
+            input.disabled = busy || pending !== undefined;
+        retryButton.hidden = pending === undefined;
+        for (const input of [...bindingInputs.values(), ...[...mappingInputs.values()].flatMap((fields) => [...fields.values()])])
+            input.disabled = busy || pending !== undefined;
+        saveConnectionButton.disabled = busy || pending !== undefined || !revision || !settingsReady;
+        saveRunButton.disabled = saveConnectionButton.disabled;
+        refreshConnectionButton.disabled = busy || pending !== undefined;
+        runButton.textContent = busy ? 'Running…' : 'Run application';
+    };
+    const clearPending = () => {
+        pending = undefined;
+        try {
+            sessionStorage.removeItem(pendingKey);
+        }
+        catch { /* The in-page request is already resolved. */ }
+    };
+    const display = (run) => {
+        if (runScreen)
+            disposeScreenCharts(runScreen);
+        runScreen = undefined;
+        output.replaceChildren(element('h2', undefined, 'Saved run result'));
+        if (run.failure)
+            output.append(element('p', 'notice', run.failure.message));
+        for (const warning of run.result?.warnings ?? [])
+            output.append(element('p', 'notice', warning));
+        if (run.result && run.status !== 'failed') {
+            const results = new Map(Object.entries(run.result.outputs).map(([key, table]) => [key, {
+                    columns: table.schema.map((column) => ({ name: column.name, type: column.type })),
+                    rows: table.rows.map((row) => Object.fromEntries(table.schema.map((column, index) => [column.name, row[index]]))),
+                }]));
+            runScreen = renderScreen(app.doc.ui, results);
+            output.append(runScreen);
+            mountScreenCharts(runScreen);
+        }
+        output.append(inspectRun(run));
+    };
+    async function loadHistory(initial) {
+        try {
+            const response = await request(`/api/apps/${encodeURIComponent(app.id)}/runs`);
+            if (!workspace.isConnected)
+                return;
+            if (!settingsReady) {
+                await loadConnection();
+                if (!workspace.isConnected)
+                    return;
+                for (const param of app.doc.params) {
+                    const savedParams = connectionSnapshot?.settings.params ?? response.params;
+                    const value = Object.hasOwn(savedParams, param.key) ? savedParams[param.key] : param.default;
+                    const label = element('label', 'run-setting', param.label);
+                    let input;
+                    if (param.list) {
+                        const area = element('textarea');
+                        area.value = Array.isArray(value) ? value.join('\n') : '';
+                        area.setAttribute('aria-label', `${param.label} (one value per line)`);
+                        readers.set(param.key, () => area.value.split('\n').map((item) => item.trim()).filter(Boolean));
+                        input = area;
+                        label.append(element('span', 'field-help', 'One value per line.'));
+                    }
+                    else if (param.type === 'boolean') {
+                        const select = element('select');
+                        for (const choice of ['true', 'false']) {
+                            const option = element('option', undefined, choice);
+                            option.value = choice;
+                            select.append(option);
+                        }
+                        select.value = String(value ?? false);
+                        readers.set(param.key, () => select.value === 'true');
+                        input = select;
+                    }
+                    else {
+                        const field = element('input');
+                        field.type = param.type === 'number' ? 'number' : param.type === 'date' ? 'date' : 'text';
+                        field.value = value === undefined ? '' : String(value);
+                        field.required = true;
+                        if (param.type === 'number') {
+                            field.step = 'any';
+                            if (param.min !== undefined)
+                                field.min = String(param.min);
+                            if (param.max !== undefined)
+                                field.max = String(param.max);
+                        }
+                        readers.set(param.key, () => param.type === 'number' ? Number(field.value) : field.value);
+                        input = field;
+                    }
+                    if (draft?.params && Object.hasOwn(draft.params, param.key))
+                        input.value = draft.params[param.key];
+                    paramInputs.set(param.key, input);
+                    input.addEventListener('input', rememberDraft);
+                    input.addEventListener('change', rememberDraft);
+                    inputs.push(input);
+                    label.append(input);
+                    controls.insertBefore(label, runButton);
+                }
+            }
+            settingsReady = true;
+            history.replaceChildren(element('h3', undefined, 'Recent runs'));
+            if (!response.runs.length)
+                history.append(element('p', 'field-help', 'No saved runs yet.'));
+            for (const run of response.runs)
+                history.append(button(`${run.startedAt} · ${run.status}`, () => display(run), 'button button-secondary'));
+            if (initial && response.runs[0])
+                display(response.runs[0]);
+            if (pending && response.runs.some((run) => run.id === pending.runId))
+                clearPending();
+            setBusy(false);
+        }
+        catch (error) {
+            if (workspace.isConnected)
+                showFailure(status, error);
+        }
+    }
+    async function submit(retry) {
+        if (running)
+            return;
+        try {
+            if (!retry) {
+                rememberDraft();
+                pending = { runId: resumeRunId ?? crypto.randomUUID(), params: Object.fromEntries([...readers].map(([key, read]) => [key, read()])) };
+            }
+            if (!pending)
+                return;
+            // Persist before sending so a timeout or refresh can reuse the same request.
+            sessionStorage.setItem(pendingKey, JSON.stringify(pending));
+            setBusy(true);
+            status.replaceChildren(element('p', undefined, 'Running application…'));
+            const reply = await request(`/api/apps/${encodeURIComponent(app.id)}/run`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Blocks-Request': '1' }, body: JSON.stringify(pending),
+            }, 75_000);
+            if (!workspace.isConnected)
+                return;
+            if (reply.kind === 'completed') {
+                clearPending();
+                resumeRunId = undefined;
+                status.replaceChildren(element('p', undefined, `Run ${reply.record.status}${reply.reused ? ' · saved result reused' : ''}.`));
+                display(reply.record);
+                await loadHistory(false);
+            }
+            else if (reply.kind === 'needs_data') {
+                resumeRunId = reply.runId;
+                clearPending();
+                connectionRequired = true;
+                rememberDraft();
+                connection.open = true;
+                status.replaceChildren(element('h3', undefined, 'Connect your data'), element('p', undefined, reply.issue.message), element('p', 'field-help', reply.issue.code === 'NeedsBindingError' ? 'Choose an available dataset below, then save and run. No failed run was saved.' : 'Match the required columns below, then save and run. Your other entries are retained.'));
+                if ('problems' in reply.issue) {
+                    const list = element('ul');
+                    for (const problem of reply.issue.problems)
+                        list.append(element('li', undefined, 'field' in problem ? `${problem.key}.${problem.field}: ${problem.suggestions.join(', ')}` : problem.key));
+                    status.append(list);
+                }
+            }
+            else
+                status.replaceChildren(element('p', undefined, 'An execution is still active. Refresh run history or retry the same run later.'));
+        }
+        catch (error) {
+            if (workspace.isConnected)
+                showFailure(status, error);
+        }
+        finally {
+            if (workspace.isConnected)
+                setBusy(false);
+        }
+    }
+    controls.append(runButton, retryButton, reloadButton);
+    controls.addEventListener('submit', (event) => { event.preventDefault(); void submit(false); });
+    workspace.append(controls, status, connection, history, output);
+    view.append(workspace);
+    void loadHistory(true);
 }
 async function render(moveFocus = false, importedId) {
     const sequence = ++renderSequence;
+    if (runScreen)
+        disposeScreenCharts(runScreen);
+    runScreen = undefined;
     const match = /^\/apps\/([^/]+)\/?$/.exec(window.location.pathname);
     const loading = element('p', 'loading-message', match ? 'Opening your app…' : 'Loading your apps…');
     loading.setAttribute('role', 'status');
@@ -305,5 +704,8 @@ for (const link of Array.from(document.querySelectorAll('.brand, .nav-item'))) {
         navigate('/apps');
     });
 }
+window.addEventListener('pagehide', () => { if (runScreen)
+    disposeScreenCharts(runScreen); });
+window.addEventListener('pageshow', () => { if (runScreen)
+    mountScreenCharts(runScreen); });
 void render();
-export {};

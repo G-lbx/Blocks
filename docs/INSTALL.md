@@ -190,14 +190,16 @@ Preparing task 5 adds ECharts line, bar, candlestick and heatmap rendering to th
 same `renderScreen(ui, results)` entry point. Open `/charts` after preparing the
 browser assets and restarting the server. `/api/chart-example` validates a fixed
 invented document and runs its sort operations through the real engine. It uses
-six fictional daily observations and nine fictional score rows, explicitly asks
+six fictional daily observations, nine fictional score rows, seven company rows
+and 21 company-limit rows, explicitly asks
 for the UI's relations, contacts no external service and writes no database.
 It does not run imported My Apps applications.
 
 The renderer follows the existing Chart schema: `from`, `x`, `y`, `stacked`,
-`ohlc` and `heat`. Category order follows result order; dates remain strings and
+`ohlc`, `heat` and optional `series`. Category order follows result order; dates remain strings and
 are not shifted into a browser time zone. The schema has no separate series-label
-fields, so series and the chart source table use the selected column names.
+fields: ungrouped legends use selected column names; grouped legends use the
+text values in `series`. Source-table headers use selected column names.
 Candles map named fields into open/close/low/high order. Invalid or incomplete
 candles leave a gap. Missing values, non-numeric values and numeric strings are
 not coerced to zero or rounded into chart coordinates. Exact source strings remain
@@ -220,7 +222,7 @@ This supports the existing attributes; it does not implement task 6's theme pick
 
 Manual acceptance checklist (expected values, not recorded results):
 
-1. On `/charts`, all four charts appear, and their data tables open with a keyboard.
+1. On `/charts`, all eight charts appear, and their data tables open with a keyboard.
    Hover to inspect values and toggle Actual/Plan through the legends.
 2. The line chart has six dates. Actual is missing on January 7 and is zero on
    January 8; Plan remains present. The missing Actual point leaves a gap.
@@ -238,6 +240,167 @@ Manual acceptance checklist (expected values, not recorded results):
 Missing-result/column, duplicate-category, all-empty and resource-load failure
 paths also need acceptance beyond this fixed example. No browser acceptance or
 full `verify` pass is claimed for task 5. The deferred NodeList issue is unchanged.
+
+### Company series — user-reported manual acceptance
+
+For line/bar, `series: 'Company'` with `y: ['Value']` creates one line or bar
+series per company. `series` must differ from `x` and `y`. Each (x, company)
+pair must be unique; duplicates produce an error rather than being aggregated.
+Missing pairs and null values remain gaps; zero remains zero. First-seen result
+order determines categories and the first 20 visible companies. Remaining company
+names are listed as hidden, while source rows remain available (first 100 rows).
+Grouped bars remain side by side unless `stacked: true` is requested.
+
+The user reported manual chart acceptance after the series update. The working
+tree also contains an updated browser asset; this does not establish an automated
+resource-consistency or test pass in this session. For repeat acceptance after
+further renderer edits, from the repository root with development dependencies
+already installed, run:
+
+```sh
+npm run build:web
+npm run check:web
+npm start
+```
+
+Stop any older server first, then open `/charts` at the address printed by startup
+and hard-refresh the browser. These commands are instructions, not recorded passes.
+If a command fails, keep its output and resolve that failure before acceptance.
+
+8. Company lines and grouped bars show Amber and Birch separately across four
+   dates. Amber is 12, missing, 18, 16; Birch is 8, 0, absent, 10. Legend toggling
+   hides only the selected company. Lines must not bridge missing observations.
+9. Company stacked bars total 20, 0, 18, 26. Source tables distinguish the explicit
+   Amber null from the absent Birch January 7 row and retain the Company column.
+10. The limit chart draws Company 01 through 20 and explicitly lists
+    `Fictional Company 21` as hidden. Its source table still contains all 21 rows.
+11. Repeat the existing four-chart checks, keyboard access, resizing and theme
+    changes. No real market data is needed for any of these examples.
+
+For duplicate-pair/error-path acceptance, use a disposable browser rendering of
+`renderChart` with two rows sharing Day and Company; expect the explicit duplicate
+message. Different companies sharing Day must render normally. An invalid series
+configuration (multiple y columns or a missing/non-text company value) must show
+an explanation. Do not alter real stored applications for these checks.
+
+## Scheduled execution foundation — implementation awaiting verification
+
+The platform now has storage and an explicitly invoked, single-run entry point
+for the first three scheduler integration steps. This code has not yet been
+type-checked, built or tested. It does not start a scheduling loop, expose new
+HTTP endpoints, run applications on import, or connect the My Apps Run button.
+Cron calculation, trading-calendar triggers, restart recovery, catch-up policy
+and alert delivery remain separate work.
+
+On the first storage operation, a transaction upgrades a recognized version 1
+Blocks database to version 2, adding `scheduled_tasks` and `executions`. Existing
+applications, runs and state are retained. New databases use the same migration
+path; unsupported or foreign databases are rejected. The migration has not been
+executed as part of preparing this change. The previous version of the platform
+does not understand a version 2 database.
+
+The existing eight storage interfaces remain unchanged. New module interfaces
+are exported from `src/platform/index.ts`:
+
+- `createScheduledTask(appId, profile, triggerIndex)` stores one declared
+  `schedule` or `market` trigger, disabled with no next execution time. A second
+  task for the same application trigger is rejected. Manual and alert triggers
+  are not accepted by this entry point.
+- `getScheduledTask(id, profile)` and `listScheduledTasks(profile)` read tasks
+  only for the selected profile.
+- `configureScheduledTask(id, profile, { enabled, nextRunAt })` stores an explicit
+  next occurrence; it does not compute it. Times use canonical UTC strings such
+  as `2026-10-14T08:00:00.000Z`. The declared trigger retains its own time zone.
+  An enabled task must be configured with a next occurrence.
+- `runSavedApplication({ appId, profile, runId?, params?, scheduled?, adapter?,
+  allowInventedData?, signal? })` invokes one saved application through
+  `runForScreen`. For a scheduled invocation, `scheduled` contains `taskId` and
+  `scheduledFor`; the task must be enabled, match the application's version and
+  next occurrence, and be due. It never waits for a future occurrence.
+- `listExecutionAttempts(profile)` shows persistent running and finished
+  attempts. Attempts are distinct from completed `RunRecord` objects.
+
+The state object convention is `{ params?, bindings?, mappings?, carry?, ... }`.
+Run parameters resolve in this order: explicit overrides, saved `params`, then
+document defaults. Unknown settings, missing values and values outside the
+declared types/ranges/options are rejected with a failed run record. Per-run
+overrides are recorded, not written over the saved settings. The binding and
+mapping objects are passed to the shared data resolver by default; see the
+shared data resolution section below for connection-required replies.
+
+The execution entry point checks application ownership before claiming work.
+It records the application version and actual start time, plus the planned
+time for scheduled invocations. One database constraint permits only one running
+execution per application, across manual and scheduled calls and across
+processes. Another permits only one attempt per task and planned time. Supply
+and retain a `runId` for manual request retries; a fresh id represents a new run.
+Repeat calls return `in_progress` or the previous `completed` record with
+`reused: true`. Different work against a running application returns `busy`.
+Reusing an id with different inputs is rejected.
+
+Data resolution, validation and engine failures become failed run records, except
+for the three connection-required errors described below.
+The engine trace's undefined optional step fields are omitted at the platform
+boundary; all remaining stored values still pass the strict JSON encoder.
+Results, trace, effective parameters, data-source labels and dataset versions
+are retained in the run record. An adapter may supply an `asOfDate`; no date is
+invented when it does not. No output values are converted for display here.
+
+For `ok` or `partial`, an available `newState` replaces only `state.carry`, while
+preserving the latest settings, mappings, bindings and other state fields.
+Failed runs never update carry. If another writer changes carry during a run,
+the run is recorded as failed with `E_STATE_CHANGED` instead of overwriting it.
+The run record, carry update, execution completion and task's last-run markers
+are saved in one transaction. Completing the configured occurrence clears its
+`nextRunAt`; the future scheduler must calculate and configure the next one.
+A newer occurrence or pause configured while the run was active is preserved.
+
+Storage failures propagate instead of reporting success. The unfinished claim
+remains visible and prevents an automatic rerun. A process crash likewise leaves
+a `running` attempt; there is no automatic unlock, retry, or recovery policy yet.
+Do not describe this foundation as restart recovery or exactly-once execution.
+
+### Explicit invented data adapter
+
+`src/platform/invented-execution.ts` exports `inventedScheduledDocument()` and
+`inventedExecutionAdapter()`. The document has one numeric scale setting and two
+fictional values, 12 and 8, supplied separately by the adapter. The adapter only
+accepts that normalized example document's version, never an arbitrary imported
+application. It uses no external service. Execution with an invented adapter
+requires `allowInventedData: true` and rejects model steps so that the example
+does not make model calls. No adapter is selected automatically.
+
+The following is a module integration example to run only when execution is
+authorized, from the repository root in a suitable TypeScript entry file:
+
+```ts
+import { randomUUID } from 'node:crypto';
+import { saveApp, runSavedApplication } from './src/platform/index.ts';
+import { inventedScheduledDocument, inventedExecutionAdapter } from './src/platform/invented-execution.ts';
+
+const profile = 'invented-scheduler-example';
+const app = await saveApp(inventedScheduledDocument(), profile);
+const runId = randomUUID(); // Keep this id for retries of this request.
+const reply = await runSavedApplication({
+  appId: app.id, profile, runId,
+  adapter: inventedExecutionAdapter(), allowInventedData: true,
+  params: { scale: 2 },
+});
+// Expected total: 40. This is an expectation, not a recorded acceptance result.
+// reply.kind distinguishes completed, in_progress and busy.
+```
+
+These records use a separate explicit profile; they do not appear in a browser's
+My Apps library unless the host integration deliberately uses its owning profile.
+Every invented execution includes an invented-data source label and warning.
+Without an adapter or explicit permission, the entry point records a failure;
+it never supplies fixtures to a real application as a fallback.
+
+Acceptance remains pending: version 1 migration with existing records, independent
+process persistence and competing claims, ownership checks, duplicate occurrence
+handling, failed resolution, result/trace serialization, successful and failed
+carry updates, concurrent settings edits, transactional rollback and interrupted
+attempts. Tests for the later timer/recovery features are not covered by this stage.
 
 ## Configuration and service verification
 
@@ -379,3 +542,242 @@ for `daylight`, `night`, `paper` and `desk`. The initial theme is `daylight`;
 price colors default to the required `cn` convention. Set `data-theme` and
 `data-convention` independently on the document root. Interface and chart code
 must use these variables instead of defining their own colors or pixel sizes.
+
+## C8 shared data resolution — offline verified; live acceptance separate
+
+Normal `runSavedApplication` calls now default to the team's `fetchSlicesFor`
+from `src/compute/slices.ts`, then pass its `slices` to `runForScreen`.
+`realExecutionAdapter({ today? })` is a thin platform wrapper for an optional
+explicit reference date. It replaces the previous custom daily-only resolver;
+its earlier `asOfDate` option is replaced by `today`, matching the shared API.
+Invented execution still requires an explicit adapter and `allowInventedData: true`.
+External model steps remain disabled in this execution entry point.
+
+State uses `{ params, bindings: { requirementKey: datasetId }, mappings: {
+requirementKey: { applicationColumn: datasetColumn } }, carry? }`.
+The shared resolver falls back to datasetHint, matches same-name fields without
+case sensitivity and supports semantic tags. It owns window calculation, filters,
+row conversion and warnings. Upload row reading remains unsupported. No custom
+four-dataset allowlist, previous-day policy, cache clearing or extra truncation
+policy is applied by the platform wrapper. Daily vol remains lots and amount
+remains thousand CNY; the platform does not rescale them.
+
+### Connecting data before a run
+
+The entry returns a JSON-compatible reply instead of a failed run for these
+three shared errors:
+
+```ts
+{ kind: 'needs_data', appId, runId, issue }
+// issue.code: 'NeedsBindingError' | 'NeedsMappingError'
+```
+
+Binding issues retain `problems` (requirement keys and optional unknown dataset
+IDs); mapping issues retain `problems` with fields and column suggestions. Upload
+issues retain their message; the shared error has no structured problem fields.
+The saved-app interface renders these as a Connect your data step, with dataset
+and column choices. See the connection editor acceptance steps below.
+
+The platform releases only the current unfinished execution claim in a
+transaction. No RunRecord is written, carry is unchanged, and scheduled task
+last-run markers and nextRunAt remain unchanged. After updating bindings or
+mappings, the caller can retry with the same runId or scheduled occurrence.
+A release/storage failure propagates; it must not be reported as successful
+connection handling. Genuine fetch, validation or compute errors remain failed
+runs. A future timer must avoid continuously retrying a needs_data task while
+waiting for the person to act. Process-crash recovery remains separate work.
+
+### Saved sources
+
+RunRecord.sources preserves SourceRecord[] from fetchSlicesFor: requirement key,
+dataset ID/source, app-to-dataset field mapping, provider/local filters, optional
+date bounds, row count, optional asOfDate, datasetVersion, duration and warnings.
+It is saved atomically with the result and eligible carry update, including when
+computation fails after successful resolution. Invented adapters may omit it.
+No source history is retroactively generated for old records.
+
+Sources can contain the person's filter values; keep them within the profile's
+run history. The Inspect panel shows each source and its conversion
+warnings. Per-source asOfDate is preserved exactly, not collapsed into a new
+run-wide date. It reflects the fetched slice, not necessarily rows retained by
+local filtering. datasetVersion currently describes structure, not a market
+snapshot. Source warnings remain in sources, separate from engine warnings.
+
+### Manual acceptance helper — updated, not executed in this change
+
+From the repository root, with the supported Node version, existing dependencies
+and TUSHARE_TOKEN set securely in your shell:
+
+```sh
+cd /Users/libingxuan/Documents/ChatGPT/chengdu80/blocks
+BLOCKS_DB_PATH=/tmp/blocks-c8-manual.sqlite node scripts/c8-manual.ts 600000.SH 2026-10-13
+```
+
+This explicitly makes live requests and writes an isolated acceptance app, runs,
+state and a task. It does not start a server or timer. Each invocation creates a
+new app; existing records are retained. Expected output, not recorded passes:
+
+1. manual: completed status ok with nonempty rows for an available stock and
+   sources containing the prices requirement, dataset/version/date and warnings.
+   Missing/empty historical observations need investigation.
+2. retry: reused true, savedRuns 1.
+3. scheduled: status ok, lastRunId populated, nextRunAt null (an explicit due
+   invocation only; not proof of an automatic scheduler).
+4. missing_binding: kind needs_data, issue.code NeedsBindingError,
+   carryPreserved true, savedRuns 2. It must not create a third failed run.
+5. reconnected: kind completed, status ok, savedRuns 3, using the same runId
+   after restoring bindings. It must not remain busy or reuse a failed record.
+
+Also verify NeedsMappingError, scheduled connection
+handling, source persistence after restarting, compute failure with retained
+sources, and concurrent execution separately when checks are authorized.
+This helper does not establish those outcomes or successful carry advancement.
+
+Open integration decisions: the shared resolver defaults to today's Shanghai
+date, including today if it is a trading day; it does not automatically use the
+scheduled occurrence. Cache freshness, truncation visibility and publication
+cutoff policy remain team follow-ups. fetchSlicesFor has no AbortSignal option;
+the platform deadline prevents a late successful run, but cannot cancel the
+underlying request. The custom resolver's prior acceptance criteria are obsolete.
+
+### Offline connection and persistence acceptance
+
+Run the focused check with existing dependencies (no live credentials needed):
+
+```sh
+node --experimental-test-module-mocks scripts/c8-offline-acceptance.ts
+```
+
+The helper replaces the data-layer module with invented fixtures before importing
+platform code and rejects global fetch calls. It exercises the default real
+adapter wrapper, the shared fetchSlicesFor logic, the real compute engine and
+SQLite in a newly created temporary directory. The source label is `real` because
+it exercises that production path; every dataset and row supplied by the test is
+fictional. It never uses the configured application database.
+
+Recorded on 2026-10-14 with Node v26.8.1: six scenarios passed (three connection
+errors, each manual and scheduled), followed by a fresh-process persistence
+check. No failed run or dangling claim was created for connection errors; state
+and scheduled occurrence were unchanged. Fixing the connection and reusing the
+same runId succeeded. Repeating a completed request reused its result without
+fetching. Saved sources retained mappings, version, date and conversion warnings.
+A second process verified full saved records, state and task markers. The latest
+rerun also checked parameter precedence and carry advancement for ok/partial,
+with failed computation preserving carry and sources. Network calls: zero;
+invented slice resolutions: twelve. Exit code: zero.
+
+The initial attempt uncovered an incorrect bare `scale` parameter reference in
+the platform's invented example. It was corrected to `$params.scale` before the
+passing rerun. Existing saved copies of the old example are not rewritten.
+Node reported experimental/deprecation notices for module mocking; these were
+not test failures. This result does not establish real-service permissions,
+real-data availability, UI acceptance, automatic scheduling or crash recovery.
+
+## Saved-app runs and Inspect
+
+My Apps details now include Run application, per-run parameter inputs, up to ten
+recent runs and Inspect / Where the data came from. Parameters initialize from
+saved settings, then document defaults; edits override only the current run.
+The interface restores saved results and sources after refresh and reconstructs
+row objects from result.outputs' schema/row arrays for the existing renderer.
+
+GET /api/apps/:id/runs returns the owning browser profile's ten latest runs and
+saved params. POST /api/apps/:id/run accepts only { runId, params? }; adapter,
+profile and carriedState cannot be selected by the browser. Both routes enforce
+ownership; writes require the existing same-origin check, profile cookie and
+X-Blocks-Request header. Normal runs use the default shared adapter. Unknown
+completion retains the runId and payload in sessionStorage for Retry same run.
+Run history can confirm completion. Reading an app or its history never runs it.
+
+Inspect shows saved dataset identity, mappings, request date bounds, per-source
+asOfDate, row counts, version, provider/local filters, duration and conversion
+warnings. It also shows effective run parameters. Three connection errors show
+Connect your data with details, without adding a failed run. The editor lets the
+person save bindings and column mappings along with the parameter values above.
+Applications with matching dataset hints and field names can still run directly.
+
+Manual acceptance (real-service availability still requires your own check):
+
+1. Restart the server with credentials available in its terminal environment.
+   Import scripts/c8-daily-review.fin.json into My Apps; importing makes no market
+   request. Open its details and confirm Company code is prefilled.
+2. Choose Run application. This explicitly requests real daily data. Check the
+   result, then expand Inspect: dataset tushare:daily; field mappings ts_code,
+   trade_date and close; provider ts_code filter matching the chosen company;
+   row count/date/version/warnings. The current shared resolver may include today.
+3. Change Company code and run again. Inspect must describe the selected run's
+   filter and parameters. Selecting an earlier recent run restores its own
+   result and sources. Refresh the page: history and Inspect must remain present.
+4. In a separate browser profile, the application/results must be inaccessible.
+5. To check the connection prompt without market access, import a copy with
+   datasetHint removed. Run it: expect Connect your data and no saved failed run.
+   Keep this as a separate acceptance app, not a replacement of your saved app.
+6. Check narrow layout, keyboard controls, chart legend, navigation/back and the
+   browser console. If a request cannot be confirmed, use Retry same run rather
+   than starting another request. AI-step apps remain outside this run entry.
+
+Automated checks in this change used invented data only: parameter override >
+saved > default, carry advancement for ok/partial and preservation for failure,
+source persistence (including failed compute results), and fresh-process reads.
+Loopback HTTP checks covered ownership, write headers, origin, strict request
+shape, history/source access, same-id retry and needs_data. No real market
+request was made by these checks. These do not substitute for browser acceptance.
+
+### Connect your data editor
+
+GET /api/apps/:id/connection returns the owner's editable settings, a revision,
+and public Tushare dataset/column metadata. It does not enumerate other profiles'
+uploads. Existing unavailable/upload bindings remain visible without exposing
+the shared upload registry. Reading this endpoint does not request market rows.
+
+POST /api/apps/:id/connection accepts { revision, settings: { params, bindings,
+mappings } }. It checks ownership, same origin, the write header and declared
+parameter/requirement/field keys. A transaction compares the settings revision
+and merges only these three fields into the latest state, preserving carry and
+unrelated state. A concurrent settings change returns 409 without overwriting.
+Saving settings itself never executes an application.
+
+The editor retains raw parameter entries, bindings and mappings in the current
+tab's sessionStorage draft, including after a connection error or page refresh.
+Unsaved binding/mapping changes require Save and run or Save connection and
+settings before Run application. Parameter-only edits can remain per-run values.
+After a settings conflict, Review latest saved settings shows the current saved
+values while retaining the draft; a subsequent explicit save applies the draft.
+If browser storage is unavailable, inputs remain in the current page only.
+
+NeedsBindingError asks for a dataset; NeedsMappingError lists the required fields
+and available columns. Save and run retries a released connection attempt using the same runId
+while the page remains open. These attempts create neither failed history nor a
+permanent running claim. Scheduled occurrences remain due for explicit retry;
+an automatic timer and upload reading are outside this change.
+
+Manual browser acceptance (pending; not implied by automated results):
+
+1. Restart the local server, then import scripts/c8-connect-review.fin.json as a
+   separate application. Change Company code to another valid stock if desired.
+   Run application: expect Connect your data / choose a dataset, retained input,
+   and no failed history entry. This preflight makes no market-row request.
+2. Select tushare:daily and leave all three columns at Automatic matching. Choose
+   Save and run: expect a field-mapping prompt for company/day/price and no failed
+   history. The saved company parameter and dataset choice must remain visible.
+3. Map company to ts_code and day to trade_date; leave price automatic. Save and
+   run again: expect only price to require mapping. Refresh: the partial mapping,
+   dataset and company parameter must remain. No request should be stuck busy.
+4. Map price to close. With TUSHARE_TOKEN available to the server, Save and run
+   explicitly requests real data. Expect a completed result for an available
+   stock and period, plus Inspect sources showing the three mappings. A genuine
+   provider/token/data error is a separate failed run, not a connection error.
+5. In two tabs, load the same saved settings. Save a changed company parameter in
+   one tab, then save the other tab's draft: expect a settings-conflict message,
+   with its inputs intact. Review latest saved settings before choosing whether
+   to apply that draft. Check keyboard use, narrow layout and console errors.
+6. If you already own an app with an upload binding, run it to check the upload
+   explanation and preserved settings. Otherwise do not fabricate an upload in
+   the live registry: this branch is covered by the fixture HTTP test below.
+
+Recorded automated verification: node --experimental-test-module-mocks
+scripts/c8-http-acceptance.ts passed all three connection/correction/retry flows,
+no extra run records, carry-safe saves, settings conflicts, ownership, origin,
+write headers, input validation and upload catalogue privacy. Global external
+requests: zero; only loopback HTTP and invented data were used. Browser rendering
+and live service availability still require the manual steps above.
