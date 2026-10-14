@@ -250,7 +250,16 @@ function isExcel(filePath: string): boolean {
   return EXCEL_EXTENSIONS.some((ext) => lower.endsWith(ext));
 }
 
-export async function registerUpload(filePath: string, name: string): Promise<Dataset> {
+export type UploadResult = { dataset: Dataset; rows: string[][] };
+
+function emptyUpload(name: string): UploadResult {
+  return {
+    dataset: { id: `user:${randomUUID().slice(0, 8)}`, name, source: 'upload', fields: [], rowCount: 0 },
+    rows: [],
+  };
+}
+
+export async function registerUpload(filePath: string, name: string): Promise<UploadResult> {
   let result: InferSchemaResult;
 
   if (isCSV(filePath)) {
@@ -261,13 +270,13 @@ export async function registerUpload(filePath: string, name: string): Promise<Da
       const lines = cleaned.split('\n').filter((l) => l.trim() !== '');
       const rows = lines.map((l) => l.split('\t'));
       if (rows.length === 0) {
-        return { id: `user:${randomUUID().slice(0, 8)}`, name, source: 'upload', fields: [], rowCount: 0 };
+        return emptyUpload(name);
       }
       result = inferSchema(rows[0] ?? [], rows.slice(1));
     } else {
       const parsed = parseCSV(cleaned);
       if (parsed.length === 0) {
-        return { id: `user:${randomUUID().slice(0, 8)}`, name, source: 'upload', fields: [], rowCount: 0 };
+        return emptyUpload(name);
       }
       result = inferSchema(parsed[0] ?? [], parsed.slice(1));
     }
@@ -280,22 +289,19 @@ export async function registerUpload(filePath: string, name: string): Promise<Da
   }
 
   if (result.fields.length === 0) {
-    return {
-      id: `user:${randomUUID().slice(0, 8)}`,
-      name,
-      source: 'upload',
-      fields: [],
-      rowCount: 0,
-    };
+    return emptyUpload(name);
   }
 
   const id = `user:${randomUUID().slice(0, 8)}`;
 
   return {
-    id,
-    name,
-    source: 'upload',
-    fields: result.fields,
-    rowCount: result.rows.length,
+    dataset: {
+      id,
+      name,
+      source: 'upload',
+      fields: result.fields,
+      rowCount: result.rows.length,
+    },
+    rows: result.rows,
   };
 }

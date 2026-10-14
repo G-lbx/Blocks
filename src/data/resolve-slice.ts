@@ -4,9 +4,9 @@
 // The public entry point is `resolveSlice`. `resolveSliceWith` exists so the slice
 // can be tested offline against a supplied fetcher instead of the live service.
 
-import { findDataset } from './catalogue.ts';
+import { findDataset, getUploadRows } from './catalogue.ts';
 import { fetchTable } from './tushare-client.ts';
-import type { Slice, SliceRequest, FieldSpec } from './types.ts';
+import type { Slice, SliceRequest, FieldSpec, Dataset } from './types.ts';
 
 /** `resolveSlice` never returns more rows than this, whatever the request asks for. */
 const MAX_ROWS = 200000;
@@ -65,6 +65,81 @@ function latestAsOfDate(schema: FieldSpec[], rows: unknown[][]): string | undefi
   return latest ? formatAsOfDate(latest) : undefined;
 }
 
+function normalizeDate(value: string): string | null {
+  const digits = value.replace(/[-\/]/g, '');
+  return /^\d{8}$/.test(digits) ? digits : null;
+}
+
+/** Read an uploaded dataset's rows out of the registry, filtered and capped. */
+function resolveUploadSlice(dataset: Dataset, req: SliceRequest, key: string): Slice {
+  const sourceRows = getUploadRows(dataset.id);
+
+  const fieldNames = req.fields && req.fields.length > 0
+    ? req.fields
+    : dataset.fields.map((f) => f.name);
+
+  const schema: FieldSpec[] = fieldNames.map((name) => {
+    const spec = dataset.fields.find((f) => f.name === name);
+    if (!spec) {
+      throw new Error(`field "${name}" is not in dataset "${dataset.id}"`);
+    }
+    return spec;
+  });
+
+  const columnIndex = fieldNames.map((name) => dataset.fields.findIndex((f) => f.name === name));
+
+  // Column equality filters; a comma-joined value means "any of these".
+  const filters = Object.entries(req.filter ?? {})
+    .map(([name, value]) => {
+      const col = dataset.fields.findIndex((f) => f.name === name);
+      if (col === -1) return null;
+      const wanted = String(value).split(',').map((v) => v.trim());
+      return (row: string[]) => wanted.includes((row[col] ?? '').trim());
+    })
+    .filter((f): f is (row: string[]) => boolean => f !== null);
+
+  // Date range applies to the first date-typed column, when the file has one.
+  const dateCol = dataset.fields.findIndex((f) => f.type === 'date');
+  const from = req.dateFrom ? normalizeDate(req.dateFrom) : null;
+  const to = req.dateTo ? normalizeDate(req.dateTo) : null;
+
+  const limit = Math.min(req.limit ?? MAX_ROWS, MAX_ROWS);
+
+  const rows: unknown[][] = [];
+  let latestDate: string | null = null;
+  for (const row of sourceRows) {
+    if (filters.some((matches) => !matches(row))) continue;
+    if (dateCol !== -1 && (from !== null || to !== null)) {
+      const date = normalizeDate(row[dateCol] ?? '');
+      if (date === null) continue;
+      if (from !== null && date < from) continue;
+      if (to !== null && date > to) continue;
+    }
+    if (dateCol !== -1) {
+      const date = normalizeDate(row[dateCol] ?? '');
+      if (date !== null && (latestDate === null || date > latestDate)) latestDate = date;
+    }
+    if (rows.length < limit) {
+      rows.push(columnIndex.map((i) => row[i] ?? null));
+    }
+  }
+
+  const slice: Slice = {
+    schema,
+    rows,
+    asOfDate: latestDate ? formatAsOfDate(latestDate) : undefined,
+    datasetVersion: SLICE_VERSION,
+  };
+
+  if (cache.size >= MAX_CACHE_ENTRIES) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  cache.set(key, slice);
+
+  return slice;
+}
+
 export async function resolveSlice(req: SliceRequest): Promise<Slice> {
   return resolveSliceWith(req, fetchTable);
 }
@@ -82,8 +157,8 @@ export async function resolveSliceWith(req: SliceRequest, fetch: Fetcher): Promi
   if (!dataset) {
     throw new Error(`dataset "${req.datasetId}" not found`);
   }
-  if (dataset.source !== 'tushare') {
-    throw new Error(`dataset "${req.datasetId}" is not a Tushare dataset`);
+  if (dataset.source === 'upload') {
+    return resolveUploadSlice(dataset, req, key);
   }
 
   const apiName = dataset.id.slice('tushare:'.length);
