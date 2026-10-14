@@ -83,11 +83,17 @@ chatRouter.post('/api/chat', json({ limit: '64kb' }), async (request, response) 
       install: async (doc) => ({ id: (await saveApp(doc, profile)).id }),
       modelName: configuredModelName(),
     };
-    const result = await runTurn(entry.conv, message, {
-      model, deps, today: new Date().toISOString().slice(0, 10), onEvent: send, signal: abort.signal,
-    });
-    // The error detail is for the "send me the details" download, not for the screen.
-    send(result.kind === 'failed' ? { ...result, errors: undefined } : result);
+    try {
+      const result = await runTurn(entry.conv, message, {
+        model, deps, today: new Date().toISOString().slice(0, 10), onEvent: send, signal: abort.signal,
+      });
+      // The error detail is for the "send me the details" download, not for the screen.
+      send(result.kind === 'failed' ? { ...result, errors: undefined } : result);
+    } catch {
+      // runTurn returns its own failures; this is the last guard so the stream always ends
+      // with a final event, and no internal message reaches the screen or the log.
+      send({ kind: 'failed', reason: 'error', summary: 'Something went wrong while building. Please try again in a moment.' });
+    }
   } finally {
     entry.busy = false;
     entry.lastSeen = Date.now();

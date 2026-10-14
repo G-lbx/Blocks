@@ -45,11 +45,21 @@ export type BuildSession = {
     | { kind: 'gave_up'; reason: 'budget' | 'stalled'; draft: unknown; errors: unknown[] };
   /** The last document submitted, kept as the draft if building fails. */
   lastDraft?: unknown;
+  /** Set before a passing application is saved, so a second one in the same reply is refused. */
+  saving?: boolean;
 };
 
 export function newBuildSession(): BuildSession {
   return { questionsAsked: 0, submissions: 0, rewroteQuestion: false, rewroteDescription: false };
 }
+
+/** Questions in one string: each question mark counts, and a string with none counts once. */
+export function countQuestions(text: string): number {
+  return Math.max(1, (text.match(/[?？]/g) ?? []).length);
+}
+
+/** Once a tool has ended the turn, every later call in the same reply is refused. */
+const TURN_OVER = { ok: false, error: 'This turn is already decided. Do nothing else.' } as const;
 
 const words = (s: string) => s.toLowerCase().split(/[^a-z0-9一-鿿]+/).filter((w) => w.length > 1);
 
@@ -126,7 +136,12 @@ export function makeTools(session: BuildSession, deps: BuilderDeps, stage: (s: S
         accepts_file: z.boolean().optional().describe('True when a spreadsheet would be a good answer.'),
       }),
       execute: async ({ questions, accepts_file }) => {
-        if (session.questionsAsked + questions.length > MAX_QUESTIONS_TOTAL) {
+        if (session.outcome) return TURN_OVER;
+        const asked = questions.reduce((n, q) => n + countQuestions(q), 0);
+        if (asked > MAX_QUESTIONS_PER_MESSAGE) {
+          return { ok: false, error: `Ask at most ${MAX_QUESTIONS_PER_MESSAGE} questions at a time. Pick the most important.` };
+        }
+        if (session.questionsAsked + asked > MAX_QUESTIONS_TOTAL) {
           return {
             ok: false,
             error: `You have already asked ${session.questionsAsked} questions; the limit is ${MAX_QUESTIONS_TOTAL}. ` +
@@ -138,7 +153,7 @@ export function makeTools(session: BuildSession, deps: BuilderDeps, stage: (s: S
           session.rewroteQuestion = true;
           return { ok: false, error: `Rewrite this without the words: ${banned.join(', ')}.` };
         }
-        session.questionsAsked += questions.length;
+        session.questionsAsked += asked;
         session.outcome = { kind: 'question', questions, acceptsFile: accepts_file ?? false };
         return { ok: true, note: 'Shown to the person. Their answer will be their next message.' };
       },
@@ -148,6 +163,10 @@ export function makeTools(session: BuildSession, deps: BuilderDeps, stage: (s: S
       description: 'Check the whole application and, if it passes, save it for the person. Returns errors with fix hints if it fails.',
       inputSchema: z.object({ application: z.unknown().describe('The complete application object.') }),
       execute: async ({ application }) => {
+        if (session.outcome) return TURN_OVER;
+        if (session.submissions >= MAX_SUBMISSIONS) {
+          return { ok: false, error: 'No submissions left.', final: true };
+        }
         const doc = typeof application === 'string' ? safeParse(application) : application;
         session.lastDraft = doc;
         session.submissions += 1;
@@ -184,6 +203,10 @@ export function makeTools(session: BuildSession, deps: BuilderDeps, stage: (s: S
           ...result.document,
           meta: { ...result.document.meta, provenance: { created_by: 'platform', model: deps.modelName } },
         };
+        // Checked and set with no await in between, so two passing submissions in one
+        // reply cannot both be saved.
+        if (session.outcome || session.saving) return TURN_OVER;
+        session.saving = true;
         const saved = await deps.install(document);
         session.outcome = { kind: 'built', appId: saved.id, name: document.meta.name, description, document };
         return { ok: true, warnings: result.report.warnings.map(({ code, message }) => ({ code, message })) };
