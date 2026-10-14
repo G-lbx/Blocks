@@ -151,7 +151,7 @@ Inputs: 1. Output shape: table.
 | order_by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
 | order_by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
 | window | integer or object | no | Rolling frame size in rows including the current row, supplied as an integer or parameter reference, requiring that many non-null values and using the entire group when omitted. |
-| window.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| window.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | within | array of string; maxItems: 4 | no | Columns separating independent standardisation groups, with all rows in one group when omitted. |
 
 Example step:

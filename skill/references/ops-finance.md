@@ -17,7 +17,7 @@ Inputs: 1. Output shape: table.
 | instructions | string; minLength: 1; maxLength: 4000 | yes | Instructions for interpreting the input rows, containing 1 to 4000 characters. |
 | max_input_chars | integer; minimum: 100; maximum: 60000; default: 20000 | no | Maximum input text length in characters, defaulting to 20000 when omitted. |
 | max_rows | integer or object; default: 50 | no | Maximum input row count as an integer or parameter reference, defaulting to 50 when omitted. |
-| max_rows.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| max_rows.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | mode | "whole" / "per_row" | yes | Requested processing scope, either the whole input or each row separately. |
 | on_error | "null" / "fail"; default: "null" | no | Declared error policy, either null or fail, defaulting to null when omitted. |
 | output | object or object or object | yes | Declared result shape, either text, an enumerated string, or an object of typed fields. |
@@ -59,9 +59,9 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| as_of | string; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Latest eligible trading date in YYYY-MM-DD form, returning each security latest row on or before it or its latest available row when omitted. |
+| as_of | string; maxLength: 10; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Latest eligible trading date in YYYY-MM-DD form, returning each security latest row on or before it or its latest available row when omitted. |
 | factor | string; minLength: 1; maxLength: 60 | yes | Name of a supported market measure to calculate from the input daily rows. |
-| universe | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Data requirement key or step id whose ts_code column restricts the securities, with no universe restriction when omitted. |
+| universe | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Data requirement key or step id whose ts_code column restricts the securities, with no universe restriction when omitted. |
 
 Example step:
 

@@ -1,5 +1,6 @@
 import type { AppDocument } from '../app-schema/index.ts';
-import { issue, type ValidationIssue } from './errors.ts';
+import { CRON_MAX_LENGTH } from '../app-schema/triggers.ts';
+import { IssueCollector, listItems, issue, type ValidationIssue } from './errors.ts';
 import { expressionsOf, inputsOf } from './references.ts';
 import { validateExpressionAt } from '../compute/expr.ts';
 
@@ -16,6 +17,7 @@ const CRON_FIELDS = [
 ] as const;
 
 export function cronProblem(cron: string): string | undefined {
+  if (cron.length > CRON_MAX_LENGTH) return `a schedule has ${cron.length} characters, at most ${CRON_MAX_LENGTH} are allowed`;
   const parts = cron.trim().split(/\s+/);
   if (parts.length !== 5) return `a schedule needs exactly five fields, this has ${parts.length}`;
   for (const [i, field] of CRON_FIELDS.entries()) {
@@ -50,14 +52,14 @@ export function cronProblem(cron: string): string | undefined {
  * on its own is legal: steps are sorted by dependency before they run.
  */
 export function semanticsPhase(doc: AppDocument): ValidationIssue[] {
-  const out: ValidationIssue[] = [];
+  const out = new IssueCollector();
 
   // --- cron ---
   doc.triggers.forEach((t, i) => {
     if (t.kind === 'schedule' || t.kind === 'alert') {
       const problem = cronProblem(t.cron);
       if (problem) {
-        out.push(issue('E_BAD_CRON', ['triggers', i, 'cron'], `This schedule cannot be read: ${problem}.`, {
+        out.add('error', () => issue('E_BAD_CRON', ['triggers', i, 'cron'], `This schedule cannot be read: ${problem}.`, {
           received: t.cron,
           hint: 'Use five fields: minute hour day month weekday. For every weekday at 08:00, write `0 8 * * 1-5`.',
         }));
@@ -65,7 +67,7 @@ export function semanticsPhase(doc: AppDocument): ValidationIssue[] {
     }
   });
   if (!doc.triggers.some((t) => t.kind === 'manual')) {
-    out.push(issue('W_NO_MANUAL_TRIGGER', ['triggers'], 'This application cannot be run by hand.', {
+    out.add('warning', () => issue('W_NO_MANUAL_TRIGGER', ['triggers'], 'This application cannot be run by hand.', {
       hint: 'Add { "kind": "manual" } so a person can press Run.',
     }));
   }
@@ -102,7 +104,7 @@ export function semanticsPhase(doc: AppDocument): ValidationIssue[] {
         if (!reported.has(signature)) {
           reported.add(signature);
           const first = cycle[0]!;
-          out.push(issue('E_CYCLE', ['compute', stepIndex.get(first)!, 'id'], `These steps depend on each other, so no order can run them: ${cycle.join(' -> ')}.`, {
+          out.add('error', () => issue('E_CYCLE', ['compute', stepIndex.get(first)!, 'id'], `These steps depend on each other, so no order can run them: ${listItems(cycle, ' -> ')}.`, {
             hint: 'Break the loop: one of these steps must read something earlier instead.',
           }));
         }
@@ -126,12 +128,12 @@ export function semanticsPhase(doc: AppDocument): ValidationIssue[] {
   const declaredParams = doc.params.map((p) => p.key);
   doc.compute.forEach((step, i) => {
     for (const { expr, path } of expressionsOf(step, i)) {
-      out.push(...validateExpressionAt(expr, path, { params: declaredParams }));
+      out.append(validateExpressionAt(expr, path, { params: declaredParams }));
     }
   });
   doc.triggers.forEach((t, i) => {
     if (t.kind === 'alert') {
-      out.push(...validateExpressionAt(t.condition, ['triggers', i, 'condition'], { params: declaredParams }));
+      out.append(validateExpressionAt(t.condition, ['triggers', i, 'condition'], { params: declaredParams }));
     }
   });
 
@@ -139,21 +141,21 @@ export function semanticsPhase(doc: AppDocument): ValidationIssue[] {
   doc.compute.forEach((s, i) => {
     if (s.kind === 'code') {
       const body = (s as unknown as { body: string }).body;
-      if (/^\s*return\s*\{\s*rows:\s*input\.[a-z_][a-z0-9_]*\s*\}\s*;?\s*$/.test(body)) {
-        out.push(issue('W_CODE_COULD_BE_OPERATION', ['compute', i, 'body'], 'This custom-code step just passes its input through.', {
+      if (body.length <= 40000 && /^return\s*\{\s*rows:\s*input\.[a-z_][a-z0-9_]*\s*\}(?:\s*;)?$/.test(body.trim())) {
+        out.add('warning', () => issue('W_CODE_COULD_BE_OPERATION', ['compute', i, 'body'], 'This custom-code step just passes its input through.', {
           hint: 'Remove the step, or replace it with a named operation. Custom code is the last resort, not the first.',
         }));
       }
     }
     if (s.kind === 'sql') {
       const sql = (s as unknown as { sql: string }).sql;
-      if (/^\s*select\s+\*\s+from\s+[a-z_][a-z0-9_]*\s*;?\s*$/i.test(sql)) {
-        out.push(issue('W_SQL_COULD_BE_OPERATION', ['compute', i, 'sql'], 'This SQL step selects everything from one table and changes nothing.', {
+      if (sql.length <= 20000 && /^select\s+\*\s+from\s+[a-z_][a-z0-9_]*(?:\s*;)?$/i.test(sql.trim())) {
+        out.add('warning', () => issue('W_SQL_COULD_BE_OPERATION', ['compute', i, 'sql'], 'This SQL step selects everything from one table and changes nothing.', {
           hint: 'Remove the step and read that table directly.',
         }));
       }
     }
   });
 
-  return out;
+  return out.finish();
 }

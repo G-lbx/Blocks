@@ -35,7 +35,7 @@ Show result rows as items with titles and optional bodies, links, tones and grou
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | emptyHint | string; minLength: 1; maxLength: 200 | no | Optional message for an empty result, with no custom message when omitted. |
-| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| from | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
 | groupBy | string; minLength: 1; maxLength: 128 | no | Optional result column used to group list items, with no grouping column when omitted. |
 | itemBody | string; minLength: 1; maxLength: 128 | no | Optional result column supplying each list item body, with no body column when omitted. |
 | itemLink | string; minLength: 1; maxLength: 128 | no | Optional result column supplying each list item link, with no link column when omitted. |
@@ -63,7 +63,7 @@ Show one formatted result value with an optional change and unit.
 | --- | --- | --- | --- |
 | change | string; minLength: 1; maxLength: 128 | no | Optional result column providing the metric change, with no change column when omitted. |
 | format | "number" / "money" / "percent" / "integer"; default: "number" | no | Metric display format, defaulting to number when omitted. |
-| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| from | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
 | label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | type | "Metric" | yes | Element type discriminator selecting the declared screen component. |
@@ -92,7 +92,7 @@ Show result rows in named, formatted columns with pagination.
 | columns[].format | "text" / "number" / "money" / "percent" / "date" / "integer" | no | Optional display format for this column, with no format specified when omitted. |
 | columns[].label | string; minLength: 1; maxLength: 60 | no | Optional display label for the column, with no label specified when omitted. |
 | emptyHint | string; minLength: 1; maxLength: 200 | no | Optional message for an empty result, with no custom message when omitted. |
-| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| from | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
 | pageSize | integer; minimum: 5; maximum: 200; default: 25 | no | Number of table rows per page, defaulting to 25 when omitted. |
 | title | string; minLength: 1; maxLength: 120 | no | Optional heading text for this element, with no heading specified when omitted. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |

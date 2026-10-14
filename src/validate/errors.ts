@@ -51,6 +51,9 @@ export const VALIDATOR_VERSION = '1';
  * `errors.json` is generated from this object, so the published list cannot drift.
  */
 export const ERROR_CODES = {
+  E_TOO_MANY_ERRORS: 'More problems were found than one report can show.',
+  E_INTERNAL: 'The checker could not finish checking this application.',
+
   // --- parse ---
   E_PARSE_JSON: 'The file is not valid JSON.',
   E_PARSE_NOT_OBJECT: 'The top level of an application must be a JSON object.',
@@ -109,7 +112,7 @@ export type ErrorCode = keyof typeof ERROR_CODES;
 /** `['compute', 2, 'params', 'window']` becomes `/compute/2/params/window`. */
 export function toPointer(path: ReadonlyArray<string | number>): string {
   if (path.length === 0) return '';
-  return '/' + path.map((p) => String(p).replace(/~/g, '~0').replace(/\//g, '~1')).join('/');
+  return '/' + path.map((p) => describeReceived(String(p), 500).replace(/~/g, '~0').replace(/\//g, '~1')).join('/');
 }
 
 /** `['compute', 2, 'params', 'window']` becomes `compute[2].params.window`. */
@@ -117,7 +120,7 @@ export function toReadablePath(path: ReadonlyArray<string | number>): string {
   let out = '';
   for (const p of path) {
     if (typeof p === 'number') out += `[${p}]`;
-    else out += out === '' ? p : `.${p}`;
+    else out += out === '' ? describeReceived(p, 500) : `.${describeReceived(p, 500)}`;
   }
   return out || '(the whole document)';
 }
@@ -140,11 +143,90 @@ export function issue(
   return {
     severity: code.startsWith('W_') ? 'warning' : 'error',
     code,
-    pointer: toPointer(path),
-    path: toReadablePath(path),
+    pointer: boundedText(toPointer(path)),
+    path: boundedText(toReadablePath(path)),
     section: sectionOf(path),
-    message,
+    message: boundedText(message),
     docs: `/api/spec/errors#${code}`,
     ...extra,
+    ...(extra.expected === undefined ? {} : { expected: boundedText(extra.expected) }),
+    ...(extra.received === undefined ? {} : { received: boundedText(extra.received) }),
+    ...(extra.hint === undefined ? {} : { hint: boundedText(extra.hint) }),
   };
+}
+
+/** Describe an unchecked value without invoking its conversion methods or walking it. */
+export function describeReceived(value: unknown, maxLength = 160): string {
+  if (value === undefined) return 'nothing';
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'a list';
+  if (typeof value === 'object') return 'an object';
+  if (typeof value === 'string') return value.length > maxLength ? `a string of ${value.length} characters` : value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return typeof value;
+}
+
+export const REPORT_LIMIT = 200;
+
+export function boundedText(text: string): string {
+  return text.length <= 500 ? text : text.slice(0, 499) + '…';
+}
+
+/** Format only a small prefix, even when the list contains very large strings. */
+export function listItems(items: readonly string[] | ReadonlySet<string>, separator = ', ', quote = false): string {
+  const size = Array.isArray(items) ? items.length : (items as ReadonlySet<string>).size;
+  const prefix: string[] = [];
+  for (const item of items) {
+    prefix.push(item);
+    if (prefix.length === 10) break;
+  }
+  const shown = prefix.map((item) => {
+    const text = item.length > 160 ? describeReceived(item) : item.length > 30 ? item.slice(0, 29) + '…' : item;
+    return quote ? `"${text}"` : text;
+  }).join(separator);
+  return size > 10 ? `${shown}${separator}and ${size - 10} more` : shown;
+}
+
+/** Count every problem, but construct only the issues that the report can keep. */
+export class IssueCollector {
+  private errors: ValidationIssue[] = [];
+  private warnings: ValidationIssue[] = [];
+  private counts = { error: 0, warning: 0 };
+
+  add(severity: Severity, make: () => ValidationIssue): void {
+    const kept = severity === 'error' ? this.errors : this.warnings;
+    this.counts[severity]++;
+    if (kept.length < REPORT_LIMIT) kept.push(make());
+  }
+
+  count(severity: Severity, count: number): void {
+    this.counts[severity] += count;
+  }
+
+  remaining(severity: Severity): number {
+    return Math.max(0, REPORT_LIMIT - this.counts[severity]);
+  }
+
+  append(issues: ValidationIssue[]): void {
+    for (const entry of issues) {
+      const count = entry.code === 'E_TOO_MANY_ERRORS' ? Number(entry.received) : 1;
+      if (this.remaining(entry.severity) > 0) this.add(entry.severity, () => entry);
+      else this.count(entry.severity, 1);
+      if (count > 1) this.count(entry.severity, count - 1);
+    }
+  }
+
+  finish(): ValidationIssue[] {
+    const finish = (severity: Severity, kept: ValidationIssue[]) => {
+      if (this.counts[severity] <= REPORT_LIMIT) return kept;
+      const omitted = this.counts[severity] - (REPORT_LIMIT - 1);
+      const summary = issue('E_TOO_MANY_ERRORS', [], `${omitted} more ${severity === 'error' ? 'errors' : 'warnings'} were found.`, {
+        received: String(omitted),
+        hint: 'Fix the reported problems and check again to see the remaining problems.',
+      });
+      summary.severity = severity;
+      return [...kept.slice(0, REPORT_LIMIT - 1), summary];
+    };
+    return [...finish('error', this.errors), ...finish('warning', this.warnings)];
+  }
 }

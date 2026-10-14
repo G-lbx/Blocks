@@ -11,7 +11,7 @@ Plot daily results as a line, bar, candlestick or heatmap chart.
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | chart | "line" / "bar" / "candlestick" / "heatmap" | yes | Chart kind, either line, bar, candlestick, or heatmap. |
-| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| from | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
 | heat | object | no | Second-axis and value result columns, required for heatmaps and otherwise optional. |
 | heat.value | string; minLength: 1; maxLength: 128 | yes | Result column supplying the heatmap cell value. |
 | heat.y | string; minLength: 1; maxLength: 128 | yes | Result column supplying the heatmap second axis. |

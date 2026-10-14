@@ -15,10 +15,10 @@ Inputs: 1. Output shape: table.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| base_date | string; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Forward adjustment cutoff in YYYY-MM-DD form, using the latest factor on or before this date or the latest available factor date per security when omitted and disallowed for backward adjustment. |
+| base_date | string; maxLength: 10; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Forward adjustment cutoff in YYYY-MM-DD form, using the latest factor on or before this date or the latest available factor date per security when omitted and disallowed for backward adjustment. |
 | date | [string, string]; minItems: 2; maxItems: 2 | yes | Trading date columns in the order [column in the input table, column in the factor table], matching the latest factor on or before each input date. |
 | factor_col | string; minLength: 1; maxLength: 128 | yes | Column in the factor table containing the cumulative multiplicative adjustment factor. |
-| factor_table | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the cumulative adjustment factor table, distinct from the input price table. |
+| factor_table | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the cumulative adjustment factor table, distinct from the input price table. |
 | key | [string, string]; minItems: 2; maxItems: 2 | yes | Security key columns in the order [column in the input table, column in the factor table]. |
 | mode | "forward" / "backward" | yes | Adjustment direction, with backward multiplying prices by their dated factor and forward dividing that product by the base factor, using the latest factor date for each security when base_date is omitted. |
 | price_cols | array of string; minItems: 1; maxItems: 8 | yes | Input price columns replaced by adjusted values under the same names and in the same price units. |
@@ -68,7 +68,7 @@ Inputs: 1. Output shape: table.
 | order_by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
 | partition_by | array of string; maxItems: 4 | no | Columns separating independent histories, with all rows in one history when omitted. |
 | periods | integer or object | yes | Number of ordered rows to look back within the partition, supplied as an integer or parameter reference. |
-| periods.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| periods.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 
 Example step:
 
@@ -152,10 +152,10 @@ Inputs: 1. Output shape: table.
 | fn | "sum" / "mean" / "min" / "max" / "count" / "stddev" / "first" / "last" | yes | Calculation applied within each frame, with stddev using sample standard deviation and count counting non-null values. |
 | frame | object | yes | Inclusive frame around the current row using row counts or ordered-value distances. |
 | frame.following | integer or object | yes | Distance after the current row, as an integer or parameter reference, in rows for rows frames or order-column units for range frames, using days for dates and timestamps. |
-| frame.following.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| frame.following.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | frame.kind | "rows" / "range" | yes | Frame measure, using row counts for rows or ordered-value distances for range, measured in days for date or timestamp order columns. |
 | frame.preceding | integer or object | yes | Distance before the current row, as an integer or parameter reference, in rows for rows frames or order-column units for range frames, using days for dates and timestamps. |
-| frame.preceding.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| frame.preceding.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | of | string; minLength: 1; maxLength: 128 | yes | Input column whose values are calculated within each frame. |
 | order_by | array of object; minItems: 1; maxItems: 8 | yes | Columns and directions defining row order within each partition. |
 | order_by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |

@@ -515,3 +515,68 @@ test('review 16: every error carries a fix hint', () => {
     }
   }
 });
+
+for (const [field, step] of [
+  ['kind', { kind: { toString: null } }],
+  ['op', { kind: 'operation', op: { toString: null } }],
+] as const) {
+  test(`an object with toString null in compute ${field} returns a schema report`, () => {
+    const result = validateApplication({ meta: { spec_version: '1.0' }, compute: [step] });
+    assert.equal(result.ok, false);
+    assert.ok(result.report.errors.some((error) => error.code === 'E_SCHEMA_ENUM' && error.pointer === `/compute/0/${field}`));
+    assert.ok(!codesOf(result).includes('E_INTERNAL'));
+  });
+}
+
+test('unexpected checker failures return one internal error with a fix hint', () => {
+  const result = validateApplication({ get meta() { throw new Error('unexpected failure'); } });
+  assert.equal(result.ok, false);
+  assert.deepEqual(codesOf(result), ['E_INTERNAL']);
+  assert.deepEqual(pointersOf(result), ['']);
+  assert.match(result.report.errors[0]!.hint!, /fault in the checker, not in your application/);
+  assert.deepEqual(result.report.warnings, []);
+});
+
+test('300 hostile documents always return a report with a fixed seed', () => {
+  let seed = 0x593b7a12;
+  const next = (limit: number) => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed % limit;
+  };
+  const hostile = (index: number): unknown => {
+    switch (index % 8) {
+      case 0: return { toString: null, valueOf: null };
+      case 1: return { toString: next(100), valueOf: 'invalid' };
+      case 2: return JSON.parse('{"__proto__":{"toString":null},"constructor":{"valueOf":null}}');
+      case 3: {
+        let value: unknown = { toString: null };
+        for (let depth = 0; depth < 60; depth++) value = depth % 2 ? [value] : { nested: value };
+        return value;
+      }
+      case 4: return [[{ toString: null }], [null, { valueOf: false }]];
+      case 5: return next(1000);
+      case 6: return 'x'.repeat(100_000);
+      default: return null;
+    }
+  };
+  const sections = ['meta', 'params', 'data', 'compute', 'triggers', 'ui'] as const;
+  for (let i = 0; i < 300; i++) {
+    const doc = raw();
+    const section = sections[i % sections.length]!;
+    const value = hostile(Math.floor(i / sections.length));
+    if (i < 96 || next(3) === 0) doc[section] = value;
+    else if (section === 'meta') doc.meta.name = value;
+    else if (section === 'ui') doc.ui.elements.page = { type: value };
+    else if (section === 'compute') doc.compute = [{ kind: value }, { kind: 'operation', op: value }];
+    else if (section === 'triggers') doc.triggers = [{ kind: value }];
+    else doc[section] = [{ key: value, type: value }];
+    const input = JSON.parse(JSON.stringify(doc));
+    for (const candidate of [input, JSON.stringify(input)]) {
+      const result = validateApplication(candidate);
+      assert.equal(typeof result.report.valid, 'boolean', `document ${i}`);
+      assert.equal(result.ok, result.report.valid, `document ${i}`);
+      assert.ok(Array.isArray(result.report.errors), `document ${i}`);
+      assert.ok(!codesOf(result).includes('E_INTERNAL'), `document ${i} should be handled by normal validation`);
+    }
+  }
+});

@@ -36,24 +36,24 @@ Properties:
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| [].choice 1.choice 1.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 1.choice 1.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| [].choice 1.choice 1.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 1.choice 1.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | [].choice 1.choice 1.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 1.choice 1.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | [].choice 1.choice 1.op | "filter" | yes | Named operation selected by this schema branch. |
 | [].choice 1.choice 1.params | object | yes | Parameters for the selected operation. |
 | [].choice 1.choice 1.params.where | string; minLength: 1; maxLength: 2000 | yes | Boolean expression that keeps only input rows for which it is true. |
 | [].choice 1.choice 1.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| [].choice 1.choice 2.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 1.choice 2.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| [].choice 1.choice 2.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 1.choice 2.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | [].choice 1.choice 2.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 1.choice 2.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | [].choice 1.choice 2.op | "derive" | yes | Named operation selected by this schema branch. |
 | [].choice 1.choice 2.params | object | yes | Parameters for the selected operation. |
 | [].choice 1.choice 2.params.columns | object | yes | Map from each new output column name to the expression calculated for every input row. |
 | [].choice 1.choice 2.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| [].choice 1.choice 3.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 1.choice 3.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| [].choice 1.choice 3.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 1.choice 3.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | [].choice 1.choice 3.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 1.choice 3.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | [].choice 1.choice 3.op | "join" | yes | Named operation selected by this schema branch. |
@@ -62,10 +62,10 @@ Properties:
 | [].choice 1.choice 3.params.direction | "backward" / "forward" / "nearest" | no | As-of matching direction, defaulting to backward for the latest right row at or before the input row, with forward choosing the earliest at or after it and nearest currently unsupported. |
 | [].choice 1.choice 3.params.how | "inner" / "left" / "asof" | yes | Join kind, retaining matching rows for inner or all input rows for left and asof. |
 | [].choice 1.choice 3.params.on | array of [string, string]; minItems: 1; maxItems: 8 | yes | Pairs of equality keys in the order [column in the input table, column in the right table]. |
-| [].choice 1.choice 3.params.right | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the second table, while the step input names the first table. |
+| [].choice 1.choice 3.params.right | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the second table, while the step input names the first table. |
 | [].choice 1.choice 3.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| [].choice 1.choice 4.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 1.choice 4.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| [].choice 1.choice 4.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 1.choice 4.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | [].choice 1.choice 4.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 1.choice 4.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | [].choice 1.choice 4.op | "aggregate" | yes | Named operation selected by this schema branch. |
@@ -77,8 +77,8 @@ Properties:
 | [].choice 1.choice 4.params.metrics[].of | string; minLength: 1; maxLength: 128 | no | Input column to summarise, required except for count, which counts all rows when omitted. |
 | [].choice 1.choice 4.params.metrics[].p | number; minimum: 0; maximum: 1 | no | Quantile fraction from 0 to 1, required for quantile and unused by other summary functions. |
 | [].choice 1.choice 4.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| [].choice 1.choice 5.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 1.choice 5.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| [].choice 1.choice 5.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 1.choice 5.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | [].choice 1.choice 5.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 1.choice 5.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | [].choice 1.choice 5.op | "sort_limit" | yes | Named operation selected by this schema branch. |
@@ -87,12 +87,12 @@ Properties:
 | [].choice 1.choice 5.params.by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
 | [].choice 1.choice 5.params.by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
 | [].choice 1.choice 5.params.limit | integer or object | no | Maximum number of output rows, supplied as an integer or parameter reference, with no row limit when omitted. |
-| [].choice 1.choice 5.params.limit.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| [].choice 1.choice 5.params.limit.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | [].choice 1.choice 5.params.offset | integer or object | no | Number of sorted rows to skip, supplied as an integer or parameter reference, defaulting to zero when omitted. |
-| [].choice 1.choice 5.params.offset.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| [].choice 1.choice 5.params.offset.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | [].choice 1.choice 5.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| [].choice 1.choice 6.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 1.choice 6.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| [].choice 1.choice 6.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 1.choice 6.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | [].choice 1.choice 6.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 1.choice 6.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | [].choice 1.choice 6.op | "window" | yes | Named operation selected by this schema branch. |
@@ -101,18 +101,18 @@ Properties:
 | [].choice 1.choice 6.params.fn | "sum" / "mean" / "min" / "max" / "count" / "stddev" / "first" / "last" | yes | Calculation applied within each frame, with stddev using sample standard deviation and count counting non-null values. |
 | [].choice 1.choice 6.params.frame | object | yes | Inclusive frame around the current row using row counts or ordered-value distances. |
 | [].choice 1.choice 6.params.frame.following | integer or object | yes | Distance after the current row, as an integer or parameter reference, in rows for rows frames or order-column units for range frames, using days for dates and timestamps. |
-| [].choice 1.choice 6.params.frame.following.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| [].choice 1.choice 6.params.frame.following.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | [].choice 1.choice 6.params.frame.kind | "rows" / "range" | yes | Frame measure, using row counts for rows or ordered-value distances for range, measured in days for date or timestamp order columns. |
 | [].choice 1.choice 6.params.frame.preceding | integer or object | yes | Distance before the current row, as an integer or parameter reference, in rows for rows frames or order-column units for range frames, using days for dates and timestamps. |
-| [].choice 1.choice 6.params.frame.preceding.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| [].choice 1.choice 6.params.frame.preceding.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | [].choice 1.choice 6.params.of | string; minLength: 1; maxLength: 128 | yes | Input column whose values are calculated within each frame. |
 | [].choice 1.choice 6.params.order_by | array of object; minItems: 1; maxItems: 8 | yes | Columns and directions defining row order within each partition. |
 | [].choice 1.choice 6.params.order_by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
 | [].choice 1.choice 6.params.order_by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
 | [].choice 1.choice 6.params.partition_by | array of string; maxItems: 4 | no | Columns separating independent row groups, with all rows in one group when omitted. |
 | [].choice 1.choice 6.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| [].choice 1.choice 7.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 1.choice 7.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| [].choice 1.choice 7.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 1.choice 7.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | [].choice 1.choice 7.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 1.choice 7.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | [].choice 1.choice 7.op | "lag_change" | yes | Named operation selected by this schema branch. |
@@ -125,10 +125,10 @@ Properties:
 | [].choice 1.choice 7.params.order_by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
 | [].choice 1.choice 7.params.partition_by | array of string; maxItems: 4 | no | Columns separating independent histories, with all rows in one history when omitted. |
 | [].choice 1.choice 7.params.periods | integer or object | yes | Number of ordered rows to look back within the partition, supplied as an integer or parameter reference. |
-| [].choice 1.choice 7.params.periods.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| [].choice 1.choice 7.params.periods.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | [].choice 1.choice 7.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| [].choice 1.choice 8.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 1.choice 8.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| [].choice 1.choice 8.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 1.choice 8.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | [].choice 1.choice 8.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 1.choice 8.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | [].choice 1.choice 8.op | "rank" | yes | Named operation selected by this schema branch. |
@@ -139,8 +139,8 @@ Properties:
 | [].choice 1.choice 8.params.method | "rank" / "dense" / "row_number" / "percentile" | yes | Ranking rule, using gaps for rank, no gaps for dense, distinct row numbers for row_number, or a fraction from 0 to 1 for percentile. |
 | [].choice 1.choice 8.params.within | array of string; maxItems: 4 | no | Columns separating independent ranking groups, with all rows ranked together when omitted. |
 | [].choice 1.choice 8.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| [].choice 1.choice 9.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 1.choice 9.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| [].choice 1.choice 9.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 1.choice 9.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | [].choice 1.choice 9.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 1.choice 9.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | [].choice 1.choice 9.op | "zscore" | yes | Named operation selected by this schema branch. |
@@ -151,11 +151,11 @@ Properties:
 | [].choice 1.choice 9.params.order_by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
 | [].choice 1.choice 9.params.order_by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
 | [].choice 1.choice 9.params.window | integer or object | no | Rolling frame size in rows including the current row, supplied as an integer or parameter reference, requiring that many non-null values and using the entire group when omitted. |
-| [].choice 1.choice 9.params.window.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| [].choice 1.choice 9.params.window.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | [].choice 1.choice 9.params.within | array of string; maxItems: 4 | no | Columns separating independent standardisation groups, with all rows in one group when omitted. |
 | [].choice 1.choice 9.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| [].choice 1.choice 10.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 1.choice 10.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| [].choice 1.choice 10.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 1.choice 10.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | [].choice 1.choice 10.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 1.choice 10.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | [].choice 1.choice 10.op | "resample" | yes | Named operation selected by this schema branch. |
@@ -169,8 +169,8 @@ Properties:
 | [].choice 1.choice 10.params.metrics[].p | number; minimum: 0; maximum: 1 | no | Quantile fraction from 0 to 1, required for quantile and unused by other summary functions. |
 | [].choice 1.choice 10.params.to | "week" / "month" / "quarter" / "year" | yes | Calendar period to aggregate into, with weeks starting on Monday. |
 | [].choice 1.choice 10.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| [].choice 1.choice 11.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 1.choice 11.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| [].choice 1.choice 11.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 1.choice 11.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | [].choice 1.choice 11.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 1.choice 11.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | [].choice 1.choice 11.op | "pivot" | yes | Named operation selected by this schema branch. |
@@ -180,16 +180,16 @@ Properties:
 | [].choice 1.choice 11.params.on | string; minLength: 1; maxLength: 128 | yes | Input category column whose distinct values become output columns. |
 | [].choice 1.choice 11.params.values | string; minLength: 1; maxLength: 128 | yes | Input column whose values are summarised in each pivot cell. |
 | [].choice 1.choice 11.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| [].choice 1.choice 12.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 1.choice 12.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| [].choice 1.choice 12.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 1.choice 12.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | [].choice 1.choice 12.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 1.choice 12.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | [].choice 1.choice 12.op | "describe" | yes | Named operation selected by this schema branch. |
 | [].choice 1.choice 12.params | object | yes | Parameters for the selected operation. |
 | [].choice 1.choice 12.params.columns | array of string; maxItems: 64 | no | Numeric input columns to summarise, defaulting to all numeric input columns when omitted. |
 | [].choice 1.choice 12.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| [].choice 1.choice 13.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 1.choice 13.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| [].choice 1.choice 13.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 1.choice 13.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | [].choice 1.choice 13.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 1.choice 13.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | [].choice 1.choice 13.op | "correlate" | yes | Named operation selected by this schema branch. |
@@ -198,8 +198,8 @@ Properties:
 | [].choice 1.choice 13.params.method | "pearson" / "spearman" | yes | Correlation method, using raw values for pearson or average ranks for spearman. |
 | [].choice 1.choice 13.params.min_periods | integer; minimum: 2; maximum: 100000 | no | Minimum count of rows with both values present before returning a correlation, with no additional count threshold when omitted. |
 | [].choice 1.choice 13.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| [].choice 1.choice 14.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 1.choice 14.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| [].choice 1.choice 14.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 1.choice 14.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | [].choice 1.choice 14.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 1.choice 14.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | [].choice 1.choice 14.op | "regress" | yes | Named operation selected by this schema branch. |
@@ -208,22 +208,22 @@ Properties:
 | [].choice 1.choice 14.params.x | array of string; minItems: 1; maxItems: 16 | yes | Predictor input columns for the regression, allowing 1 to 16 names in the schema. |
 | [].choice 1.choice 14.params.y | string; minLength: 1; maxLength: 128 | yes | Dependent input column to fit. |
 | [].choice 1.choice 14.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| [].choice 1.choice 15.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 1.choice 15.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| [].choice 1.choice 15.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 1.choice 15.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | [].choice 1.choice 15.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 1.choice 15.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | [].choice 1.choice 15.op | "adjust_price" | yes | Named operation selected by this schema branch. |
 | [].choice 1.choice 15.params | object | yes | Parameters for the selected operation. |
-| [].choice 1.choice 15.params.base_date | string; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Forward adjustment cutoff in YYYY-MM-DD form, using the latest factor on or before this date or the latest available factor date per security when omitted and disallowed for backward adjustment. |
+| [].choice 1.choice 15.params.base_date | string; maxLength: 10; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Forward adjustment cutoff in YYYY-MM-DD form, using the latest factor on or before this date or the latest available factor date per security when omitted and disallowed for backward adjustment. |
 | [].choice 1.choice 15.params.date | [string, string]; minItems: 2; maxItems: 2 | yes | Trading date columns in the order [column in the input table, column in the factor table], matching the latest factor on or before each input date. |
 | [].choice 1.choice 15.params.factor_col | string; minLength: 1; maxLength: 128 | yes | Column in the factor table containing the cumulative multiplicative adjustment factor. |
-| [].choice 1.choice 15.params.factor_table | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the cumulative adjustment factor table, distinct from the input price table. |
+| [].choice 1.choice 15.params.factor_table | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the cumulative adjustment factor table, distinct from the input price table. |
 | [].choice 1.choice 15.params.key | [string, string]; minItems: 2; maxItems: 2 | yes | Security key columns in the order [column in the input table, column in the factor table]. |
 | [].choice 1.choice 15.params.mode | "forward" / "backward" | yes | Adjustment direction, with backward multiplying prices by their dated factor and forward dividing that product by the base factor, using the latest factor date for each security when base_date is omitted. |
 | [].choice 1.choice 15.params.price_cols | array of string; minItems: 1; maxItems: 8 | yes | Input price columns replaced by adjusted values under the same names and in the same price units. |
 | [].choice 1.choice 15.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| [].choice 1.choice 16.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 1.choice 16.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| [].choice 1.choice 16.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 1.choice 16.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | [].choice 1.choice 16.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 1.choice 16.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | [].choice 1.choice 16.op | "irr" | yes | Named operation selected by this schema branch. |
@@ -233,37 +233,37 @@ Properties:
 | [].choice 1.choice 16.params.guess | number | no | Initial annual rate as a fraction for the iterative solver, defaulting to 0.1 when omitted. |
 | [].choice 1.choice 16.params.max_iter | integer; minimum: 1; maximum: 100; default: 100 | no | Maximum number of Newton iterations before the fallback solver, defaulting to 100 when omitted. |
 | [].choice 1.choice 16.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| [].choice 1.choice 17.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 1.choice 17.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| [].choice 1.choice 17.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 1.choice 17.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | [].choice 1.choice 17.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 1.choice 17.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | [].choice 1.choice 17.op | "factor" | yes | Named operation selected by this schema branch. |
 | [].choice 1.choice 17.params | object | yes | Parameters for the selected operation. |
-| [].choice 1.choice 17.params.as_of | string; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Latest eligible trading date in YYYY-MM-DD form, returning each security latest row on or before it or its latest available row when omitted. |
+| [].choice 1.choice 17.params.as_of | string; maxLength: 10; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Latest eligible trading date in YYYY-MM-DD form, returning each security latest row on or before it or its latest available row when omitted. |
 | [].choice 1.choice 17.params.factor | string; minLength: 1; maxLength: 60 | yes | Name of a supported market measure to calculate from the input daily rows. |
-| [].choice 1.choice 17.params.universe | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Data requirement key or step id whose ts_code column restricts the securities, with no universe restriction when omitted. |
+| [].choice 1.choice 17.params.universe | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Data requirement key or step id whose ts_code column restricts the securities, with no universe restriction when omitted. |
 | [].choice 1.choice 17.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| [].choice 2.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 2.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
 | [].choice 2.input | array of string; maxItems: 8 | no | Declared relation names available to the SQL query, with no relations declared when omitted. |
 | [].choice 2.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 2.kind | "sql" | yes | Step discriminator identifying a SQL calculation. |
 | [].choice 2.sql | string; minLength: 1; maxLength: 20000 | yes | Read-only SQL query checked by the SQL validator against declared inputs. |
 | [].choice 2.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
 | [].choice 3.expr | string; minLength: 1; maxLength: 2000 | yes | Formula intended to produce a single value addressable by this step id. |
-| [].choice 3.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 3.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Optional data requirement key or step id declared as input, with no input declared when omitted. |
+| [].choice 3.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 3.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Optional data requirement key or step id declared as input, with no input declared when omitted. |
 | [].choice 3.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 3.kind | "expression" | yes | Step discriminator identifying a scalar expression. |
 | [].choice 3.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| [].choice 4.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| [].choice 4.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the input rows. |
+| [].choice 4.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 4.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the input rows. |
 | [].choice 4.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 4.kind | "ai" | yes | Step discriminator identifying a row interpretation step. |
 | [].choice 4.params | object | yes | Processing limits, instructions, output shape, and error policy for this step. |
 | [].choice 4.params.instructions | string; minLength: 1; maxLength: 4000 | yes | Instructions for interpreting the input rows, containing 1 to 4000 characters. |
 | [].choice 4.params.max_input_chars | integer; minimum: 100; maximum: 60000; default: 20000 | no | Maximum input text length in characters, defaulting to 20000 when omitted. |
 | [].choice 4.params.max_rows | integer or object; default: 50 | no | Maximum input row count as an integer or parameter reference, defaulting to 50 when omitted. |
-| [].choice 4.params.max_rows.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| [].choice 4.params.max_rows.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | [].choice 4.params.mode | "whole" / "per_row" | yes | Requested processing scope, either the whole input or each row separately. |
 | [].choice 4.params.on_error | "null" / "fail"; default: "null" | no | Declared error policy, either null or fail, defaulting to null when omitted. |
 | [].choice 4.params.output | object or object or object | yes | Declared result shape, either text, an enumerated string, or an object of typed fields. |
@@ -275,7 +275,7 @@ Properties:
 | [].choice 4.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
 | [].choice 5.body | string; minLength: 1; maxLength: 40000 | yes | Sandboxed JavaScript body containing 1 to 40000 characters. |
 | [].choice 5.carry_state | boolean; default: false | no | Whether state from the previous successful run is available, capped at 64 KB and defaulting to false when omitted. |
-| [].choice 5.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| [].choice 5.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
 | [].choice 5.input | array of string; minItems: 1; maxItems: 3 | yes | One to three declared input relation names. |
 | [].choice 5.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | [].choice 5.kind | "code" | yes | Step discriminator identifying a sandboxed code calculation. |
@@ -318,9 +318,9 @@ Properties:
 | [].filters | array of object; maxItems: 20 | no | Parameter-based filter requests, with no filters requested when omitted. |
 | [].filters[].field | string; minLength: 1; maxLength: 128 | yes | Requirement column on which the filter operates. |
 | [].filters[].op | "eq" / "neq" / "gt" / "gte" / "lt" / "lte" / "in" / "not_in" / "contains" | yes | Comparison applied between the field and the named parameter value. |
-| [].filters[].param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the filter value rather than a literal in the document. |
+| [].filters[].param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the filter value rather than a literal in the document. |
 | [].grain | "daily" / "weekly" / "monthly" / "quarterly" / "yearly" / "snapshot" | no | Optional declared time granularity of the requested rows, with none specified when omitted. |
-| [].key | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique relation name used to reference this data requirement from calculations. |
+| [].key | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique relation name used to reference this data requirement from calculations. |
 | [].purpose | string; minLength: 1; maxLength: 200 | no | Optional explanation of why this data is needed, with no explanation when omitted. |
 | [].window | object | no | Optional trading-calendar lookback request, with no lookback request when omitted. |
 | [].window.field | string; minLength: 1; maxLength: 128 | yes | Requirement date column to which the requested lookback applies. |
@@ -383,7 +383,7 @@ Properties:
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | [].default | string or number or boolean or array of string | no | Initial value used when no run value is supplied, leaving the value undefined when omitted. |
-| [].key | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique parameter name used by controls, filters, and parameter references. |
+| [].key | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique parameter name used by controls, filters, and parameter references. |
 | [].label | string; minLength: 1; maxLength: 80 | yes | Display label for this setting. |
 | [].list | boolean | no | Whether a text setting holds a list of strings, treating it as a scalar when omitted. |
 | [].max | number | no | Optional maximum numeric value in the parameter units, with no declared upper bound when omitted. |
@@ -419,7 +419,7 @@ Properties:
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | [].choice 1.kind | "manual" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
-| [].choice 2.cron | string; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
+| [].choice 2.cron | string; maxLength: 256; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
 | [].choice 2.kind | "schedule" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
 | [].choice 2.tz | string; minLength: 1; maxLength: 64; default: "Asia/Shanghai" | no | Schedule time zone, defaulting to Asia/Shanghai when omitted. |
 | [].choice 3.at | "open" / "close" | yes | Market event to run near, either opening or closing. |
@@ -427,7 +427,7 @@ Properties:
 | [].choice 3.kind | "market" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
 | [].choice 3.offsetMinutes | integer; minimum: -240; maximum: 240; default: 0 | no | Signed offset in minutes from the market event, with negative values before it and zero when omitted. |
 | [].choice 4.condition | string; minLength: 1; maxLength: 2000 | yes | Expression that must hold for a scheduled alert to raise a notification. |
-| [].choice 4.cron | string; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
+| [].choice 4.cron | string; maxLength: 256; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
 | [].choice 4.kind | "alert" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
 | [].choice 4.tz | string; minLength: 1; maxLength: 64; default: "Asia/Shanghai" | no | Schedule time zone, defaulting to Asia/Shanghai when omitted. |
 
@@ -461,7 +461,7 @@ Properties:
 | elements.*.choice 2.type | "Text" | yes | Element type discriminator selecting the declared screen component. |
 | elements.*.choice 3.change | string; minLength: 1; maxLength: 128 | no | Optional result column providing the metric change, with no change column when omitted. |
 | elements.*.choice 3.format | "number" / "money" / "percent" / "integer"; default: "number" | no | Metric display format, defaulting to number when omitted. |
-| elements.*.choice 3.from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| elements.*.choice 3.from | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
 | elements.*.choice 3.label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
 | elements.*.choice 3.tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | elements.*.choice 3.type | "Metric" | yes | Element type discriminator selecting the declared screen component. |
@@ -472,13 +472,13 @@ Properties:
 | elements.*.choice 4.columns[].format | "text" / "number" / "money" / "percent" / "date" / "integer" | no | Optional display format for this column, with no format specified when omitted. |
 | elements.*.choice 4.columns[].label | string; minLength: 1; maxLength: 60 | no | Optional display label for the column, with no label specified when omitted. |
 | elements.*.choice 4.emptyHint | string; minLength: 1; maxLength: 200 | no | Optional message for an empty result, with no custom message when omitted. |
-| elements.*.choice 4.from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| elements.*.choice 4.from | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
 | elements.*.choice 4.pageSize | integer; minimum: 5; maximum: 200; default: 25 | no | Number of table rows per page, defaulting to 25 when omitted. |
 | elements.*.choice 4.title | string; minLength: 1; maxLength: 120 | no | Optional heading text for this element, with no heading specified when omitted. |
 | elements.*.choice 4.tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | elements.*.choice 4.type | "Table" | yes | Element type discriminator selecting the declared screen component. |
 | elements.*.choice 5.chart | "line" / "bar" / "candlestick" / "heatmap" | yes | Chart kind, either line, bar, candlestick, or heatmap. |
-| elements.*.choice 5.from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| elements.*.choice 5.from | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
 | elements.*.choice 5.heat | object | no | Second-axis and value result columns, required for heatmaps and otherwise optional. |
 | elements.*.choice 5.heat.value | string; minLength: 1; maxLength: 128 | yes | Result column supplying the heatmap cell value. |
 | elements.*.choice 5.heat.y | string; minLength: 1; maxLength: 128 | yes | Result column supplying the heatmap second axis. |
@@ -499,7 +499,7 @@ Properties:
 | elements.*.choice 6.tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | elements.*.choice 6.type | "Callout" | yes | Element type discriminator selecting the declared screen component. |
 | elements.*.choice 7.emptyHint | string; minLength: 1; maxLength: 200 | no | Optional message for an empty result, with no custom message when omitted. |
-| elements.*.choice 7.from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| elements.*.choice 7.from | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
 | elements.*.choice 7.groupBy | string; minLength: 1; maxLength: 128 | no | Optional result column used to group list items, with no grouping column when omitted. |
 | elements.*.choice 7.itemBody | string; minLength: 1; maxLength: 128 | no | Optional result column supplying each list item body, with no body column when omitted. |
 | elements.*.choice 7.itemLink | string; minLength: 1; maxLength: 128 | no | Optional result column supplying each list item link, with no link column when omitted. |
@@ -509,28 +509,28 @@ Properties:
 | elements.*.choice 7.tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | elements.*.choice 7.type | "List" | yes | Element type discriminator selecting the declared screen component. |
 | elements.*.choice 8.label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
-| elements.*.choice 8.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
+| elements.*.choice 8.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
 | elements.*.choice 8.tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | elements.*.choice 8.type | "NumberInput" | yes | Element type discriminator selecting the declared screen component. |
 | elements.*.choice 9.label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
-| elements.*.choice 9.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
+| elements.*.choice 9.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
 | elements.*.choice 9.tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | elements.*.choice 9.type | "SelectInput" | yes | Element type discriminator selecting the declared screen component. |
 | elements.*.choice 10.label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
 | elements.*.choice 10.list | boolean; default: false | no | Whether text input displays a string list as chips, defaulting to false when omitted. |
-| elements.*.choice 10.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
+| elements.*.choice 10.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
 | elements.*.choice 10.placeholder | string; minLength: 1; maxLength: 80 | no | Optional text input hint, with no placeholder specified when omitted. |
 | elements.*.choice 10.tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | elements.*.choice 10.type | "TextInput" | yes | Element type discriminator selecting the declared screen component. |
-| elements.*.choice 11.fromParam | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited as the start date of the range. |
+| elements.*.choice 11.fromParam | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited as the start date of the range. |
 | elements.*.choice 11.label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
-| elements.*.choice 11.toParam | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited as the end date of the range. |
+| elements.*.choice 11.toParam | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited as the end date of the range. |
 | elements.*.choice 11.tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | elements.*.choice 11.type | "DateRangeInput" | yes | Element type discriminator selecting the declared screen component. |
 | elements.*.choice 12.label | string; minLength: 1; maxLength: 40; default: "Run" | no | Button label, defaulting to Run when omitted. |
 | elements.*.choice 12.tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | elements.*.choice 12.type | "RunButton" | yes | Element type discriminator selecting the declared screen component. |
-| root | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Element id of the outermost section in the screen tree. |
+| root | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Element id of the outermost section in the screen tree. |
 
 Example:
 
@@ -562,15 +562,15 @@ Properties:
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the input rows. |
+| id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the input rows. |
 | key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | kind | "ai" | yes | Step discriminator identifying a row interpretation step. |
 | params | object | yes | Processing limits, instructions, output shape, and error policy for this step. |
 | params.instructions | string; minLength: 1; maxLength: 4000 | yes | Instructions for interpreting the input rows, containing 1 to 4000 characters. |
 | params.max_input_chars | integer; minimum: 100; maximum: 60000; default: 20000 | no | Maximum input text length in characters, defaulting to 20000 when omitted. |
 | params.max_rows | integer or object; default: 50 | no | Maximum input row count as an integer or parameter reference, defaulting to 50 when omitted. |
-| params.max_rows.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| params.max_rows.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | params.mode | "whole" / "per_row" | yes | Requested processing scope, either the whole input or each row separately. |
 | params.on_error | "null" / "fail"; default: "null" | no | Declared error policy, either null or fail, defaulting to null when omitted. |
 | params.output | object or object or object | yes | Declared result shape, either text, an enumerated string, or an object of typed fields. |
@@ -611,7 +611,7 @@ Properties:
 | --- | --- | --- | --- |
 | body | string; minLength: 1; maxLength: 40000 | yes | Sandboxed JavaScript body containing 1 to 40000 characters. |
 | carry_state | boolean; default: false | no | Whether state from the previous successful run is available, capped at 64 KB and defaulting to false when omitted. |
-| id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
 | input | array of string; minItems: 1; maxItems: 3 | yes | One to three declared input relation names. |
 | key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | kind | "code" | yes | Step discriminator identifying a sandboxed code calculation. |
@@ -652,8 +652,8 @@ Properties:
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | expr | string; minLength: 1; maxLength: 2000 | yes | Formula intended to produce a single value addressable by this step id. |
-| id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Optional data requirement key or step id declared as input, with no input declared when omitted. |
+| id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Optional data requirement key or step id declared as input, with no input declared when omitted. |
 | key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | kind | "expression" | yes | Step discriminator identifying a scalar expression. |
 | title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
@@ -676,24 +676,24 @@ Properties:
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| choice 1.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| choice 1.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| choice 1.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| choice 1.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | choice 1.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | choice 1.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | choice 1.op | "filter" | yes | Named operation selected by this schema branch. |
 | choice 1.params | object | yes | Parameters for the selected operation. |
 | choice 1.params.where | string; minLength: 1; maxLength: 2000 | yes | Boolean expression that keeps only input rows for which it is true. |
 | choice 1.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| choice 2.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| choice 2.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| choice 2.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| choice 2.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | choice 2.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | choice 2.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | choice 2.op | "derive" | yes | Named operation selected by this schema branch. |
 | choice 2.params | object | yes | Parameters for the selected operation. |
 | choice 2.params.columns | object | yes | Map from each new output column name to the expression calculated for every input row. |
 | choice 2.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| choice 3.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| choice 3.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| choice 3.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| choice 3.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | choice 3.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | choice 3.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | choice 3.op | "join" | yes | Named operation selected by this schema branch. |
@@ -702,10 +702,10 @@ Properties:
 | choice 3.params.direction | "backward" / "forward" / "nearest" | no | As-of matching direction, defaulting to backward for the latest right row at or before the input row, with forward choosing the earliest at or after it and nearest currently unsupported. |
 | choice 3.params.how | "inner" / "left" / "asof" | yes | Join kind, retaining matching rows for inner or all input rows for left and asof. |
 | choice 3.params.on | array of [string, string]; minItems: 1; maxItems: 8 | yes | Pairs of equality keys in the order [column in the input table, column in the right table]. |
-| choice 3.params.right | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the second table, while the step input names the first table. |
+| choice 3.params.right | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the second table, while the step input names the first table. |
 | choice 3.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| choice 4.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| choice 4.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| choice 4.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| choice 4.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | choice 4.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | choice 4.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | choice 4.op | "aggregate" | yes | Named operation selected by this schema branch. |
@@ -717,8 +717,8 @@ Properties:
 | choice 4.params.metrics[].of | string; minLength: 1; maxLength: 128 | no | Input column to summarise, required except for count, which counts all rows when omitted. |
 | choice 4.params.metrics[].p | number; minimum: 0; maximum: 1 | no | Quantile fraction from 0 to 1, required for quantile and unused by other summary functions. |
 | choice 4.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| choice 5.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| choice 5.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| choice 5.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| choice 5.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | choice 5.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | choice 5.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | choice 5.op | "sort_limit" | yes | Named operation selected by this schema branch. |
@@ -727,12 +727,12 @@ Properties:
 | choice 5.params.by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
 | choice 5.params.by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
 | choice 5.params.limit | integer or object | no | Maximum number of output rows, supplied as an integer or parameter reference, with no row limit when omitted. |
-| choice 5.params.limit.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| choice 5.params.limit.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | choice 5.params.offset | integer or object | no | Number of sorted rows to skip, supplied as an integer or parameter reference, defaulting to zero when omitted. |
-| choice 5.params.offset.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| choice 5.params.offset.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | choice 5.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| choice 6.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| choice 6.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| choice 6.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| choice 6.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | choice 6.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | choice 6.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | choice 6.op | "window" | yes | Named operation selected by this schema branch. |
@@ -741,18 +741,18 @@ Properties:
 | choice 6.params.fn | "sum" / "mean" / "min" / "max" / "count" / "stddev" / "first" / "last" | yes | Calculation applied within each frame, with stddev using sample standard deviation and count counting non-null values. |
 | choice 6.params.frame | object | yes | Inclusive frame around the current row using row counts or ordered-value distances. |
 | choice 6.params.frame.following | integer or object | yes | Distance after the current row, as an integer or parameter reference, in rows for rows frames or order-column units for range frames, using days for dates and timestamps. |
-| choice 6.params.frame.following.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| choice 6.params.frame.following.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | choice 6.params.frame.kind | "rows" / "range" | yes | Frame measure, using row counts for rows or ordered-value distances for range, measured in days for date or timestamp order columns. |
 | choice 6.params.frame.preceding | integer or object | yes | Distance before the current row, as an integer or parameter reference, in rows for rows frames or order-column units for range frames, using days for dates and timestamps. |
-| choice 6.params.frame.preceding.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| choice 6.params.frame.preceding.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | choice 6.params.of | string; minLength: 1; maxLength: 128 | yes | Input column whose values are calculated within each frame. |
 | choice 6.params.order_by | array of object; minItems: 1; maxItems: 8 | yes | Columns and directions defining row order within each partition. |
 | choice 6.params.order_by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
 | choice 6.params.order_by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
 | choice 6.params.partition_by | array of string; maxItems: 4 | no | Columns separating independent row groups, with all rows in one group when omitted. |
 | choice 6.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| choice 7.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| choice 7.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| choice 7.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| choice 7.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | choice 7.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | choice 7.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | choice 7.op | "lag_change" | yes | Named operation selected by this schema branch. |
@@ -765,10 +765,10 @@ Properties:
 | choice 7.params.order_by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
 | choice 7.params.partition_by | array of string; maxItems: 4 | no | Columns separating independent histories, with all rows in one history when omitted. |
 | choice 7.params.periods | integer or object | yes | Number of ordered rows to look back within the partition, supplied as an integer or parameter reference. |
-| choice 7.params.periods.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| choice 7.params.periods.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | choice 7.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| choice 8.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| choice 8.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| choice 8.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| choice 8.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | choice 8.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | choice 8.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | choice 8.op | "rank" | yes | Named operation selected by this schema branch. |
@@ -779,8 +779,8 @@ Properties:
 | choice 8.params.method | "rank" / "dense" / "row_number" / "percentile" | yes | Ranking rule, using gaps for rank, no gaps for dense, distinct row numbers for row_number, or a fraction from 0 to 1 for percentile. |
 | choice 8.params.within | array of string; maxItems: 4 | no | Columns separating independent ranking groups, with all rows ranked together when omitted. |
 | choice 8.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| choice 9.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| choice 9.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| choice 9.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| choice 9.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | choice 9.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | choice 9.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | choice 9.op | "zscore" | yes | Named operation selected by this schema branch. |
@@ -791,11 +791,11 @@ Properties:
 | choice 9.params.order_by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
 | choice 9.params.order_by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
 | choice 9.params.window | integer or object | no | Rolling frame size in rows including the current row, supplied as an integer or parameter reference, requiring that many non-null values and using the entire group when omitted. |
-| choice 9.params.window.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| choice 9.params.window.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | choice 9.params.within | array of string; maxItems: 4 | no | Columns separating independent standardisation groups, with all rows in one group when omitted. |
 | choice 9.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| choice 10.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| choice 10.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| choice 10.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| choice 10.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | choice 10.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | choice 10.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | choice 10.op | "resample" | yes | Named operation selected by this schema branch. |
@@ -809,8 +809,8 @@ Properties:
 | choice 10.params.metrics[].p | number; minimum: 0; maximum: 1 | no | Quantile fraction from 0 to 1, required for quantile and unused by other summary functions. |
 | choice 10.params.to | "week" / "month" / "quarter" / "year" | yes | Calendar period to aggregate into, with weeks starting on Monday. |
 | choice 10.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| choice 11.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| choice 11.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| choice 11.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| choice 11.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | choice 11.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | choice 11.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | choice 11.op | "pivot" | yes | Named operation selected by this schema branch. |
@@ -820,16 +820,16 @@ Properties:
 | choice 11.params.on | string; minLength: 1; maxLength: 128 | yes | Input category column whose distinct values become output columns. |
 | choice 11.params.values | string; minLength: 1; maxLength: 128 | yes | Input column whose values are summarised in each pivot cell. |
 | choice 11.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| choice 12.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| choice 12.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| choice 12.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| choice 12.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | choice 12.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | choice 12.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | choice 12.op | "describe" | yes | Named operation selected by this schema branch. |
 | choice 12.params | object | yes | Parameters for the selected operation. |
 | choice 12.params.columns | array of string; maxItems: 64 | no | Numeric input columns to summarise, defaulting to all numeric input columns when omitted. |
 | choice 12.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| choice 13.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| choice 13.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| choice 13.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| choice 13.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | choice 13.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | choice 13.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | choice 13.op | "correlate" | yes | Named operation selected by this schema branch. |
@@ -838,8 +838,8 @@ Properties:
 | choice 13.params.method | "pearson" / "spearman" | yes | Correlation method, using raw values for pearson or average ranks for spearman. |
 | choice 13.params.min_periods | integer; minimum: 2; maximum: 100000 | no | Minimum count of rows with both values present before returning a correlation, with no additional count threshold when omitted. |
 | choice 13.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| choice 14.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| choice 14.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| choice 14.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| choice 14.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | choice 14.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | choice 14.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | choice 14.op | "regress" | yes | Named operation selected by this schema branch. |
@@ -848,22 +848,22 @@ Properties:
 | choice 14.params.x | array of string; minItems: 1; maxItems: 16 | yes | Predictor input columns for the regression, allowing 1 to 16 names in the schema. |
 | choice 14.params.y | string; minLength: 1; maxLength: 128 | yes | Dependent input column to fit. |
 | choice 14.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| choice 15.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| choice 15.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| choice 15.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| choice 15.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | choice 15.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | choice 15.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | choice 15.op | "adjust_price" | yes | Named operation selected by this schema branch. |
 | choice 15.params | object | yes | Parameters for the selected operation. |
-| choice 15.params.base_date | string; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Forward adjustment cutoff in YYYY-MM-DD form, using the latest factor on or before this date or the latest available factor date per security when omitted and disallowed for backward adjustment. |
+| choice 15.params.base_date | string; maxLength: 10; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Forward adjustment cutoff in YYYY-MM-DD form, using the latest factor on or before this date or the latest available factor date per security when omitted and disallowed for backward adjustment. |
 | choice 15.params.date | [string, string]; minItems: 2; maxItems: 2 | yes | Trading date columns in the order [column in the input table, column in the factor table], matching the latest factor on or before each input date. |
 | choice 15.params.factor_col | string; minLength: 1; maxLength: 128 | yes | Column in the factor table containing the cumulative multiplicative adjustment factor. |
-| choice 15.params.factor_table | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the cumulative adjustment factor table, distinct from the input price table. |
+| choice 15.params.factor_table | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the cumulative adjustment factor table, distinct from the input price table. |
 | choice 15.params.key | [string, string]; minItems: 2; maxItems: 2 | yes | Security key columns in the order [column in the input table, column in the factor table]. |
 | choice 15.params.mode | "forward" / "backward" | yes | Adjustment direction, with backward multiplying prices by their dated factor and forward dividing that product by the base factor, using the latest factor date for each security when base_date is omitted. |
 | choice 15.params.price_cols | array of string; minItems: 1; maxItems: 8 | yes | Input price columns replaced by adjusted values under the same names and in the same price units. |
 | choice 15.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| choice 16.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| choice 16.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| choice 16.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| choice 16.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | choice 16.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | choice 16.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | choice 16.op | "irr" | yes | Named operation selected by this schema branch. |
@@ -873,15 +873,15 @@ Properties:
 | choice 16.params.guess | number | no | Initial annual rate as a fraction for the iterative solver, defaulting to 0.1 when omitted. |
 | choice 16.params.max_iter | integer; minimum: 1; maximum: 100; default: 100 | no | Maximum number of Newton iterations before the fallback solver, defaulting to 100 when omitted. |
 | choice 16.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
-| choice 17.id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| choice 17.input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
+| choice 17.id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| choice 17.input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the primary input table, which is the first table for join. |
 | choice 17.key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | choice 17.kind | "operation" | yes | Step discriminator identifying a named operation. |
 | choice 17.op | "factor" | yes | Named operation selected by this schema branch. |
 | choice 17.params | object | yes | Parameters for the selected operation. |
-| choice 17.params.as_of | string; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Latest eligible trading date in YYYY-MM-DD form, returning each security latest row on or before it or its latest available row when omitted. |
+| choice 17.params.as_of | string; maxLength: 10; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Latest eligible trading date in YYYY-MM-DD form, returning each security latest row on or before it or its latest available row when omitted. |
 | choice 17.params.factor | string; minLength: 1; maxLength: 60 | yes | Name of a supported market measure to calculate from the input daily rows. |
-| choice 17.params.universe | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Data requirement key or step id whose ts_code column restricts the securities, with no universe restriction when omitted. |
+| choice 17.params.universe | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Data requirement key or step id whose ts_code column restricts the securities, with no universe restriction when omitted. |
 | choice 17.title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
 
 Example:
@@ -906,7 +906,7 @@ Properties:
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
 | input | array of string; maxItems: 8 | no | Declared relation names available to the SQL query, with no relations declared when omitted. |
 | key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | kind | "sql" | yes | Step discriminator identifying a SQL calculation. |
@@ -937,7 +937,7 @@ Properties:
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | condition | string; minLength: 1; maxLength: 2000 | yes | Expression that must hold for a scheduled alert to raise a notification. |
-| cron | string; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
+| cron | string; maxLength: 256; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
 | kind | "alert" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
 | tz | string; minLength: 1; maxLength: 64; default: "Asia/Shanghai" | no | Schedule time zone, defaulting to Asia/Shanghai when omitted. |
 
@@ -1002,7 +1002,7 @@ Properties:
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| cron | string; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
+| cron | string; maxLength: 256; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
 | kind | "schedule" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
 | tz | string; minLength: 1; maxLength: 64; default: "Asia/Shanghai" | no | Schedule time zone, defaulting to Asia/Shanghai when omitted. |
 
@@ -1228,7 +1228,7 @@ Parameters:
 | direction | "backward" / "forward" / "nearest" | no | As-of matching direction, defaulting to backward for the latest right row at or before the input row, with forward choosing the earliest at or after it and nearest currently unsupported. |
 | how | "inner" / "left" / "asof" | yes | Join kind, retaining matching rows for inner or all input rows for left and asof. |
 | on | array of [string, string]; minItems: 1; maxItems: 8 | yes | Pairs of equality keys in the order [column in the input table, column in the right table]. |
-| right | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the second table, while the step input names the first table. |
+| right | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the second table, while the step input names the first table. |
 
 ```json
 {
@@ -1298,6 +1298,7 @@ Parameters:
     },
     "right": {
       "description": "Data requirement key or step id of the second table, while the step input names the first table.",
+      "maxLength": 40,
       "pattern": "^[a-z][a-z0-9_]{0,39}$",
       "type": "string"
     }
@@ -1423,9 +1424,9 @@ Parameters:
 | by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
 | by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
 | limit | integer or object | no | Maximum number of output rows, supplied as an integer or parameter reference, with no row limit when omitted. |
-| limit.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| limit.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | offset | integer or object | no | Number of sorted rows to skip, supplied as an integer or parameter reference, defaulting to zero when omitted. |
-| offset.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| offset.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 
 ```json
 {
@@ -1474,6 +1475,7 @@ Parameters:
           "properties": {
             "param": {
               "description": "Declared parameter key supplying the integer value at run time.",
+              "maxLength": 40,
               "pattern": "^[a-z][a-z0-9_]{0,39}$",
               "type": "string"
             }
@@ -1498,6 +1500,7 @@ Parameters:
           "properties": {
             "param": {
               "description": "Declared parameter key supplying the integer value at run time.",
+              "maxLength": 40,
               "pattern": "^[a-z][a-z0-9_]{0,39}$",
               "type": "string"
             }
@@ -1545,10 +1548,10 @@ Parameters:
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| base_date | string; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Forward adjustment cutoff in YYYY-MM-DD form, using the latest factor on or before this date or the latest available factor date per security when omitted and disallowed for backward adjustment. |
+| base_date | string; maxLength: 10; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Forward adjustment cutoff in YYYY-MM-DD form, using the latest factor on or before this date or the latest available factor date per security when omitted and disallowed for backward adjustment. |
 | date | [string, string]; minItems: 2; maxItems: 2 | yes | Trading date columns in the order [column in the input table, column in the factor table], matching the latest factor on or before each input date. |
 | factor_col | string; minLength: 1; maxLength: 128 | yes | Column in the factor table containing the cumulative multiplicative adjustment factor. |
-| factor_table | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the cumulative adjustment factor table, distinct from the input price table. |
+| factor_table | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id of the cumulative adjustment factor table, distinct from the input price table. |
 | key | [string, string]; minItems: 2; maxItems: 2 | yes | Security key columns in the order [column in the input table, column in the factor table]. |
 | mode | "forward" / "backward" | yes | Adjustment direction, with backward multiplying prices by their dated factor and forward dividing that product by the base factor, using the latest factor date for each security when base_date is omitted. |
 | price_cols | array of string; minItems: 1; maxItems: 8 | yes | Input price columns replaced by adjusted values under the same names and in the same price units. |
@@ -1560,6 +1563,7 @@ Parameters:
   "properties": {
     "base_date": {
       "description": "Forward adjustment cutoff in YYYY-MM-DD form, using the latest factor on or before this date or the latest available factor date per security when omitted and disallowed for backward adjustment.",
+      "maxLength": 10,
       "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
       "type": "string"
     },
@@ -1590,6 +1594,7 @@ Parameters:
     },
     "factor_table": {
       "description": "Data requirement key or step id of the cumulative adjustment factor table, distinct from the input price table.",
+      "maxLength": 40,
       "pattern": "^[a-z][a-z0-9_]{0,39}$",
       "type": "string"
     },
@@ -1684,7 +1689,7 @@ Parameters:
 | order_by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
 | partition_by | array of string; maxItems: 4 | no | Columns separating independent histories, with all rows in one history when omitted. |
 | periods | integer or object | yes | Number of ordered rows to look back within the partition, supplied as an integer or parameter reference. |
-| periods.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| periods.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 
 ```json
 {
@@ -1764,6 +1769,7 @@ Parameters:
           "properties": {
             "param": {
               "description": "Declared parameter key supplying the integer value at run time.",
+              "maxLength": 40,
               "pattern": "^[a-z][a-z0-9_]{0,39}$",
               "type": "string"
             }
@@ -1951,10 +1957,10 @@ Parameters:
 | fn | "sum" / "mean" / "min" / "max" / "count" / "stddev" / "first" / "last" | yes | Calculation applied within each frame, with stddev using sample standard deviation and count counting non-null values. |
 | frame | object | yes | Inclusive frame around the current row using row counts or ordered-value distances. |
 | frame.following | integer or object | yes | Distance after the current row, as an integer or parameter reference, in rows for rows frames or order-column units for range frames, using days for dates and timestamps. |
-| frame.following.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| frame.following.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | frame.kind | "rows" / "range" | yes | Frame measure, using row counts for rows or ordered-value distances for range, measured in days for date or timestamp order columns. |
 | frame.preceding | integer or object | yes | Distance before the current row, as an integer or parameter reference, in rows for rows frames or order-column units for range frames, using days for dates and timestamps. |
-| frame.preceding.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| frame.preceding.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | of | string; minLength: 1; maxLength: 128 | yes | Input column whose values are calculated within each frame. |
 | order_by | array of object; minItems: 1; maxItems: 8 | yes | Columns and directions defining row order within each partition. |
 | order_by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
@@ -2002,6 +2008,7 @@ Parameters:
               "properties": {
                 "param": {
                   "description": "Declared parameter key supplying the integer value at run time.",
+                  "maxLength": 40,
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
                 }
@@ -2034,6 +2041,7 @@ Parameters:
               "properties": {
                 "param": {
                   "description": "Declared parameter key supplying the integer value at run time.",
+                  "maxLength": 40,
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
                 }
@@ -2419,7 +2427,7 @@ Parameters:
 | order_by[].col | string; minLength: 1; maxLength: 128 | yes | Input column used to order rows. |
 | order_by[].dir | "asc" / "desc" | yes | Sort direction, ascending for asc or descending for desc. |
 | window | integer or object | no | Rolling frame size in rows including the current row, supplied as an integer or parameter reference, requiring that many non-null values and using the entire group when omitted. |
-| window.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| window.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | within | array of string; maxItems: 4 | no | Columns separating independent standardisation groups, with all rows in one group when omitted. |
 
 ```json
@@ -2481,6 +2489,7 @@ Parameters:
           "properties": {
             "param": {
               "description": "Declared parameter key supplying the integer value at run time.",
+              "maxLength": 40,
               "pattern": "^[a-z][a-z0-9_]{0,39}$",
               "type": "string"
             }
@@ -2546,7 +2555,7 @@ Parameters:
 | instructions | string; minLength: 1; maxLength: 4000 | yes | Instructions for interpreting the input rows, containing 1 to 4000 characters. |
 | max_input_chars | integer; minimum: 100; maximum: 60000; default: 20000 | no | Maximum input text length in characters, defaulting to 20000 when omitted. |
 | max_rows | integer or object; default: 50 | no | Maximum input row count as an integer or parameter reference, defaulting to 50 when omitted. |
-| max_rows.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| max_rows.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | mode | "whole" / "per_row" | yes | Requested processing scope, either the whole input or each row separately. |
 | on_error | "null" / "fail"; default: "null" | no | Declared error policy, either null or fail, defaulting to null when omitted. |
 | output | object or object or object | yes | Declared result shape, either text, an enumerated string, or an object of typed fields. |
@@ -2586,6 +2595,7 @@ Parameters:
           "properties": {
             "param": {
               "description": "Declared parameter key supplying the integer value at run time.",
+              "maxLength": 40,
               "pattern": "^[a-z][a-z0-9_]{0,39}$",
               "type": "string"
             }
@@ -2732,9 +2742,9 @@ Parameters:
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| as_of | string; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Latest eligible trading date in YYYY-MM-DD form, returning each security latest row on or before it or its latest available row when omitted. |
+| as_of | string; maxLength: 10; pattern: "^\\d{4}-\\d{2}-\\d{2}$" | no | Latest eligible trading date in YYYY-MM-DD form, returning each security latest row on or before it or its latest available row when omitted. |
 | factor | string; minLength: 1; maxLength: 60 | yes | Name of a supported market measure to calculate from the input daily rows. |
-| universe | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Data requirement key or step id whose ts_code column restricts the securities, with no universe restriction when omitted. |
+| universe | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Data requirement key or step id whose ts_code column restricts the securities, with no universe restriction when omitted. |
 
 ```json
 {
@@ -2743,6 +2753,7 @@ Parameters:
   "properties": {
     "as_of": {
       "description": "Latest eligible trading date in YYYY-MM-DD form, returning each security latest row on or before it or its latest available row when omitted.",
+      "maxLength": 10,
       "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
       "type": "string"
     },
@@ -2754,6 +2765,7 @@ Parameters:
     },
     "universe": {
       "description": "Data requirement key or step id whose ts_code column restricts the securities, with no universe restriction when omitted.",
+      "maxLength": 40,
       "pattern": "^[a-z][a-z0-9_]{0,39}$",
       "type": "string"
     }
@@ -2927,7 +2939,7 @@ Properties:
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | emptyHint | string; minLength: 1; maxLength: 200 | no | Optional message for an empty result, with no custom message when omitted. |
-| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| from | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
 | groupBy | string; minLength: 1; maxLength: 128 | no | Optional result column used to group list items, with no grouping column when omitted. |
 | itemBody | string; minLength: 1; maxLength: 128 | no | Optional result column supplying each list item body, with no body column when omitted. |
 | itemLink | string; minLength: 1; maxLength: 128 | no | Optional result column supplying each list item link, with no link column when omitted. |
@@ -2950,6 +2962,7 @@ Properties:
     },
     "from": {
       "description": "Data requirement key or step id providing the displayed result.",
+      "maxLength": 40,
       "pattern": "^[a-z][a-z0-9_]{0,39}$",
       "type": "string"
     },
@@ -3025,7 +3038,7 @@ Properties:
 | --- | --- | --- | --- |
 | change | string; minLength: 1; maxLength: 128 | no | Optional result column providing the metric change, with no change column when omitted. |
 | format | "number" / "money" / "percent" / "integer"; default: "number" | no | Metric display format, defaulting to number when omitted. |
-| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| from | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
 | label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | type | "Metric" | yes | Element type discriminator selecting the declared screen component. |
@@ -3056,6 +3069,7 @@ Properties:
     },
     "from": {
       "description": "Data requirement key or step id providing the displayed result.",
+      "maxLength": 40,
       "pattern": "^[a-z][a-z0-9_]{0,39}$",
       "type": "string"
     },
@@ -3117,7 +3131,7 @@ Properties:
 | columns[].format | "text" / "number" / "money" / "percent" / "date" / "integer" | no | Optional display format for this column, with no format specified when omitted. |
 | columns[].label | string; minLength: 1; maxLength: 60 | no | Optional display label for the column, with no label specified when omitted. |
 | emptyHint | string; minLength: 1; maxLength: 200 | no | Optional message for an empty result, with no custom message when omitted. |
-| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| from | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
 | pageSize | integer; minimum: 5; maximum: 200; default: 25 | no | Number of table rows per page, defaulting to 25 when omitted. |
 | title | string; minLength: 1; maxLength: 120 | no | Optional heading text for this element, with no heading specified when omitted. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
@@ -3175,6 +3189,7 @@ Properties:
     },
     "from": {
       "description": "Data requirement key or step id providing the displayed result.",
+      "maxLength": 40,
       "pattern": "^[a-z][a-z0-9_]{0,39}$",
       "type": "string"
     },
@@ -3287,7 +3302,7 @@ Properties:
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | chart | "line" / "bar" / "candlestick" / "heatmap" | yes | Chart kind, either line, bar, candlestick, or heatmap. |
-| from | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
+| from | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the displayed result. |
 | heat | object | no | Second-axis and value result columns, required for heatmaps and otherwise optional. |
 | heat.value | string; minLength: 1; maxLength: 128 | yes | Result column supplying the heatmap cell value. |
 | heat.y | string; minLength: 1; maxLength: 128 | yes | Result column supplying the heatmap second axis. |
@@ -3321,6 +3336,7 @@ Properties:
     },
     "from": {
       "description": "Data requirement key or step id providing the displayed result.",
+      "maxLength": 40,
       "pattern": "^[a-z][a-z0-9_]{0,39}$",
       "type": "string"
     },
@@ -3453,9 +3469,9 @@ Properties:
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| fromParam | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited as the start date of the range. |
+| fromParam | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited as the start date of the range. |
 | label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
-| toParam | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited as the end date of the range. |
+| toParam | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited as the end date of the range. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | type | "DateRangeInput" | yes | Element type discriminator selecting the declared screen component. |
 
@@ -3466,6 +3482,7 @@ Properties:
   "properties": {
     "fromParam": {
       "description": "Declared parameter key edited as the start date of the range.",
+      "maxLength": 40,
       "pattern": "^[a-z][a-z0-9_]{0,39}$",
       "type": "string"
     },
@@ -3477,6 +3494,7 @@ Properties:
     },
     "toParam": {
       "description": "Declared parameter key edited as the end date of the range.",
+      "maxLength": 40,
       "pattern": "^[a-z][a-z0-9_]{0,39}$",
       "type": "string"
     },
@@ -3516,7 +3534,7 @@ Properties:
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
-| param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
+| param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | type | "NumberInput" | yes | Element type discriminator selecting the declared screen component. |
 
@@ -3533,6 +3551,7 @@ Properties:
     },
     "param": {
       "description": "Declared parameter key edited by this control.",
+      "maxLength": 40,
       "pattern": "^[a-z][a-z0-9_]{0,39}$",
       "type": "string"
     },
@@ -3619,7 +3638,7 @@ Properties:
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
-| param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
+| param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | type | "SelectInput" | yes | Element type discriminator selecting the declared screen component. |
 
@@ -3636,6 +3655,7 @@ Properties:
     },
     "param": {
       "description": "Declared parameter key edited by this control.",
+      "maxLength": 40,
       "pattern": "^[a-z][a-z0-9_]{0,39}$",
       "type": "string"
     },
@@ -3675,7 +3695,7 @@ Properties:
 | --- | --- | --- | --- |
 | label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
 | list | boolean; default: false | no | Whether text input displays a string list as chips, defaulting to false when omitted. |
-| param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
+| param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
 | placeholder | string; minLength: 1; maxLength: 80 | no | Optional text input hint, with no placeholder specified when omitted. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | type | "TextInput" | yes | Element type discriminator selecting the declared screen component. |
@@ -3698,6 +3718,7 @@ Properties:
     },
     "param": {
       "description": "Declared parameter key edited by this control.",
+      "maxLength": 40,
       "pattern": "^[a-z][a-z0-9_]{0,39}$",
       "type": "string"
     },
@@ -3757,6 +3778,7 @@ Properties:
     "children": {
       "description": "Ordered element ids contained by this section.",
       "items": {
+        "maxLength": 40,
         "pattern": "^[a-z][a-z0-9_]{0,39}$",
         "type": "string"
       },
@@ -3835,6 +3857,10 @@ Two or more steps depend on each other, so no order can run them.
 ### E_ELEMENT_CYCLE
 
 Sections contain each other in a loop.
+
+### E_INTERNAL
+
+The checker could not finish checking this application.
 
 ### E_LIMIT_AI_STEPS
 
@@ -3931,6 +3957,10 @@ A key is not part of the specification. Usually a typo.
 ### E_SELF_REFERENCE
 
 A step reads its own output.
+
+### E_TOO_MANY_ERRORS
+
+More problems were found than one report can show.
 
 ### W_CODE_COULD_BE_OPERATION
 

@@ -14,7 +14,9 @@ export const Tone = z.enum(['default', 'positive', 'negative', 'warning', 'muted
 const base = { tone: Tone.optional().describe('Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted.') };
 
 /** An element id, used as the key in `ui.elements` and in a Section's `children`. */
-export const ElementId = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/, 'must be lower-case letters, digits and underscores');
+export const ElementId = z.string().max(40, { abort: true }).regex(/^[a-z][a-z0-9_]{0,39}$/, {
+  error: 'must be lower-case letters, digits and underscores',
+});
 
 const Column = z.strictObject({
   col: ColumnName.describe('Result column to display in this table column.'),

@@ -26,6 +26,7 @@
       "properties": {
         "base_date": {
           "description": "Forward adjustment cutoff in YYYY-MM-DD form, using the latest factor on or before this date or the latest available factor date per security when omitted and disallowed for backward adjustment.",
+          "maxLength": 10,
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
           "type": "string"
         },
@@ -56,6 +57,7 @@
         },
         "factor_table": {
           "description": "Data requirement key or step id of the cumulative adjustment factor table, distinct from the input price table.",
+          "maxLength": 40,
           "pattern": "^[a-z][a-z0-9_]{0,39}$",
           "type": "string"
         },
@@ -245,6 +247,7 @@
               "properties": {
                 "param": {
                   "description": "Declared parameter key supplying the integer value at run time.",
+                  "maxLength": 40,
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
                 }
@@ -491,6 +494,7 @@
       "properties": {
         "as_of": {
           "description": "Latest eligible trading date in YYYY-MM-DD form, returning each security latest row on or before it or its latest available row when omitted.",
+          "maxLength": 10,
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
           "type": "string"
         },
@@ -502,6 +506,7 @@
         },
         "universe": {
           "description": "Data requirement key or step id whose ts_code column restricts the securities, with no universe restriction when omitted.",
+          "maxLength": 40,
           "pattern": "^[a-z][a-z0-9_]{0,39}$",
           "type": "string"
         }
@@ -775,6 +780,7 @@
         },
         "right": {
           "description": "Data requirement key or step id of the second table, while the step input names the first table.",
+          "maxLength": 40,
           "pattern": "^[a-z][a-z0-9_]{0,39}$",
           "type": "string"
         }
@@ -884,6 +890,7 @@
               "properties": {
                 "param": {
                   "description": "Declared parameter key supplying the integer value at run time.",
+                  "maxLength": 40,
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
                 }
@@ -1264,6 +1271,7 @@
               "properties": {
                 "param": {
                   "description": "Declared parameter key supplying the integer value at run time.",
+                  "maxLength": 40,
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
                 }
@@ -1288,6 +1296,7 @@
               "properties": {
                 "param": {
                   "description": "Declared parameter key supplying the integer value at run time.",
+                  "maxLength": 40,
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
                 }
@@ -1371,6 +1380,7 @@
                   "properties": {
                     "param": {
                       "description": "Declared parameter key supplying the integer value at run time.",
+                      "maxLength": 40,
                       "pattern": "^[a-z][a-z0-9_]{0,39}$",
                       "type": "string"
                     }
@@ -1403,6 +1413,7 @@
                   "properties": {
                     "param": {
                       "description": "Declared parameter key supplying the integer value at run time.",
+                      "maxLength": 40,
                       "pattern": "^[a-z][a-z0-9_]{0,39}$",
                       "type": "string"
                     }
@@ -1557,6 +1568,7 @@
               "properties": {
                 "param": {
                   "description": "Declared parameter key supplying the integer value at run time.",
+                  "maxLength": 40,
                   "pattern": "^[a-z][a-z0-9_]{0,39}$",
                   "type": "string"
                 }

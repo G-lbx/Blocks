@@ -71,6 +71,8 @@ function repair(): string {
 }
 
 const errorHints: Record<keyof typeof ERROR_CODES, string> = {
+  E_TOO_MANY_ERRORS: 'Fix the reported problems and check again to see the remaining problems.',
+  E_INTERNAL: 'This is a fault in the checker, not in your application. Simplify the value at this location and check again.',
   E_PARSE_JSON: 'Fix the syntax and supply one complete JSON object.',
   E_PARSE_NOT_OBJECT: 'Supply an application object rather than a list or scalar.',
   E_PARSE_EMPTY: 'Supply the complete application instead of an empty file.',

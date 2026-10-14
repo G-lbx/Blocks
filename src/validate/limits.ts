@@ -1,5 +1,5 @@
 import type { AppDocument } from '../app-schema/index.ts';
-import { issue, type ValidationIssue } from './errors.ts';
+import { IssueCollector, issue, type ValidationIssue } from './errors.ts';
 
 /**
  * Phase 5 — limits. Everything is correct; is it within what one run may do?
@@ -16,10 +16,10 @@ export const DOCUMENT_LIMITS = {
 } as const;
 
 export function limitsPhase(doc: AppDocument): ValidationIssue[] {
-  const out: ValidationIssue[] = [];
+  const out = new IssueCollector();
 
   if (doc.compute.length > DOCUMENT_LIMITS.steps) {
-    out.push(issue('E_LIMIT_STEPS', ['compute'], `An application may have at most ${DOCUMENT_LIMITS.steps} calculation steps, this has ${doc.compute.length}.`, {
+    out.add('error', () => issue('E_LIMIT_STEPS', ['compute'], `An application may have at most ${DOCUMENT_LIMITS.steps} calculation steps, this has ${doc.compute.length}.`, {
       hint: 'Combine steps, or split this into two applications.',
     }));
   }
@@ -27,7 +27,7 @@ export function limitsPhase(doc: AppDocument): ValidationIssue[] {
   const codeSteps = doc.compute.map((s, i) => [s, i] as const).filter(([s]) => s.kind === 'code');
   if (codeSteps.length > DOCUMENT_LIMITS.codeSteps) {
     for (const [, i] of codeSteps.slice(DOCUMENT_LIMITS.codeSteps)) {
-      out.push(issue('E_LIMIT_CODE_STEPS', ['compute', i], `An application may have at most ${DOCUMENT_LIMITS.codeSteps} custom-code step, this has ${codeSteps.length}.`, {
+      out.add('error', () => issue('E_LIMIT_CODE_STEPS', ['compute', i], `An application may have at most ${DOCUMENT_LIMITS.codeSteps} custom-code step, this has ${codeSteps.length}.`, {
         hint: 'Move this work into named operations, or merge it into the other custom-code step.',
       }));
     }
@@ -36,7 +36,7 @@ export function limitsPhase(doc: AppDocument): ValidationIssue[] {
   const aiSteps = doc.compute.map((s, i) => [s, i] as const).filter(([s]) => s.kind === 'ai');
   if (aiSteps.length > DOCUMENT_LIMITS.aiSteps) {
     for (const [, i] of aiSteps.slice(DOCUMENT_LIMITS.aiSteps)) {
-      out.push(issue('E_LIMIT_AI_STEPS', ['compute', i], `An application may use the AI at most ${DOCUMENT_LIMITS.aiSteps} times in one run, this uses it ${aiSteps.length} times.`, {
+      out.add('error', () => issue('E_LIMIT_AI_STEPS', ['compute', i], `An application may use the AI at most ${DOCUMENT_LIMITS.aiSteps} times in one run, this uses it ${aiSteps.length} times.`, {
         hint: 'Summarise once over more rows instead of several times over fewer.',
       }));
     }
@@ -45,7 +45,7 @@ export function limitsPhase(doc: AppDocument): ValidationIssue[] {
   const elements = doc.ui.elements as Record<string, { type: string; children?: string[] }>;
   const count = Object.keys(elements).length;
   if (count > DOCUMENT_LIMITS.elements) {
-    out.push(issue('E_LIMIT_ELEMENTS', ['ui', 'elements'], `A screen may have at most ${DOCUMENT_LIMITS.elements} elements, this has ${count}.`, {
+    out.add('error', () => issue('E_LIMIT_ELEMENTS', ['ui', 'elements'], `A screen may have at most ${DOCUMENT_LIMITS.elements} elements, this has ${count}.`, {
       hint: 'Show less on one screen.',
     }));
   }
@@ -75,10 +75,10 @@ export function limitsPhase(doc: AppDocument): ValidationIssue[] {
   };
   const depth = elements[doc.ui.root] ? depthOf(doc.ui.root, new Set()) : 0;
   if (depth > DOCUMENT_LIMITS.sectionNesting) {
-    out.push(issue('E_LIMIT_NESTING', ['ui', 'root'], `Sections are nested ${depth} deep, and at most ${DOCUMENT_LIMITS.sectionNesting} is allowed.`, {
+    out.add('error', () => issue('E_LIMIT_NESTING', ['ui', 'root'], `Sections are nested ${depth} deep, and at most ${DOCUMENT_LIMITS.sectionNesting} is allowed.`, {
       hint: 'Flatten the layout. A screen this deep is hard to read anyway.',
     }));
   }
 
-  return out;
+  return out.finish();
 }
