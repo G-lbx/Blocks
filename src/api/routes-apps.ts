@@ -4,6 +4,7 @@ import type { ErrorRequestHandler, Request, RequestHandler, Response } from 'exp
 import { getApp, listApps, saveApp } from '../platform/index.ts';
 import type { StoredApp } from '../platform/types.ts';
 import type { AppSummary, LibraryApp, LibraryErrorBody } from '../platform/library-types.ts';
+import { sameOrigin } from './same-origin.ts';
 import { validateApplication } from '../validate/index.ts';
 
 export const STUB = false;
@@ -39,13 +40,8 @@ function publicApp(app: StoredApp): LibraryApp {
   return { id: app.id, doc: app.doc, version: app.version, createdAt: app.createdAt, updatedAt: app.updatedAt };
 }
 
-router.use('/api/apps', (request, response, next) => {
+router.use('/api/apps', sameOrigin, (request, response, next) => {
   response.set('Cache-Control', 'no-store');
-  const origin = request.get('Origin');
-  if (origin && origin !== `${request.protocol}://${request.get('Host')}`) {
-    fail(response, 403, 'ORIGIN_NOT_ALLOWED', 'Open My Apps in this browser before continuing.');
-    return;
-  }
   let profile = profileCookie(request);
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     if (!profile || request.get('X-Blocks-Request') !== '1') {

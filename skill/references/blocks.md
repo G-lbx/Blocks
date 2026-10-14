@@ -50,7 +50,7 @@ Declare settings that controls and calculations can read when the application ru
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | default | string or number or boolean or array of string | no | Initial value used when no run value is supplied, leaving the value undefined when omitted. |
-| key | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique parameter name used by controls, filters, and parameter references. |
+| key | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique parameter name used by controls, filters, and parameter references. |
 | label | string; minLength: 1; maxLength: 80 | yes | Display label for this setting. |
 | list | boolean | no | Whether a text setting holds a list of strings, treating it as a scalar when omitted. |
 | max | number | no | Optional maximum numeric value in the parameter units, with no declared upper bound when omitted. |
@@ -92,9 +92,9 @@ Declare required fields and optional windows or parameter filters without embedd
 | filters | array of object; maxItems: 20 | no | Parameter-based filter requests, with no filters requested when omitted. |
 | filters[].field | string; minLength: 1; maxLength: 128 | yes | Requirement column on which the filter operates. |
 | filters[].op | "eq" / "neq" / "gt" / "gte" / "lt" / "lte" / "in" / "not_in" / "contains" | yes | Comparison applied between the field and the named parameter value. |
-| filters[].param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the filter value rather than a literal in the document. |
+| filters[].param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the filter value rather than a literal in the document. |
 | grain | "daily" / "weekly" / "monthly" / "quarterly" / "yearly" / "snapshot" | no | Optional declared time granularity of the requested rows, with none specified when omitted. |
-| key | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique relation name used to reference this data requirement from calculations. |
+| key | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique relation name used to reference this data requirement from calculations. |
 | purpose | string; minLength: 1; maxLength: 200 | no | Optional explanation of why this data is needed, with no explanation when omitted. |
 | window | object | no | Optional trading-calendar lookback request, with no lookback request when omitted. |
 | window.field | string; minLength: 1; maxLength: 128 | yes | Requirement date column to which the requested lookback applies. |
@@ -125,7 +125,7 @@ Declare when the application runs, by hand, by schedule or around trading hours.
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | choice 1.kind | "manual" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
-| choice 2.cron | string; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
+| choice 2.cron | string; maxLength: 256; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
 | choice 2.kind | "schedule" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
 | choice 2.tz | string; minLength: 1; maxLength: 64; default: "Asia/Shanghai" | no | Schedule time zone, defaulting to Asia/Shanghai when omitted. |
 | choice 3.at | "open" / "close" | yes | Market event to run near, either opening or closing. |
@@ -133,7 +133,7 @@ Declare when the application runs, by hand, by schedule or around trading hours.
 | choice 3.kind | "market" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
 | choice 3.offsetMinutes | integer; minimum: -240; maximum: 240; default: 0 | no | Signed offset in minutes from the market event, with negative values before it and zero when omitted. |
 | choice 4.condition | string; minLength: 1; maxLength: 2000 | yes | Expression that must hold for a scheduled alert to raise a notification. |
-| choice 4.cron | string; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
+| choice 4.cron | string; maxLength: 256; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
 | choice 4.kind | "alert" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
 | choice 4.tz | string; minLength: 1; maxLength: 64; default: "Asia/Shanghai" | no | Schedule time zone, defaulting to Asia/Shanghai when omitted. |
 
@@ -153,7 +153,7 @@ Run a single allowed SELECT or WITH query over declared input relations.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
 | input | array of string; maxItems: 8 | no | Declared relation names available to the SQL query, with no relations declared when omitted. |
 | key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | kind | "sql" | yes | Step discriminator identifying a SQL calculation. |
@@ -180,8 +180,8 @@ Evaluate a one-line formula to produce a single value for later calculations.
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | expr | string; minLength: 1; maxLength: 2000 | yes | Formula intended to produce a single value addressable by this step id. |
-| id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Optional data requirement key or step id declared as input, with no input declared when omitted. |
+| id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | no | Optional data requirement key or step id declared as input, with no input declared when omitted. |
 | key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | kind | "expression" | yes | Step discriminator identifying a scalar expression. |
 | title | string; minLength: 1; maxLength: 120 | no | Optional display title for the calculation, with no title specified when omitted. |
@@ -202,15 +202,15 @@ Ask the configured model about input rows and declare the shape of its response.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
-| input | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the input rows. |
+| id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| input | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Data requirement key or step id providing the input rows. |
 | key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | kind | "ai" | yes | Step discriminator identifying a row interpretation step. |
 | params | object | yes | Processing limits, instructions, output shape, and error policy for this step. |
 | params.instructions | string; minLength: 1; maxLength: 4000 | yes | Instructions for interpreting the input rows, containing 1 to 4000 characters. |
 | params.max_input_chars | integer; minimum: 100; maximum: 60000; default: 20000 | no | Maximum input text length in characters, defaulting to 20000 when omitted. |
 | params.max_rows | integer or object; default: 50 | no | Maximum input row count as an integer or parameter reference, defaulting to 50 when omitted. |
-| params.max_rows.choice 2.param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
+| params.max_rows.choice 2.param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key supplying the integer value at run time. |
 | params.mode | "whole" / "per_row" | yes | Requested processing scope, either the whole input or each row separately. |
 | params.on_error | "null" / "fail"; default: "null" | no | Declared error policy, either null or fail, defaulting to null when omitted. |
 | params.output | object or object or object | yes | Declared result shape, either text, an enumerated string, or an object of typed fields. |
@@ -249,7 +249,7 @@ Run sandboxed JavaScript with declared inputs and output columns, optionally car
 | --- | --- | --- | --- |
 | body | string; minLength: 1; maxLength: 40000 | yes | Sandboxed JavaScript body containing 1 to 40000 characters. |
 | carry_state | boolean; default: false | no | Whether state from the previous successful run is available, capped at 64 KB and defaulting to false when omitted. |
-| id | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
+| id | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Unique step name that also names its output in the namespace shared with data requirement keys. |
 | input | array of string; minItems: 1; maxItems: 3 | yes | One to three declared input relation names. |
 | key | boolean | no | Whether to mark the step for the Inspect panel, with no explicit marking when omitted and screen-read steps included independently. |
 | kind | "code" | yes | Step discriminator identifying a sandboxed code calculation. |
@@ -303,7 +303,7 @@ Run on a five-field cron schedule in the named time zone.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| cron | string; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
+| cron | string; maxLength: 256; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
 | kind | "schedule" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
 | tz | string; minLength: 1; maxLength: 64; default: "Asia/Shanghai" | no | Schedule time zone, defaulting to Asia/Shanghai when omitted. |
 
@@ -346,7 +346,7 @@ Run on a schedule and raise a notification only when the result condition holds.
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | condition | string; minLength: 1; maxLength: 2000 | yes | Expression that must hold for a scheduled alert to raise a notification. |
-| cron | string; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
+| cron | string; maxLength: 256; pattern: "^\\s*\\S+(\\s+\\S+){4}\\s*$" | yes | Five-field schedule in minute, hour, day-of-month, month, and weekday order. |
 | kind | "alert" | yes | Trigger discriminator selecting manual, schedule, market, or alert. |
 | tz | string; minLength: 1; maxLength: 64; default: "Asia/Shanghai" | no | Schedule time zone, defaulting to Asia/Shanghai when omitted. |
 

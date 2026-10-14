@@ -1,10 +1,15 @@
 import { z } from 'zod';
 import { Expr } from './fields.ts';
 
+export const CRON_MAX_LENGTH = 256;
+
 /** A five-field cron expression. The shape only; the field ranges are checked in the validator. */
 const Cron = z
   .string()
-  .regex(/^\s*\S+(\s+\S+){4}\s*$/, 'must be a five-field cron expression, for example `0 8 * * 1-5`');
+  .max(CRON_MAX_LENGTH, { abort: true })
+  .regex(/^\s*\S+(\s+\S+){4}\s*$/, {
+    error: 'must be a five-field cron expression, for example `0 8 * * 1-5`',
+  });
 
 export const TriggerSpec = z.discriminatedUnion('kind', [
   /** Always available, whatever else is declared. */

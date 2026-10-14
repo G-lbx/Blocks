@@ -14,9 +14,9 @@ Edit the two named parameters that define a date range.
 
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| fromParam | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited as the start date of the range. |
+| fromParam | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited as the start date of the range. |
 | label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
-| toParam | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited as the end date of the range. |
+| toParam | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited as the end date of the range. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | type | "DateRangeInput" | yes | Element type discriminator selecting the declared screen component. |
 
@@ -38,7 +38,7 @@ Edit a named numeric parameter.
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
-| param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
+| param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | type | "NumberInput" | yes | Element type discriminator selecting the declared screen component. |
 
@@ -78,7 +78,7 @@ Choose among the declared options of a named text parameter.
 | Name | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
-| param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
+| param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | type | "SelectInput" | yes | Element type discriminator selecting the declared screen component. |
 
@@ -100,7 +100,7 @@ Edit a named text parameter or list of text values.
 | --- | --- | --- | --- |
 | label | string; minLength: 1; maxLength: 60 | yes | Display label for this element. |
 | list | boolean; default: false | no | Whether text input displays a string list as chips, defaulting to false when omitted. |
-| param | string; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
+| param | string; maxLength: 40; pattern: "^[a-z][a-z0-9_]{0,39}$" | yes | Declared parameter key edited by this control. |
 | placeholder | string; minLength: 1; maxLength: 80 | no | Optional text input hint, with no placeholder specified when omitted. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
 | type | "TextInput" | yes | Element type discriminator selecting the declared screen component. |

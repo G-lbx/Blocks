@@ -1,5 +1,5 @@
 import jsep from 'jsep';
-import { issue, type ValidationIssue } from '../validate/errors.ts';
+import { IssueCollector, listItems, issue, type ValidationIssue } from '../validate/errors.ts';
 
 /**
  * A formula: one line, for example `(close - open) / open`.
@@ -178,7 +178,7 @@ export function checkExpression(expr: string, scope: ExprScope = {}): ExprProble
         say(
           `This formula uses "${name}", which is not a column of its data and not an earlier step.`,
           pool.length > 0
-            ? `Available: ${pool.slice(0, 12).join(', ')}${pool.length > 12 ? ', …' : ''}.`
+            ? `Available: ${listItems(pool)}.`
             : 'Nothing is available to this formula.',
         );
         return;
@@ -202,7 +202,7 @@ export function checkExpression(expr: string, scope: ExprScope = {}): ExprProble
           say(
             `This formula uses a setting called "${name}", which is not declared.`,
             known.params.size > 0
-              ? `Declared settings: ${[...known.params].join(', ')}.`
+              ? `Declared settings: ${listItems(known.params)}.`
               : 'No settings are declared.',
           );
         }
@@ -222,7 +222,7 @@ export function checkExpression(expr: string, scope: ExprScope = {}): ExprProble
       case 'LogicalExpression': {
         const b = node as unknown as { operator: string; left: jsep.Expression; right: jsep.Expression };
         if (!ALLOWED_BINARY.has(b.operator)) {
-          say(`The operator "${b.operator}" is not allowed in a formula.`, `Allowed: ${[...ALLOWED_BINARY].join(' ')}.`);
+          say(`The operator "${b.operator}" is not allowed in a formula.`, `Allowed: ${listItems(ALLOWED_BINARY, ' ')}.`);
         }
         // `not` and `!` bind tighter than a comparison in this parser, and less tightly
         // in SQL. `not a > b` therefore means `(not a) > b` here and `not (a > b)` to
@@ -254,12 +254,12 @@ export function checkExpression(expr: string, scope: ExprScope = {}): ExprProble
         const call = node as unknown as { callee: jsep.Expression; arguments: jsep.Expression[] };
         const callee = call.callee as unknown as { type: string; name?: string };
         if (callee.type !== 'Identifier') {
-          say('Only a named function may be called in a formula.', `Allowed: ${Object.keys(FUNCTIONS).join(', ')}.`);
+          say('Only a named function may be called in a formula.', `Allowed: ${listItems(Object.keys(FUNCTIONS))}.`);
           return;
         }
         const name = callee.name!;
         if (!Object.hasOwn(FUNCTIONS, name)) {
-          say(`There is no function called "${name}".`, `Allowed: ${Object.keys(FUNCTIONS).join(', ')}.`);
+          say(`There is no function called "${name}".`, `Allowed: ${listItems(Object.keys(FUNCTIONS))}.`);
         } else {
           const { arity } = FUNCTIONS[name]!;
           const n = call.arguments.length;
@@ -321,9 +321,11 @@ export function validateExpressionAt(
   path: (string | number)[],
   scope: ExprScope = {},
 ): ValidationIssue[] {
-  return checkExpression(expr, scope).map((p) =>
-    issue('E_BAD_EXPRESSION', path, p.message, p.hint ? { hint: p.hint } : {}),
-  );
+  const out = new IssueCollector();
+  for (const p of checkExpression(expr, scope)) {
+    out.add('error', () => issue('E_BAD_EXPRESSION', path, p.message, p.hint ? { hint: p.hint } : {}));
+  }
+  return out.finish();
 }
 
 /* ------------------------------------------------------------------ *

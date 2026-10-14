@@ -3,7 +3,7 @@ import {
   CURRENT_SPEC_VERSION, ELEMENT_SCHEMA, ICONS, Meta, OPERATION_STEP,
   ParamDecl, DataRequirement, STEP_SCHEMA, TriggerSpec,
 } from '../app-schema/index.ts';
-import { ERROR_CODES, issue, type ErrorCode, type ValidationIssue } from './errors.ts';
+import { IssueCollector, listItems, ERROR_CODES, describeReceived, issue, type ErrorCode, type ValidationIssue } from './errors.ts';
 
 type Path = (string | number)[];
 const CODE = (c: ErrorCode) => ERROR_CODES[c];
@@ -51,7 +51,7 @@ function hintFor(code: ErrorCode, i: z.core.$ZodIssue): string | undefined {
       return 'Add this field.';
     case 'E_SCHEMA_UNKNOWN_KEY': {
       const keys = (i as { keys?: string[] }).keys ?? [];
-      return `Remove ${keys.map((k) => `"${k}"`).join(', ')}. It is not part of the specification, so it is probably a typo.`;
+      return `Remove ${listItems(keys, ', ', true)}. It is not part of the specification, so it is probably a typo.`;
     }
     case 'E_SCHEMA_ENUM':
       return 'Use one of the listed choices exactly as written.';
@@ -72,39 +72,47 @@ function hintFor(code: ErrorCode, i: z.core.$ZodIssue): string | undefined {
  * own issue at its own pointer here.
  */
 export function fromZod(error: z.ZodError, base: Path = [], subject?: unknown): ValidationIssue[] {
-  const out: ValidationIssue[] = [];
+  const out = new IssueCollector();
+  collectZod(error, base, subject, out);
+  return out.finish();
+}
+
+function collectZod(error: z.ZodError, base: Path, subject: unknown, out: IssueCollector): void {
   for (const i of error.issues) {
-    const path = i.path as Path;
-    const present = subject === undefined ? i.input !== undefined : valueAt(subject, path) !== undefined;
-    const code = codeFor(i, present);
-    const at = [...base, ...path];
     if (i.code === 'unrecognized_keys') {
-      for (const key of i.keys) {
-        out.push(
-          issue(code, [...at, key], `"${key}" is not part of the specification.`, {
-            received: key,
-            hint: hintFor(code, i),
-          }),
-        );
+      const keep = Math.min(i.keys.length, out.remaining('error'));
+      const at = [...base, ...i.path] as Path;
+      const hint = keep > 0 ? hintFor('E_SCHEMA_UNKNOWN_KEY', i) : undefined;
+      for (let n = 0; n < keep; n++) {
+        const key = i.keys[n]!;
+        out.add('error', () => issue('E_SCHEMA_UNKNOWN_KEY', [...at, key], `"${describeReceived(key)}" is not part of the specification.`, {
+          received: describeReceived(key),
+          hint,
+        }));
       }
+      if (i.keys.length > keep) out.count('error', i.keys.length - keep);
       continue;
     }
-    const actual = subject === undefined ? i.input : valueAt(subject, path);
-    out.push(
-      issue(code, at, i.message, {
+    out.add('error', () => {
+      const path = i.path as Path;
+      const actual = subject === undefined ? i.input : valueAt(subject, path);
+      const present = actual !== undefined;
+      const code = codeFor(i, present);
+      return issue(code, [...base, ...path], i.message, {
         expected: (i as { expected?: string }).expected,
-        received: present ? (Array.isArray(actual) ? 'a list' : actual === null ? 'null' : typeof actual) : 'nothing',
+        received: typeof actual === 'string' && i.code === 'too_big'
+          ? `a string of ${actual.length} characters`
+          : present ? (Array.isArray(actual) ? 'a list' : actual === null ? 'null' : typeof actual) : 'nothing',
         hint: hintFor(code, i),
-      }),
-    );
+      });
+    });
   }
-  return out;
 }
 
 /** Validate one value against one schema and report at `base`. */
-function check(schema: z.ZodType, value: unknown, base: Path, out: ValidationIssue[]): void {
+function check(schema: z.ZodType, value: unknown, base: Path, out: IssueCollector): void {
   const r = schema.safeParse(value);
-  if (!r.success) out.push(...fromZod(r.error, base, value));
+  if (!r.success) collectZod(r.error, base, value, out);
 }
 
 /* ------------------------------------------------------------------ *
@@ -125,10 +133,16 @@ function unwrap(text: string): { json: string; wrapped: boolean } {
   } catch {
     // not JSON on its own, so look for a document inside it
   }
-  const fence = /```(?:json|JSON)?\s*([\s\S]*?)```/.exec(text);
-  if (fence?.[1]?.trim()) {
-    const inner = fence[1].trim();
-    try { JSON.parse(inner); return { json: inner, wrapped: true }; } catch { /* keep looking */ }
+  const fenceStart = text.indexOf('```');
+  if (fenceStart !== -1) {
+    let start = fenceStart + 3;
+    const language = text.slice(start, start + 4);
+    if (language === 'json' || language === 'JSON') start += 4;
+    const end = text.indexOf('```', start);
+    if (end !== -1) {
+      const inner = text.slice(start, end).trim();
+      try { JSON.parse(inner); return { json: inner, wrapped: true }; } catch { /* keep looking */ }
+    }
   }
   const first = text.indexOf('{');
   const last = text.lastIndexOf('}');
@@ -204,14 +218,14 @@ const ROOT_KEYS = ['meta', 'params', 'data', 'compute', 'triggers', 'ui'] as con
 export const ENVELOPE_KEYS = ['$schema'] as const;
 
 export function schemaPhase(doc: Record<string, unknown>): ValidationIssue[] {
-  const out: ValidationIssue[] = [];
+  const out = new IssueCollector();
 
   // --- the specification version first, so a wrong one returns one error, not forty ---
   const meta = doc.meta;
   const version = (meta as { spec_version?: unknown } | undefined)?.spec_version;
   if (typeof meta !== 'object' || meta === null || Array.isArray(meta)) {
-    out.push(issue('E_SCHEMA_REQUIRED', ['meta'], 'The meta section is missing.', { hint: 'Add meta with name, description and spec_version.' }));
-    return out;
+    out.add('error', () => issue('E_SCHEMA_REQUIRED', ['meta'], 'The meta section is missing.', { hint: 'Add meta with name, description and spec_version.' }));
+    return out.finish();
   }
   if (typeof version !== 'string') {
     return [
@@ -223,9 +237,9 @@ export function schemaPhase(doc: Record<string, unknown>): ValidationIssue[] {
   }
   if (version !== CURRENT_SPEC_VERSION) {
     return [
-      issue('E_SCHEMA_SPEC_VERSION', ['meta', 'spec_version'], `Specification version "${version}" is not supported.`, {
+      issue('E_SCHEMA_SPEC_VERSION', ['meta', 'spec_version'], `Specification version "${describeReceived(version, 16)}" is not supported.`, {
         expected: CURRENT_SPEC_VERSION,
-        received: version,
+        received: describeReceived(version, 16),
         hint: `This platform reads version ${CURRENT_SPEC_VERSION}.`,
       }),
     ];
@@ -235,20 +249,20 @@ export function schemaPhase(doc: Record<string, unknown>): ValidationIssue[] {
   for (const key of Object.keys(doc)) {
     if ((ENVELOPE_KEYS as readonly string[]).includes(key)) continue;
     if (!(ROOT_KEYS as readonly string[]).includes(key)) {
-      out.push(issue('E_SCHEMA_UNKNOWN_KEY', [key], `"${key}" is not one of the six sections of an application.`, {
-        received: key,
-        expected: ROOT_KEYS.join(', '),
-        hint: `Remove "${key}". Only ${ROOT_KEYS.join(', ')} are allowed.`,
+      out.add('error', () => issue('E_SCHEMA_UNKNOWN_KEY', [key], `"${describeReceived(key)}" is not one of the six sections of an application.`, {
+        received: describeReceived(key),
+        expected: listItems(ROOT_KEYS),
+        hint: `Remove "${describeReceived(key)}". Only ${listItems(ROOT_KEYS)} are allowed.`,
       }));
     }
   }
   const expectArray = (key: 'params' | 'data' | 'compute' | 'triggers') => {
     const v = doc[key];
     if (!Array.isArray(v)) {
-      out.push(issue(v === undefined ? 'E_SCHEMA_REQUIRED' : 'E_SCHEMA_TYPE', [key], `${key} must be a list.`, {
+      out.add('error', () => issue(v === undefined ? 'E_SCHEMA_REQUIRED' : 'E_SCHEMA_TYPE', [key], `${describeReceived(key)} must be a list.`, {
         expected: 'a list',
         received: v === undefined ? 'nothing' : Array.isArray(v) ? 'a list' : typeof v,
-        hint: `Set ${key} to a list. An empty list is allowed for params and data.`,
+        hint: `Set ${describeReceived(key)} to a list. An empty list is allowed for params and data.`,
       }));
       return undefined;
     }
@@ -257,10 +271,10 @@ export function schemaPhase(doc: Record<string, unknown>): ValidationIssue[] {
 
   check(Meta, meta, ['meta'], out);
   const icon = (meta as { icon?: unknown }).icon;
-  if (typeof icon === 'string' && !(ICONS as readonly string[]).includes(icon)) {
-    out.push(issue('W_UNKNOWN_ICON', ['meta', 'icon'], `"${icon}" is not an icon we ship.`, {
-      received: icon,
-      hint: `Use one of: ${ICONS.join(', ')}.`,
+  if (typeof icon === 'string' && icon.length <= 40 && !(ICONS as readonly string[]).includes(icon)) {
+    out.add('warning', () => issue('W_UNKNOWN_ICON', ['meta', 'icon'], `"${describeReceived(icon)}" is not an icon we ship.`, {
+      received: describeReceived(icon),
+      hint: `Use one of: ${listItems(ICONS)}.`,
     }));
   }
 
@@ -276,15 +290,15 @@ export function schemaPhase(doc: Record<string, unknown>): ValidationIssue[] {
     compute.forEach((step, i) => {
       const at: Path = ['compute', i];
       if (typeof step !== 'object' || step === null || Array.isArray(step)) {
-        out.push(issue('E_SCHEMA_TYPE', at, 'A calculation step must be an object.', { hint: 'Give it an id, a kind, and the fields that kind needs.' }));
+        out.add('error', () => issue('E_SCHEMA_TYPE', at, 'A calculation step must be an object.', { hint: 'Give it an id, a kind, and the fields that kind needs.' }));
         return;
       }
       const kind = (step as { kind?: unknown }).kind;
       if (typeof kind !== 'string' || !Object.hasOwn(STEP_SCHEMA, kind)) {
-        out.push(issue(kind === undefined ? 'E_SCHEMA_REQUIRED' : 'E_SCHEMA_ENUM', [...at, 'kind'], 'A step needs a kind.', {
+        out.add('error', () => issue(kind === undefined ? 'E_SCHEMA_REQUIRED' : 'E_SCHEMA_ENUM', [...at, 'kind'], 'A step needs a kind.', {
           expected: Object.keys(STEP_SCHEMA).join(' | '),
-          received: kind === undefined ? 'nothing' : String(kind),
-          hint: `Set kind to one of ${Object.keys(STEP_SCHEMA).join(', ')}.`,
+          received: describeReceived(kind),
+          hint: `Set kind to one of ${listItems(Object.keys(STEP_SCHEMA))}.`,
         }));
         return;
       }
@@ -292,12 +306,12 @@ export function schemaPhase(doc: Record<string, unknown>): ValidationIssue[] {
         const op = (step as { op?: unknown }).op;
         if (typeof op !== 'string' || !Object.hasOwn(OPERATION_STEP, op)) {
           const names = Object.keys(OPERATION_STEP);
-          out.push(issue(op === undefined ? 'E_SCHEMA_REQUIRED' : 'E_SCHEMA_ENUM', [...at, 'op'], 'A step of kind "operation" needs a supported operation name.', {
+          out.add('error', () => issue(op === undefined ? 'E_SCHEMA_REQUIRED' : 'E_SCHEMA_ENUM', [...at, 'op'], 'A step of kind "operation" needs a supported operation name.', {
             expected: names.join(' | '),
-            received: op === undefined ? 'nothing' : String(op),
+            received: describeReceived(op),
             hint: op === 'ai'
               ? 'The AI step has its own kind. Use kind "ai" instead of kind "operation" with op "ai".'
-              : `Use one of: ${names.join(', ')}.`,
+              : `Use one of: ${listItems(names)}.`,
           }));
           return;
         }
@@ -312,7 +326,7 @@ export function schemaPhase(doc: Record<string, unknown>): ValidationIssue[] {
   const triggers = expectArray('triggers');
   if (triggers) {
     if (triggers.length === 0) {
-      out.push(issue('E_NO_TRIGGER', ['triggers'], CODE('E_NO_TRIGGER'), { hint: 'Add at least { "kind": "manual" }.' }));
+      out.add('error', () => issue('E_NO_TRIGGER', ['triggers'], CODE('E_NO_TRIGGER'), { hint: 'Add at least { "kind": "manual" }.' }));
     }
     triggers.forEach((t, i) => check(TriggerSpec, t, ['triggers', i], out));
   }
@@ -320,42 +334,42 @@ export function schemaPhase(doc: Record<string, unknown>): ValidationIssue[] {
   // --- ui: route each element to its exact branch ---
   const ui = doc.ui;
   if (typeof ui !== 'object' || ui === null || Array.isArray(ui)) {
-    out.push(issue(ui === undefined ? 'E_SCHEMA_REQUIRED' : 'E_SCHEMA_TYPE', ['ui'], 'The ui section must be an object with a root and a map of elements.', {
+    out.add('error', () => issue(ui === undefined ? 'E_SCHEMA_REQUIRED' : 'E_SCHEMA_TYPE', ['ui'], 'The ui section must be an object with a root and a map of elements.', {
       hint: 'Set ui to { "root": "page", "elements": { "page": { "type": "Section", "children": [] } } }.',
     }));
-    return out;
+    return out.finish();
   }
   const root = (ui as { root?: unknown }).root;
   const elements = (ui as { elements?: unknown }).elements;
   for (const key of Object.keys(ui)) {
     if (key !== 'root' && key !== 'elements') {
-      out.push(issue('E_SCHEMA_UNKNOWN_KEY', ['ui', key], `"${key}" is not part of the ui section.`, { received: key, hint: `Remove "${key}". Only root and elements are allowed.` }));
+      out.add('error', () => issue('E_SCHEMA_UNKNOWN_KEY', ['ui', key], `"${describeReceived(key)}" is not part of the ui section.`, { received: describeReceived(key), hint: `Remove "${describeReceived(key)}". Only root and elements are allowed.` }));
     }
   }
   if (typeof root !== 'string') {
-    out.push(issue(root === undefined ? 'E_SCHEMA_REQUIRED' : 'E_SCHEMA_TYPE', ['ui', 'root'], 'ui.root must name one element.', { hint: 'Set ui.root to the id of the outermost element.' }));
+    out.add('error', () => issue(root === undefined ? 'E_SCHEMA_REQUIRED' : 'E_SCHEMA_TYPE', ['ui', 'root'], 'ui.root must name one element.', { hint: 'Set ui.root to the id of the outermost element.' }));
   }
   if (typeof elements !== 'object' || elements === null || Array.isArray(elements)) {
-    out.push(issue(elements === undefined ? 'E_SCHEMA_REQUIRED' : 'E_SCHEMA_TYPE', ['ui', 'elements'], 'ui.elements must be a map of element id to element.', { hint: 'Use { "page": { "type": "Section", "children": [] } }.' }));
-    return out;
+    out.add('error', () => issue(elements === undefined ? 'E_SCHEMA_REQUIRED' : 'E_SCHEMA_TYPE', ['ui', 'elements'], 'ui.elements must be a map of element id to element.', { hint: 'Use { "page": { "type": "Section", "children": [] } }.' }));
+    return out.finish();
   }
   for (const [id, el] of Object.entries(elements as Record<string, unknown>)) {
     const at: Path = ['ui', 'elements', id];
     if (typeof el !== 'object' || el === null || Array.isArray(el)) {
-      out.push(issue('E_SCHEMA_TYPE', at, 'An element must be an object.', { hint: 'Give it a type and the properties that type needs.' }));
+      out.add('error', () => issue('E_SCHEMA_TYPE', at, 'An element must be an object.', { hint: 'Give it a type and the properties that type needs.' }));
       continue;
     }
     const type = (el as { type?: unknown }).type;
     if (typeof type !== 'string' || !Object.hasOwn(ELEMENT_SCHEMA, type)) {
-      out.push(issue(type === undefined ? 'E_SCHEMA_REQUIRED' : 'E_SCHEMA_ENUM', [...at, 'type'], 'An element needs a supported type.', {
+      out.add('error', () => issue(type === undefined ? 'E_SCHEMA_REQUIRED' : 'E_SCHEMA_ENUM', [...at, 'type'], 'An element needs a supported type.', {
         expected: Object.keys(ELEMENT_SCHEMA).join(' | '),
-        received: type === undefined ? 'nothing' : String(type),
-        hint: `Use one of: ${Object.keys(ELEMENT_SCHEMA).join(', ')}.`,
+        received: describeReceived(type),
+        hint: `Use one of: ${listItems(Object.keys(ELEMENT_SCHEMA))}.`,
       }));
       continue;
     }
     check(ELEMENT_SCHEMA[type]! as unknown as z.ZodType, el, at, out);
   }
 
-  return out;
+  return out.finish();
 }

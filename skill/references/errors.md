@@ -7,6 +7,7 @@
 - E_BAD_SQL
 - E_CYCLE
 - E_ELEMENT_CYCLE
+- E_INTERNAL
 - E_LIMIT_AI_STEPS
 - E_LIMIT_CODE_STEPS
 - E_LIMIT_ELEMENTS
@@ -31,6 +32,7 @@
 - E_SCHEMA_UNION
 - E_SCHEMA_UNKNOWN_KEY
 - E_SELF_REFERENCE
+- E_TOO_MANY_ERRORS
 - W_CODE_COULD_BE_OPERATION
 - W_DEAD_CONTROL
 - W_NO_MANUAL_TRIGGER
@@ -68,6 +70,11 @@ Hint: Remove the circular dependencies between steps.
 Sections contain each other in a loop.
 
 Hint: Remove the loop in Section children.
+## E_INTERNAL
+
+The checker could not finish checking this application.
+
+Hint: This is a fault in the checker, not in your application. Simplify the value at this location and check again.
 ## E_LIMIT_AI_STEPS
 
 More than four AI steps in one application.
@@ -188,6 +195,11 @@ Hint: Remove or correct the unrecognised key.
 A step reads its own output.
 
 Hint: Read a different input instead of the step’s own output.
+## E_TOO_MANY_ERRORS
+
+More problems were found than one report can show.
+
+Hint: Fix the reported problems and check again to see the remaining problems.
 ## W_CODE_COULD_BE_OPERATION
 
 A custom-code step does something a named operation already does.
