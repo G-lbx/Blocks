@@ -1,0 +1,864 @@
+{
+  "label": "Invented AlphaVista demo inputs",
+  "requirements": {
+    "market": {
+      "fields": [
+        {
+          "name": "code",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "company",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "sector",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "close",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "volume",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "weight",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "price_basis",
+          "type": "text",
+          "nullable": true
+        }
+      ],
+      "rows": [
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-09-16",
+          "close": 100,
+          "volume": 1000,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-09-17",
+          "close": 90,
+          "volume": 1010,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-09-18",
+          "close": 99,
+          "volume": 1020,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-09-21",
+          "close": 99,
+          "volume": 1030,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-09-22",
+          "close": 99,
+          "volume": 1040,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-09-23",
+          "close": 99,
+          "volume": 1050,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-09-24",
+          "close": 99,
+          "volume": 1060,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-09-25",
+          "close": 99,
+          "volume": 1070,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-09-28",
+          "close": 99,
+          "volume": 1080,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-09-29",
+          "close": 99,
+          "volume": 1090,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-09-30",
+          "close": 99,
+          "volume": 1100,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-10-01",
+          "close": 99,
+          "volume": 1110,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-10-02",
+          "close": 99,
+          "volume": 1120,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-10-05",
+          "close": 99,
+          "volume": 1130,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-10-06",
+          "close": 99,
+          "volume": 1140,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-10-07",
+          "close": 99,
+          "volume": 1150,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-10-08",
+          "close": 99,
+          "volume": 1160,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-10-09",
+          "close": 99,
+          "volume": 1170,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-10-12",
+          "close": 99,
+          "volume": 1180,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-10-13",
+          "close": 99,
+          "volume": 1190,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-A",
+          "company": "Invented Meadow Works",
+          "sector": "Invented hardware",
+          "date": "2026-10-14",
+          "close": 99,
+          "volume": 1200,
+          "weight": 0.6,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-09-16",
+          "close": 100,
+          "volume": 1000,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-09-17",
+          "close": 90,
+          "volume": 1010,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-09-18",
+          "close": 99,
+          "volume": 1020,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-09-21",
+          "close": 99,
+          "volume": 1030,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-09-22",
+          "close": 99,
+          "volume": 1040,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-09-23",
+          "close": 99,
+          "volume": 1050,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-09-24",
+          "close": 99,
+          "volume": 1060,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-09-25",
+          "close": 99,
+          "volume": 1070,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-09-28",
+          "close": 99,
+          "volume": 1080,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-09-29",
+          "close": 99,
+          "volume": 1090,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-09-30",
+          "close": 99,
+          "volume": 1100,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-10-01",
+          "close": 99,
+          "volume": 1110,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-10-02",
+          "close": 99,
+          "volume": 1120,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-10-05",
+          "close": 99,
+          "volume": 1130,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-10-06",
+          "close": 99,
+          "volume": 1140,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-10-07",
+          "close": 99,
+          "volume": 1150,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-10-08",
+          "close": 99,
+          "volume": 1160,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-10-09",
+          "close": 99,
+          "volume": 1170,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-10-12",
+          "close": 99,
+          "volume": 1180,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-10-13",
+          "close": 99,
+          "volume": 1190,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-B",
+          "company": "Invented River Devices",
+          "sector": "Invented hardware",
+          "date": "2026-10-14",
+          "close": 99,
+          "volume": 1200,
+          "weight": 0.4,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-09-16",
+          "close": 100,
+          "volume": 1000,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-09-17",
+          "close": 100,
+          "volume": 1010,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-09-18",
+          "close": 100,
+          "volume": 1020,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-09-21",
+          "close": 100,
+          "volume": 1030,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-09-22",
+          "close": 100,
+          "volume": 1040,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-09-23",
+          "close": 100,
+          "volume": 1050,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-09-24",
+          "close": 100,
+          "volume": 1060,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-09-25",
+          "close": 100,
+          "volume": 1070,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-09-28",
+          "close": 100,
+          "volume": 1080,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-09-29",
+          "close": 100,
+          "volume": 1090,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-09-30",
+          "close": 100,
+          "volume": 1100,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-10-01",
+          "close": 100,
+          "volume": 1110,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-10-02",
+          "close": 100,
+          "volume": 1120,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-10-05",
+          "close": 100,
+          "volume": 1130,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-10-06",
+          "close": 100,
+          "volume": 1140,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-10-07",
+          "close": 100,
+          "volume": 1150,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-10-08",
+          "close": 100,
+          "volume": 1160,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-10-09",
+          "close": 100,
+          "volume": 1170,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-10-12",
+          "close": 100,
+          "volume": 1180,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-10-13",
+          "close": 100,
+          "volume": 1190,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        },
+        {
+          "code": "FAKE-C",
+          "company": "Invented Cloud Tools",
+          "sector": "Invented software",
+          "date": "2026-10-14",
+          "close": 100,
+          "volume": 1200,
+          "weight": 0,
+          "price_basis": "adjusted_close"
+        }
+      ]
+    },
+    "fundamentals": {
+      "fields": [
+        {
+          "name": "code",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "report_period",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "published_at",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "basis",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "revenue",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "prior_revenue",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "profit",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "prior_profit",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "operating_cashflow",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "pe",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "pb",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "valuation_date",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "valuation_source_url",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "source_url",
+          "type": "text",
+          "nullable": true
+        }
+      ],
+      "rows": [
+        {
+          "code": "FAKE-A",
+          "report_period": "2025-12-31",
+          "published_at": "2026-04-30",
+          "basis": "consolidated_annual_CNY",
+          "revenue": 150,
+          "prior_revenue": 100,
+          "profit": 120,
+          "prior_profit": 100,
+          "operating_cashflow": 60,
+          "pe": 10,
+          "pb": 1.2,
+          "valuation_date": "2026-10-14",
+          "valuation_source_url": "https://example.invalid/invented/FAKE-A/valuation-snapshot",
+          "source_url": "https://example.invalid/invented/FAKE-A/annual-statement"
+        },
+        {
+          "code": "FAKE-B",
+          "report_period": "2025-12-31",
+          "published_at": "2026-04-30",
+          "basis": "consolidated_annual_CNY",
+          "revenue": 120,
+          "prior_revenue": 100,
+          "profit": 80,
+          "prior_profit": 100,
+          "operating_cashflow": 80,
+          "pe": 20,
+          "pb": 2,
+          "valuation_date": "2026-10-14",
+          "valuation_source_url": "https://example.invalid/invented/FAKE-B/valuation-snapshot",
+          "source_url": "https://example.invalid/invented/FAKE-B/annual-statement"
+        },
+        {
+          "code": "FAKE-C",
+          "report_period": "2025-12-31",
+          "published_at": "2026-04-30",
+          "basis": "consolidated_annual_CNY",
+          "revenue": 100,
+          "prior_revenue": 100,
+          "profit": null,
+          "prior_profit": 100,
+          "operating_cashflow": 20,
+          "pe": null,
+          "pb": 3,
+          "valuation_date": "2026-10-14",
+          "valuation_source_url": "https://example.invalid/invented/FAKE-C/valuation-snapshot",
+          "source_url": "https://example.invalid/invented/FAKE-C/annual-statement"
+        }
+      ]
+    },
+    "disclosures": {
+      "fields": [
+        {
+          "name": "code",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "source_url",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "excerpt",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "explanation",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "evidence_basis",
+          "type": "text",
+          "nullable": true
+        }
+      ],
+      "rows": [
+        {
+          "code": "FAKE-A",
+          "date": "2026-10-12",
+          "title": "Invented Meadow Works publishes annual results",
+          "source_url": "https://example.invalid/invented/FAKE-A/disclosure",
+          "excerpt": "Invented source excerpt: revenue is 150 CNY and profit is 120 CNY.",
+          "explanation": "Check cash conversion alongside reported profit; this excerpt is invented.",
+          "evidence_basis": "curated_excerpt"
+        },
+        {
+          "code": "FAKE-B",
+          "date": "2026-10-13",
+          "title": "Invented River Devices announces an equipment review",
+          "source_url": "https://example.invalid/invented/FAKE-B/disclosure",
+          "excerpt": "",
+          "explanation": "The title alone does not establish an impairment or misconduct.",
+          "evidence_basis": "title_only"
+        }
+      ]
+    }
+  }
+}

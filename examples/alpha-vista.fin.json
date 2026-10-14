@@ -1,0 +1,947 @@
+{
+  "meta": {
+    "name": "AlphaVista",
+    "description": "A sourced watchlist research workspace: company and peer fundamentals, historical holding risk, curated disclosure evidence and configurable end-of-day observations. Connect authorised data; included demo inputs are explicitly invented.",
+    "spec_version": "1.0"
+  },
+  "params": [
+    {
+      "key": "watchlist",
+      "label": "Watchlist codes (empty = all connected companies)",
+      "type": "text",
+      "list": true,
+      "default": []
+    },
+    {
+      "key": "focus_company",
+      "label": "Focus company code (empty = first selected)",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "key": "start_date",
+      "label": "Research window start",
+      "type": "date",
+      "default": "2026-09-01"
+    },
+    {
+      "key": "end_date",
+      "label": "Research cutoff",
+      "type": "date",
+      "default": "2026-10-14"
+    },
+    {
+      "key": "move_threshold",
+      "label": "Observed absolute price movement (%)",
+      "type": "number",
+      "default": 5,
+      "min": 0,
+      "max": 1000,
+      "step": 1
+    },
+    {
+      "key": "concentration_threshold",
+      "label": "Largest holding review threshold (%)",
+      "type": "number",
+      "default": 50,
+      "min": 0,
+      "max": 100,
+      "step": 1
+    },
+    {
+      "key": "minimum_returns",
+      "label": "Minimum return observations for risk",
+      "type": "number",
+      "default": 20,
+      "min": 2,
+      "max": 252,
+      "step": 1
+    },
+    {
+      "key": "annual_days",
+      "label": "Annualisation sessions per year",
+      "type": "number",
+      "default": 252,
+      "min": 1,
+      "max": 366,
+      "step": 1
+    },
+    {
+      "key": "normalise_weights",
+      "label": "Normalise selected holding weights",
+      "type": "boolean",
+      "default": true
+    }
+  ],
+  "data": [
+    {
+      "key": "market",
+      "purpose": "Dated adjusted closes, volumes, company sectors and supplied holding weights.",
+      "grain": "daily",
+      "fields": [
+        {
+          "name": "code",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "company",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "sector",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "close",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "volume",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "weight",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "price_basis",
+          "type": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "fundamentals",
+      "purpose": "Dated consolidated annual CNY statements, comparable prior-year figures and valuation snapshots.",
+      "grain": "snapshot",
+      "fields": [
+        {
+          "name": "code",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "report_period",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "published_at",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "basis",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "revenue",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "prior_revenue",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "profit",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "prior_profit",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "operating_cashflow",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "pe",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "pb",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "valuation_date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "valuation_source_url",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "source_url",
+          "type": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "disclosures",
+      "purpose": "Dated disclosure titles, source links and approved curated excerpts and explanations.",
+      "grain": "snapshot",
+      "fields": [
+        {
+          "name": "code",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "source_url",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "excerpt",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "explanation",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "evidence_basis",
+          "type": "text",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "compute": [
+    {
+      "id": "research",
+      "kind": "code",
+      "input": [
+        "market",
+        "fundamentals",
+        "disclosures"
+      ],
+      "key": true,
+      "body": "const market = input.market || [], fundamentals = input.fundamentals || [], disclosures = input.disclosures || [];\nif (market.length > 2000 || fundamentals.length > 300 || disclosures.length > 300) throw new Error('AlphaVista input limit exceeded: narrow the connected datasets.');\nconst from = params.start_date, until = params.end_date, minimum = params.minimum_returns, annualDays = params.annual_days;\nconst day = v => typeof v === 'string' && /^\\d{4}-\\d{2}-\\d{2}/.test(v) && !Number.isNaN(Date.parse(v.slice(0,10)+'T00:00:00Z')) && new Date(v.slice(0,10)+'T00:00:00Z').toISOString().slice(0,10) === v.slice(0,10) ? v.slice(0,10) : null;\nif (!day(from) || !day(until) || from > until || !Number.isInteger(minimum) || minimum < 2 || !Number.isInteger(annualDays) || annualDays < 1) throw new Error('Choose a valid date range and integer observation settings.');\nconst finite = v => typeof v === 'number' && Number.isFinite(v);\nconst source = v => typeof v === 'string' && /^https:\\/\\/[^\\s\\/@:]+(?:\\/[^\\s]*)?$/.test(v);\nconst requested = Array.isArray(params.watchlist) ? params.watchlist : [];\nconst codes = [...new Set(market.map(r => r.code).filter(c => typeof c === 'string' && c && (!requested.length || requested.includes(c))))].sort();\nif (codes.length > 20) throw new Error('Choose at most 20 companies.');\nconst rows = [];\nconst blank = { kind:'', code:'', company:'', sector:'', date:null, report_period:null, published_at:null, title:'', detail:'', source_url:'', status:'', basis:'', peer_status:'', weight_pct:null, return_pct:null, volatility_pct:null, drawdown_pct:null, concentration:null, largest_weight_pct:null, revenue_growth_pct:null, profit_growth_pct:null, cash_profit_pct:null, pe:null, pb:null, indexed_price:null, correlation:null, peer_code:'', peer_company:'', observations:null, threshold_pct:null, valuation_date:null, valuation_source_url:'' };\nconst add = values => rows.push(Object.assign({}, blank, values));\nconst mean = values => values.reduce((a,b)=>a+b,0)/values.length;\nconst deviation = values => { if(values.length<2)return null;const m=mean(values);return Math.sqrt(values.reduce((a,b)=>a+(b-m)*(b-m),0)/(values.length-1)); };\nconst records = new Map();\nfor (const code of codes) {\n  const all = market.filter(r => r.code===code), prices = [], errors = [], dates = new Set();\n  for (const r of all) {\n    const d=day(r.date); if(!d){errors.push('Missing or invalid market date');continue;} if(d<from||d>until)continue;\n    if(dates.has(d)){errors.push('Duplicate price date');continue;} dates.add(d);\n    if(!finite(r.close)||r.close<=0){errors.push('Close must be finite and positive');continue;}\n    if(!finite(r.volume)||r.volume<0){errors.push('Volume must be finite and nonnegative');continue;}\n    if(r.price_basis!=='adjusted_close'){errors.push('Adjusted-close basis required');continue;}\n    if(!finite(r.weight)||r.weight<0){errors.push('Holding weight must be finite and nonnegative');continue;}\n    prices.push(Object.assign({},r,{date:d}));\n  }\n  prices.sort((a,b)=>a.date.localeCompare(b.date));\n  if(prices.length && prices.some(r=>r.weight!==prices[0].weight || r.sector!==prices[0].sector || r.company!==prices[0].company))errors.push('Company, sector or holding weight changes within the selected window');\n  const supplied=all.filter(r=>day(r.date)&&day(r.date)>=from&&day(r.date)<=until), rawFirst=supplied[0];\n  if(rawFirst&&supplied.some(r=>r.weight!==rawFirst.weight))errors.push('Holding weight changes within the selected window');\n  const first=prices[0], last=prices[prices.length-1], company=last?last.company:rawFirst?rawFirst.company:code, sector=last?last.sector:rawFirst?rawFirst.sector:'';\n  const returns=prices.slice(1).map((r,i)=>r.close/prices[i].close-1), usable=errors.length===0 && prices.length>=2;\n  let peak=first?first.close:0, drawdown=0;\n  for(const r of prices){peak=Math.max(peak,r.close);drawdown=Math.min(drawdown,r.close/peak-1);}\n  const periodReturn=usable?(last.close/first.close-1)*100:null;\n  const vol=usable && returns.length>=minimum?deviation(returns)*Math.sqrt(annualDays)*100:null;\n  let note=errors.length?[...new Set(errors)].join('; '):prices.length<2?'At least two dated prices are required':returns.length<minimum?'Volatility unavailable: needs '+minimum+' return observations':'Historical adjusted-close measures; no forecast';\n  const record={code,company,sector,prices,priceByDate:new Map(prices.map(r=>[r.date,r.close])),returns,usable,weight:rawFirst?rawFirst.weight:null,errors,note,periodReturn,vol}; records.set(code,record);\n  add({kind:'company',code,company,sector,date:last?last.date:null,return_pct:periodReturn,volatility_pct:vol,drawdown_pct:usable?drawdown*100:null,observations:returns.length,status:usable?'Available':'Unavailable',detail:note,basis:'Adjusted close; annualisation '+annualDays+' observed sessions'});\n  if(usable)for(const r of prices)add({kind:'price',code,company,sector,date:r.date,indexed_price:r.close/first.close*100,basis:'First selected close = 100'});\n}\nconst focusCode=params.focus_company?(records.has(params.focus_company)?params.focus_company:null):codes[0];\nconst focus=records.get(focusCode);\nconst financialRows=new Map();\nfor(const code of codes){\n  const company=records.get(code), selected=fundamentals.filter(r=>r.code===code && day(r.published_at) && day(r.report_period) && day(r.published_at)<=until && day(r.report_period)<=until).sort((a,b)=>day(b.report_period).localeCompare(day(a.report_period))||day(b.published_at).localeCompare(day(a.published_at)));\n  const f=selected[0];financialRows.set(code,f);\n  const errors=[];\n  if(!f)errors.push('No dated statement available by the research cutoff');\n  else{\n    if(f.basis!=='consolidated_annual_CNY')errors.push('Consolidated annual CNY basis required');\n    if(!source(f.source_url))errors.push('Missing verifiable statement source');\n    if(selected.filter(r=>day(r.report_period)===day(f.report_period)&&day(r.published_at)===day(f.published_at)).length>1)errors.push('Duplicate statement version; review source');\n  }\n  const valid=f && !errors.length;\n  const valuationValid=valid&&day(f.valuation_date)&&day(f.valuation_date)<=until&&source(f.valuation_source_url);\n  const growth=(current,prior)=>finite(current)&&finite(prior)&&prior>0?(current/prior-1)*100:null;\n  const financial={ revenue_growth_pct:valid?growth(f.revenue,f.prior_revenue):null,profit_growth_pct:valid?growth(f.profit,f.prior_profit):null,cash_profit_pct:valid&&finite(f.operating_cashflow)&&finite(f.profit)&&f.profit>0?f.operating_cashflow/f.profit*100:null,pe:valuationValid&&finite(f.pe)&&f.pe>0?f.pe:null,pb:valuationValid&&finite(f.pb)&&f.pb>0?f.pb:null };\n  const missing=Object.entries(financial).filter(([key,value])=>value===null).map(([key])=>key);\n  const target=rows.find(r=>r.kind==='company'&&r.code===code);\n  Object.assign(target,financial,{valuation_date:valuationValid?day(f.valuation_date):null,valuation_source_url:valuationValid?f.valuation_source_url:'',report_period:valid?day(f.report_period):null,published_at:valid?day(f.published_at):null,source_url:valid?f.source_url:'',basis:valid?f.basis:target.basis,detail:target.detail+'; '+(errors.length?errors.join('; '):missing.length?'Unavailable fields: '+missing.join(', '):'Statements aligned; growth uses supplied comparable prior-year figures')});\n}\nconst focusFinancial=financialRows.get(focusCode);\nfor(const r of rows.filter(r=>r.kind==='company')){\n  const f=financialRows.get(r.code);\n  r.peer_status=r.code===focusCode?'Focus company':!focus||r.sector!==focus.sector?'Different sector: descriptive only':!r.report_period||!rows.find(row=>row.kind==='company'&&row.code===focusCode).report_period||!f||!focusFinancial||day(f.report_period)!==day(focusFinancial.report_period)||f.basis!==focusFinancial.basis?'Different or missing reporting basis: not comparable':'Same sector and reporting basis; selected-peer comparison only';\n  if(r.code===focusCode)add(Object.assign({},r,{kind:'focus'}));\n}\nconst active=codes.map(c=>records.get(c)).filter(r=>finite(r.weight)&&r.weight>0), total=active.reduce((a,r)=>a+r.weight,0);\nconst riskErrors=[];\nconst holdingWeightsValid=codes.every(c=>finite(records.get(c).weight)&&records.get(c).weight>=0&&!records.get(c).errors.some(e=>e.includes('Holding weight')||e.includes('holding weight'))) && total>0 && (params.normalise_weights||Math.abs(total-1)<=0.000001);\nif(!holdingWeightsValid)riskErrors.push('Selected holding weights are invalid or inconsistent');\nif(!active.length||!finite(total)||total<=0)riskErrors.push('Positive holding weights required');\nif(codes.some(c=>records.get(c).errors.length))riskErrors.push('One or more selected price series failed validation');\nif(!params.normalise_weights&&Math.abs(total-1)>0.000001)riskErrors.push('Selected holding weights must sum to 1, or enable normalisation');\nconst weights=active.map(r=>params.normalise_weights?r.weight/total:r.weight);\nconst common=active.length?active[0].prices.map(r=>r.date).filter(d=>active.every(asset=>asset.priceByDate.has(d))):[];\nif(common.length-1<minimum)riskErrors.push('Portfolio needs '+minimum+' common return observations');\nconst port={kind:'portfolio',company:'Selected holdings',date:common[common.length-1]||null,concentration:holdingWeightsValid?weights.reduce((a,w)=>a+w*w,0)*100:null,largest_weight_pct:holdingWeightsValid?Math.max(...weights)*100:null,observations:Math.max(0,common.length-1),basis:'Daily rebalanced selected holdings; '+annualDays+' sessions/year; adjacent common dates assumed consecutive trading sessions; no fees, taxes, cash or slippage'};\nif(!riskErrors.length){\n  const series=active.map(asset=>common.map(d=>asset.priceByDate.get(d)));\n  const perAsset=series.map(values=>values.slice(1).map((v,i)=>v/values[i]-1));\n  const daily=common.slice(1).map((d,i)=>weights.reduce((a,w,j)=>a+w*perAsset[j][i],0));\n  let nav=1,peak=1,dd=0;\n  add({kind:'portfolio_path',date:common[0],indexed_price:100,company:'Selected holdings'});\n  for(let i=0;i<daily.length;i++){nav*=1+daily[i];peak=Math.max(peak,nav);dd=Math.min(dd,nav/peak-1);add({kind:'portfolio_path',date:common[i+1],indexed_price:nav*100,company:'Selected holdings'});}\n  Object.assign(port,{return_pct:(nav-1)*100,volatility_pct:deviation(daily)*Math.sqrt(annualDays)*100,drawdown_pct:dd*100,status:'Available',detail:'Weights '+(params.normalise_weights?'normalised':'used as supplied')+'; initial capital included in drawdown'});\n  for(let a=0;a<active.length;a++)for(let b=0;b<active.length;b++){\n    const x=perAsset[a],y=perAsset[b],mx=mean(x),my=mean(y),sx=deviation(x),sy=deviation(y);\n    const corr=sx>0&&sy>0?x.reduce((v,n,i)=>v+(n-mx)*(y[i]-my),0)/((x.length-1)*sx*sy):null;\n    add({kind:'correlation',company:active[a].company,peer_company:active[b].company,code:active[a].code,peer_code:active[b].code,correlation:corr===null?null:Math.max(-1,Math.min(1,corr)),observations:x.length,detail:corr===null?'Constant-return series: correlation unavailable':'Common-date adjusted returns'});\n  }\n}else Object.assign(port,{status:'Unavailable',detail:[...new Set(riskErrors)].join('; ')});\nadd(port);\nif(holdingWeightsValid)for(const asset of active)add({kind:'holding',company:asset.company,code:asset.code,sector:asset.sector,weight_pct:total>0?(params.normalise_weights?asset.weight/total:asset.weight)*100:null,basis:params.normalise_weights?'Normalised selected holding weight':'Supplied holding weight'});\nfor(const r of rows.filter(r=>r.kind==='company'))if(r.return_pct!==null&&Math.abs(r.return_pct)>=params.move_threshold)add({kind:'observation',company:r.company,code:r.code,date:r.date,title:'Movement threshold reached',detail:'Observed adjusted-close change '+r.return_pct.toFixed(2)+'%; threshold '+params.move_threshold+'%. End-of-day observation, not a trading instruction.',threshold_pct:params.move_threshold,return_pct:r.return_pct,status:'Review'});\nif(port.largest_weight_pct!==null&&port.largest_weight_pct>=params.concentration_threshold)add({kind:'observation',company:'Selected holdings',title:'Holding concentration threshold reached',detail:'Largest selected holding '+port.largest_weight_pct.toFixed(2)+'%; threshold '+params.concentration_threshold+'%. Review diversification; no future-risk prediction.',threshold_pct:params.concentration_threshold,status:'Review'});\nif(params.focus_company&&!focus)add({kind:'observation',title:'Focus company unavailable',detail:'The focus code is not in the selected watchlist and connected market data.',status:'Unavailable'});\nif(!codes.length)add({kind:'observation',title:'No matching companies',detail:'Check the watchlist codes and connected market dataset.',status:'Unavailable'});\nfor(const e of disclosures){\n  if(!codes.includes(e.code))continue;\n  const d=day(e.date);\n  if(!d||!source(e.source_url)){add({kind:'observation',company:records.get(e.code).company,title:'Disclosure evidence unavailable',detail:'An item was omitted because its publication date or source URL could not be verified.',status:'Unavailable'});continue;}\n  if(d<from||d>until)continue;\n  const basis=['title_only','curated_excerpt'].includes(e.evidence_basis)?e.evidence_basis:'unverified';\n  add({kind:'disclosure',company:records.get(e.code).company,code:e.code,date:d,title:typeof e.title==='string'?e.title:'Untitled disclosure',source_url:e.source_url,basis,detail:'Fact: '+(typeof e.excerpt==='string'&&e.excerpt?e.excerpt:'No supplied excerpt; title only')+' | Curated explanation: '+(typeof e.explanation==='string'&&e.explanation?e.explanation:'No reviewed explanation supplied')+' | Evidence basis: '+basis+'. No independent full-document review or causal inference.',status:basis==='unverified'?'Review':'Source supplied'});\n}\nif(focus){const facts=rows.find(r=>r.kind==='company'&&r.code===focusCode);const events=rows.filter(r=>r.kind==='disclosure'&&r.code===focusCode);add({kind:'briefing',company:focus.company,code:focusCode,date:until,title:focus.company+' | Research briefing',detail:'Computed fact: '+(facts.return_pct===null?'price return unavailable':facts.return_pct.toFixed(2)+'% adjusted-close change')+' over the selected window; '+facts.observations+' return observations. '+events.length+' dated sourced disclosure item(s). '+facts.detail+' | Research guidance: compare dates, reporting basis and source documents before interpreting changes. This rules-based briefing organises supplied evidence; it does not establish why prices moved.',basis:'Deterministic calculation and supplied curated evidence'});}\nreturn {rows};\n",
+      "output": {
+        "columns": [
+          {
+            "name": "kind",
+            "type": "text"
+          },
+          {
+            "name": "code",
+            "type": "text"
+          },
+          {
+            "name": "company",
+            "type": "text"
+          },
+          {
+            "name": "sector",
+            "type": "text"
+          },
+          {
+            "name": "date",
+            "type": "text"
+          },
+          {
+            "name": "report_period",
+            "type": "text"
+          },
+          {
+            "name": "published_at",
+            "type": "text"
+          },
+          {
+            "name": "title",
+            "type": "text"
+          },
+          {
+            "name": "detail",
+            "type": "text"
+          },
+          {
+            "name": "source_url",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "type": "text"
+          },
+          {
+            "name": "basis",
+            "type": "text"
+          },
+          {
+            "name": "peer_status",
+            "type": "text"
+          },
+          {
+            "name": "weight_pct",
+            "type": "number"
+          },
+          {
+            "name": "return_pct",
+            "type": "number"
+          },
+          {
+            "name": "volatility_pct",
+            "type": "number"
+          },
+          {
+            "name": "drawdown_pct",
+            "type": "number"
+          },
+          {
+            "name": "concentration",
+            "type": "number"
+          },
+          {
+            "name": "largest_weight_pct",
+            "type": "number"
+          },
+          {
+            "name": "revenue_growth_pct",
+            "type": "number"
+          },
+          {
+            "name": "profit_growth_pct",
+            "type": "number"
+          },
+          {
+            "name": "cash_profit_pct",
+            "type": "number"
+          },
+          {
+            "name": "pe",
+            "type": "number"
+          },
+          {
+            "name": "pb",
+            "type": "number"
+          },
+          {
+            "name": "indexed_price",
+            "type": "number"
+          },
+          {
+            "name": "correlation",
+            "type": "number"
+          },
+          {
+            "name": "peer_code",
+            "type": "text"
+          },
+          {
+            "name": "peer_company",
+            "type": "text"
+          },
+          {
+            "name": "observations",
+            "type": "number"
+          },
+          {
+            "name": "threshold_pct",
+            "type": "number"
+          },
+          {
+            "name": "valuation_date",
+            "type": "text"
+          },
+          {
+            "name": "valuation_source_url",
+            "type": "text"
+          }
+        ]
+      }
+    },
+    {
+      "id": "company_view",
+      "kind": "operation",
+      "op": "filter",
+      "input": "research",
+      "params": {
+        "where": "kind == 'company'"
+      }
+    },
+    {
+      "id": "focus_view",
+      "kind": "operation",
+      "op": "filter",
+      "input": "research",
+      "params": {
+        "where": "kind == 'focus'"
+      }
+    },
+    {
+      "id": "portfolio_view",
+      "kind": "operation",
+      "op": "filter",
+      "input": "research",
+      "params": {
+        "where": "kind == 'portfolio'"
+      }
+    },
+    {
+      "id": "holding_view",
+      "kind": "operation",
+      "op": "filter",
+      "input": "research",
+      "params": {
+        "where": "kind == 'holding'"
+      }
+    },
+    {
+      "id": "price_view",
+      "kind": "operation",
+      "op": "filter",
+      "input": "research",
+      "params": {
+        "where": "kind == 'price'"
+      }
+    },
+    {
+      "id": "portfolio_path_view",
+      "kind": "operation",
+      "op": "filter",
+      "input": "research",
+      "params": {
+        "where": "kind == 'portfolio_path'"
+      }
+    },
+    {
+      "id": "correlation_view",
+      "kind": "operation",
+      "op": "filter",
+      "input": "research",
+      "params": {
+        "where": "kind == 'correlation'"
+      }
+    },
+    {
+      "id": "observation_view",
+      "kind": "operation",
+      "op": "filter",
+      "input": "research",
+      "params": {
+        "where": "kind == 'observation'"
+      }
+    },
+    {
+      "id": "disclosure_view",
+      "kind": "operation",
+      "op": "filter",
+      "input": "research",
+      "params": {
+        "where": "kind == 'disclosure'"
+      }
+    },
+    {
+      "id": "briefing_view",
+      "kind": "operation",
+      "op": "filter",
+      "input": "research",
+      "params": {
+        "where": "kind == 'briefing'"
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "kind": "manual"
+    },
+    {
+      "kind": "market",
+      "at": "close",
+      "offsetMinutes": 15,
+      "calendar": "SSE"
+    }
+  ],
+  "ui": {
+    "root": "root",
+    "elements": {
+      "root": {
+        "type": "Section",
+        "title": "AlphaVista | Your research, connected",
+        "children": [
+          "intro",
+          "settings",
+          "risk_overview",
+          "risk_detail",
+          "research_company",
+          "evidence",
+          "guide"
+        ]
+      },
+      "intro": {
+        "type": "Callout",
+        "title": "Evidence first. Decisions stay with you.",
+        "text": "Connect your watchlist, holding weights and dated research sources. Change settings and rerun without rebuilding. The separate demo fixture contains invented companies and prices. Scheduled runs refresh this workspace; observation tables do not send automatic notifications.",
+        "tone": "muted"
+      },
+      "settings": {
+        "type": "Section",
+        "title": "Your research settings",
+        "columns": 3,
+        "children": [
+          "watchlist",
+          "focus_company",
+          "date_range",
+          "move_threshold",
+          "concentration_threshold",
+          "minimum_returns",
+          "annual_days",
+          "normalise_weights",
+          "run"
+        ]
+      },
+      "watchlist": {
+        "type": "TextInput",
+        "param": "watchlist",
+        "label": "Watchlist codes (empty = all connected companies)",
+        "list": true
+      },
+      "focus_company": {
+        "type": "TextInput",
+        "param": "focus_company",
+        "label": "Focus company code (empty = first selected)",
+        "list": false
+      },
+      "date_range": {
+        "type": "DateRangeInput",
+        "fromParam": "start_date",
+        "toParam": "end_date",
+        "label": "Research window"
+      },
+      "move_threshold": {
+        "type": "NumberInput",
+        "param": "move_threshold",
+        "label": "Observed absolute price movement (%)"
+      },
+      "concentration_threshold": {
+        "type": "NumberInput",
+        "param": "concentration_threshold",
+        "label": "Largest holding review threshold (%)"
+      },
+      "minimum_returns": {
+        "type": "NumberInput",
+        "param": "minimum_returns",
+        "label": "Minimum return observations for risk"
+      },
+      "annual_days": {
+        "type": "NumberInput",
+        "param": "annual_days",
+        "label": "Annualisation sessions per year"
+      },
+      "normalise_weights": {
+        "type": "SelectInput",
+        "param": "normalise_weights",
+        "label": "Normalise selected holding weights"
+      },
+      "run": {
+        "type": "RunButton",
+        "label": "Refresh research"
+      },
+      "risk_overview": {
+        "type": "Section",
+        "title": "Selected holdings | Historical risk",
+        "columns": 3,
+        "children": [
+          "return_metric",
+          "vol_metric",
+          "drawdown_metric",
+          "concentration_metric",
+          "largest_metric",
+          "count_metric"
+        ]
+      },
+      "return_metric": {
+        "type": "Metric",
+        "label": "Historical portfolio return",
+        "from": "portfolio_view",
+        "value": "return_pct",
+        "format": "percent"
+      },
+      "vol_metric": {
+        "type": "Metric",
+        "label": "Annualised historical volatility",
+        "from": "portfolio_view",
+        "value": "volatility_pct",
+        "format": "percent"
+      },
+      "drawdown_metric": {
+        "type": "Metric",
+        "label": "Maximum observed drawdown",
+        "from": "portfolio_view",
+        "value": "drawdown_pct",
+        "format": "percent"
+      },
+      "concentration_metric": {
+        "type": "Metric",
+        "label": "Holding concentration index (0–100)",
+        "from": "portfolio_view",
+        "value": "concentration",
+        "format": "number"
+      },
+      "largest_metric": {
+        "type": "Metric",
+        "label": "Largest selected holding",
+        "from": "portfolio_view",
+        "value": "largest_weight_pct",
+        "format": "percent"
+      },
+      "count_metric": {
+        "type": "Metric",
+        "label": "Common return observations",
+        "from": "portfolio_view",
+        "value": "observations",
+        "format": "integer"
+      },
+      "risk_detail": {
+        "type": "Section",
+        "title": "Understand your holdings",
+        "columns": 2,
+        "children": [
+          "portfolio_chart",
+          "weights_chart",
+          "risk_basis",
+          "correlation_chart",
+          "correlation_table",
+          "observations"
+        ]
+      },
+      "portfolio_chart": {
+        "type": "Chart",
+        "title": "Daily rebalanced portfolio | Initial capital = 100",
+        "chart": "line",
+        "from": "portfolio_path_view",
+        "x": "date",
+        "y": [
+          "indexed_price"
+        ]
+      },
+      "weights_chart": {
+        "type": "Chart",
+        "title": "Selected holding weights (%)",
+        "chart": "bar",
+        "from": "holding_view",
+        "x": "company",
+        "y": [
+          "weight_pct"
+        ]
+      },
+      "risk_basis": {
+        "type": "Table",
+        "title": "Calculation status and assumptions",
+        "from": "portfolio_view",
+        "columns": [
+          {
+            "col": "status",
+            "label": "Status"
+          },
+          {
+            "col": "detail",
+            "label": "Calculation notes"
+          },
+          {
+            "col": "basis",
+            "label": "Model assumptions"
+          }
+        ],
+        "emptyHint": "No eligible supplied records for this selection.",
+        "pageSize": 10
+      },
+      "correlation_chart": {
+        "type": "Chart",
+        "title": "Return correlation | Common observed dates",
+        "chart": "heatmap",
+        "from": "correlation_view",
+        "x": "company",
+        "heat": {
+          "y": "peer_company",
+          "value": "correlation"
+        }
+      },
+      "correlation_table": {
+        "type": "Table",
+        "title": "Correlation coverage and notes",
+        "from": "correlation_view",
+        "columns": [
+          {
+            "col": "company",
+            "label": "Company"
+          },
+          {
+            "col": "peer_company",
+            "label": "Compared company"
+          },
+          {
+            "col": "correlation",
+            "label": "Correlation",
+            "format": "number"
+          },
+          {
+            "col": "observations",
+            "label": "Common observations",
+            "format": "integer"
+          },
+          {
+            "col": "detail",
+            "label": "Coverage note"
+          }
+        ],
+        "emptyHint": "No eligible supplied records for this selection.",
+        "pageSize": 10
+      },
+      "observations": {
+        "type": "List",
+        "title": "Review observations | No automatic delivery",
+        "from": "observation_view",
+        "itemTitle": "title",
+        "itemBody": "detail",
+        "groupBy": "company",
+        "emptyHint": "No configured threshold was reached. Missing or invalid inputs are reported here."
+      },
+      "research_company": {
+        "type": "Section",
+        "title": "Companies and selected peers",
+        "children": [
+          "focus_metric",
+          "price_chart",
+          "peer_table",
+          "financial_table",
+          "coverage_table"
+        ]
+      },
+      "focus_metric": {
+        "type": "Metric",
+        "label": "Focus-company window return",
+        "from": "focus_view",
+        "value": "return_pct",
+        "format": "percent"
+      },
+      "price_chart": {
+        "type": "Chart",
+        "title": "Adjusted prices | Each company starts at 100",
+        "chart": "line",
+        "from": "price_view",
+        "x": "date",
+        "y": [
+          "indexed_price"
+        ],
+        "series": "company"
+      },
+      "peer_table": {
+        "type": "Table",
+        "title": "Selected companies | Historical measures",
+        "from": "company_view",
+        "columns": [
+          {
+            "col": "company",
+            "label": "Company"
+          },
+          {
+            "col": "sector",
+            "label": "Current sector"
+          },
+          {
+            "col": "return_pct",
+            "label": "Window return",
+            "format": "percent"
+          },
+          {
+            "col": "volatility_pct",
+            "label": "Annualised volatility",
+            "format": "percent"
+          },
+          {
+            "col": "drawdown_pct",
+            "label": "Observed drawdown",
+            "format": "percent"
+          },
+          {
+            "col": "observations",
+            "label": "Return observations",
+            "format": "integer"
+          },
+          {
+            "col": "peer_status",
+            "label": "Peer comparability"
+          }
+        ],
+        "emptyHint": "No eligible supplied records for this selection.",
+        "pageSize": 10
+      },
+      "financial_table": {
+        "type": "Table",
+        "title": "Fundamentals and valuation | Reporting basis matters",
+        "from": "company_view",
+        "columns": [
+          {
+            "col": "company",
+            "label": "Company"
+          },
+          {
+            "col": "report_period",
+            "label": "Report period",
+            "format": "date"
+          },
+          {
+            "col": "published_at",
+            "label": "Publication date",
+            "format": "date"
+          },
+          {
+            "col": "revenue_growth_pct",
+            "label": "Revenue growth",
+            "format": "percent"
+          },
+          {
+            "col": "profit_growth_pct",
+            "label": "Profit growth",
+            "format": "percent"
+          },
+          {
+            "col": "cash_profit_pct",
+            "label": "Cash flow / positive profit",
+            "format": "percent"
+          },
+          {
+            "col": "valuation_date",
+            "label": "Valuation date",
+            "format": "date"
+          },
+          {
+            "col": "pe",
+            "label": "P/E",
+            "format": "number"
+          },
+          {
+            "col": "pb",
+            "label": "P/B",
+            "format": "number"
+          },
+          {
+            "col": "basis",
+            "label": "Basis"
+          }
+        ],
+        "emptyHint": "No eligible supplied records for this selection.",
+        "pageSize": 10
+      },
+      "coverage_table": {
+        "type": "Table",
+        "title": "Missing data and verification notes",
+        "from": "company_view",
+        "columns": [
+          {
+            "col": "company",
+            "label": "Company"
+          },
+          {
+            "col": "status",
+            "label": "Price status"
+          },
+          {
+            "col": "detail",
+            "label": "Coverage and cautions"
+          }
+        ],
+        "emptyHint": "No eligible supplied records for this selection.",
+        "pageSize": 10
+      },
+      "evidence": {
+        "type": "Section",
+        "title": "Sourced research briefing",
+        "children": [
+          "briefing",
+          "disclosures_list",
+          "source_table"
+        ]
+      },
+      "briefing": {
+        "type": "List",
+        "title": "Focus-company briefing | Computed facts, curated evidence",
+        "from": "briefing_view",
+        "itemTitle": "title",
+        "itemBody": "detail",
+        "emptyHint": "Choose a company present in the connected market data."
+      },
+      "disclosures_list": {
+        "type": "List",
+        "title": "Company disclosures | Open the supplied source",
+        "from": "disclosure_view",
+        "itemTitle": "title",
+        "itemBody": "detail",
+        "itemLink": "source_url",
+        "groupBy": "company",
+        "emptyHint": "No dated sourced disclosures in the selected research window."
+      },
+      "source_table": {
+        "type": "Table",
+        "title": "Statement sources to verify",
+        "from": "company_view",
+        "columns": [
+          {
+            "col": "company",
+            "label": "Company"
+          },
+          {
+            "col": "published_at",
+            "label": "Published",
+            "format": "date"
+          },
+          {
+            "col": "source_url",
+            "label": "Statement source"
+          },
+          {
+            "col": "valuation_source_url",
+            "label": "Valuation source"
+          },
+          {
+            "col": "peer_status",
+            "label": "Comparability"
+          }
+        ],
+        "emptyHint": "No eligible supplied records for this selection.",
+        "pageSize": 10
+      },
+      "guide": {
+        "type": "Text",
+        "text": "Research guide: an adjusted price removes specified corporate-action effects; confirm the upstream adjustment basis. Volatility measures past return variation and uses the chosen annualisation assumption. Drawdown is the largest observed fall from prior capital or a later peak. Holding concentration sums squared weights; it is not a probability. P/E compares price with earnings; P/B compares price with book value. Compare annual consolidated statements in CNY, with the same fiscal period and source publication cutoff. Negative or missing denominators are not ranked or replaced with zero. P/E and P/B have a separate dated valuation source; do not confuse its date with the financial publication date. Risk annualisation assumes regular consecutive trading-session observations: review missing sessions before interpreting it. Small selected groups are descriptive comparisons, not whole-industry percentiles. This is a daily rebalanced historical model, excluding cash, taxes, transaction costs and slippage; it does not represent realised investment performance. Supplied curated excerpts are not independent full-document review, and events do not establish why prices moved. No forecasts, trade execution or automatic notification delivery. For a real review, replace the separate invented demo datasets through normal authorised bindings.",
+        "emphasis": "body"
+      }
+    }
+  }
+}

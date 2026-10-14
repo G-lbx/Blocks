@@ -1,0 +1,692 @@
+{
+  "meta": {
+    "name": "WealthWeave",
+    "description": "Evidence-linked client/product suitability, service tasks and local review history. Connect authorised records; invented demo inputs are supplied separately. Local decisions do not establish institutional authority.",
+    "spec_version": "1.0",
+    "icon": "users"
+  },
+  "params": [
+    {
+      "key": "selected_client",
+      "label": "Client ID",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "key": "selected_product",
+      "label": "Product ID",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "key": "proposed_amount",
+      "label": "Proposed amount",
+      "type": "number",
+      "default": 1000,
+      "min": 0,
+      "step": 100
+    },
+    {
+      "key": "completed_task_ids",
+      "label": "Completed task IDs",
+      "type": "text",
+      "list": true,
+      "default": []
+    },
+    {
+      "key": "reviewed_case_ids",
+      "label": "Reviewed case IDs",
+      "type": "text",
+      "list": true,
+      "default": []
+    },
+    {
+      "key": "requested_stage_ids",
+      "label": "Requested stage IDs",
+      "type": "text",
+      "list": true,
+      "default": []
+    }
+  ],
+  "data": [
+    {
+      "key": "clients",
+      "purpose": "Authorised clients records; invented demonstration fixture available separately",
+      "fields": [
+        {
+          "name": "client_id",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "assessment_valid",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "consent_recorded",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "risk_grade",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "horizon_months",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "liquidity_need",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "qualified",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "investable_amount",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "portfolio_value",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "exposure_issuer",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "issuer_exposure_value",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "objective",
+          "type": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "products",
+      "purpose": "Authorised products records; invented demonstration fixture available separately",
+      "fields": [
+        {
+          "name": "product_id",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "issuer_id",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "approved",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "risk_grade",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "lock_months",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "liquidity_supply",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "qualified_only",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "minimum_amount",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "fee_rate",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "objective",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "concentration_limit",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "document_id",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "document_version",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "section",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "approved_facts",
+          "type": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "activities",
+      "purpose": "Authorised activities records; invented demonstration fixture available separately",
+      "fields": [
+        {
+          "name": "record_id",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "client_id",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "product_id",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "due_date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "priority",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "stage",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "disclosure_recorded",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "name": "institutional_approval_recorded",
+          "type": "boolean",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "compute": [
+    {
+      "id": "all_records",
+      "kind": "code",
+      "input": [
+        "clients",
+        "products",
+        "activities"
+      ],
+      "output": {
+        "columns": [
+          {
+            "name": "case_id",
+            "type": "text"
+          },
+          {
+            "name": "client_id",
+            "type": "text"
+          },
+          {
+            "name": "client_name",
+            "type": "text"
+          },
+          {
+            "name": "product_id",
+            "type": "text"
+          },
+          {
+            "name": "product_name",
+            "type": "text"
+          },
+          {
+            "name": "rule_id",
+            "type": "text"
+          },
+          {
+            "name": "rule_status",
+            "type": "text"
+          },
+          {
+            "name": "reason",
+            "type": "text"
+          },
+          {
+            "name": "status",
+            "type": "text"
+          },
+          {
+            "name": "source",
+            "type": "text"
+          },
+          {
+            "name": "service_note",
+            "type": "text"
+          },
+          {
+            "name": "local_review_note",
+            "type": "text"
+          },
+          {
+            "name": "hard_pass",
+            "type": "boolean"
+          },
+          {
+            "name": "evidence_available",
+            "type": "boolean"
+          },
+          {
+            "name": "score",
+            "type": "number"
+          },
+          {
+            "name": "issuer_weight",
+            "type": "number"
+          },
+          {
+            "name": "record_id",
+            "type": "text"
+          },
+          {
+            "name": "kind",
+            "type": "text"
+          },
+          {
+            "name": "title",
+            "type": "text"
+          },
+          {
+            "name": "source_stage",
+            "type": "text"
+          },
+          {
+            "name": "effective_stage",
+            "type": "text"
+          },
+          {
+            "name": "task_status",
+            "type": "text"
+          },
+          {
+            "name": "request_status",
+            "type": "text"
+          },
+          {
+            "name": "suitability_status",
+            "type": "text"
+          },
+          {
+            "name": "institutional_approval",
+            "type": "text"
+          },
+          {
+            "name": "due_date",
+            "type": "date"
+          },
+          {
+            "name": "priority",
+            "type": "number"
+          },
+          {
+            "name": "completed",
+            "type": "boolean"
+          },
+          {
+            "name": "record_type",
+            "type": "text"
+          }
+        ]
+      },
+      "body": "const number = v => typeof v === 'number' && Number.isFinite(v) && v >= 0;\nconst grade = v => number(v) && Number.isInteger(v) && v >= 1 && v <= 5;\nconst level = v => number(v) && Number.isInteger(v) && v >= 1 && v <= 3;\nconst bool = v => typeof v === 'boolean';\nconst text = v => typeof v === 'string' && v.trim().length > 0;\nconst rows = [];\nfor (const c of input.clients) for (const p of input.products) {\n if (params.selected_client && c.client_id !== params.selected_client) continue;\n if (params.selected_product && p.product_id !== params.selected_product) continue;\n const id = c.client_id + ':' + p.product_id;\n const rules = [];\n const gate = (id, known, pass, detail, hard = true) => rules.push({ id, state: !known ? 'unknown' : pass ? 'pass' : hard ? 'block' : 'review', detail, hard });\n gate('S01', bool(c.assessment_valid), c.assessment_valid === true, 'Recorded assessment validity');\n gate('S02', bool(c.consent_recorded), c.consent_recorded === true, 'Recorded recommendation consent');\n gate('S03', grade(c.risk_grade) && grade(p.risk_grade), c.risk_grade >= p.risk_grade, 'Client risk capacity >= product risk grade');\n gate('S04', number(c.horizon_months) && number(p.lock_months), c.horizon_months >= p.lock_months, 'Client horizon covers product lock in months');\n gate('S05', level(c.liquidity_need) && level(p.liquidity_supply), c.liquidity_need <= p.liquidity_supply, 'Client liquidity need <= product liquidity supply');\n gate('S06', bool(p.qualified_only) && (p.qualified_only === false || bool(c.qualified)), p.qualified_only === false || c.qualified === true, 'Recorded investor qualification when required');\n gate('S07', bool(p.approved), p.approved === true, 'Institution-approved product record');\n gate('S08', number(c.investable_amount) && number(p.minimum_amount) && number(params.proposed_amount), c.investable_amount >= params.proposed_amount && params.proposed_amount >= p.minimum_amount, 'Proposed amount meets minimum and available amount');\n const exposureKnown = number(c.portfolio_value) && number(c.issuer_exposure_value) && c.issuer_exposure_value <= c.portfolio_value && text(c.exposure_issuer) && text(p.issuer_id) && c.exposure_issuer === p.issuer_id && number(p.concentration_limit) && p.concentration_limit <= 1 && number(params.proposed_amount) && c.portfolio_value + params.proposed_amount > 0;\n const exposure = exposureKnown ? ((c.exposure_issuer === p.issuer_id ? c.issuer_exposure_value : 0) + params.proposed_amount) / (c.portfolio_value + params.proposed_amount) : null;\n gate('S09', exposureKnown, exposure !== null && exposure <= p.concentration_limit, 'Projected issuer weight compared with supplied review threshold', false);\n gate('S10', text(c.objective) && text(p.objective), c.objective === p.objective, 'Recorded client and product objectives match', false);\n const hardPass = rules.filter(r => r.hard).every(r => r.state === 'pass');\n const review = rules.some(r => !r.hard && r.state !== 'pass');\n const status = !hardPass ? 'blocked' : review ? 'review_required' : 'eligible';\n const feeKnown = number(p.fee_rate) && p.fee_rate <= 1;\n const score = hardPass && feeKnown ? Math.round(100 * (0.3 * (c.objective === p.objective ? 1 : 0) + 0.25 * Math.min(1,c.horizon_months / Math.max(1,p.lock_months)) + 0.2 * Math.min(1,p.liquidity_supply / c.liquidity_need) + 0.15 * Math.min(1,c.risk_grade / p.risk_grade) + 0.1 * (1-p.fee_rate))) : null;\n const evidence = p.approved === true && text(p.document_id) && text(p.document_version) && text(p.section) && text(p.approved_facts);\n const facts = evidence ? p.approved_facts : 'Approved product evidence unavailable. Do not prepare a client-service claim.';\n const note = evidence ? 'Draft for human review only. ' + facts + ' Source: ' + p.document_id + ' / ' + p.document_version + ' / ' + p.section + '. Suitability: ' + status + '. No institutional approval is created by this draft.' : facts;\n for (const r of rules) rows.push({case_id:id, client_id:c.client_id, client_name:c.name, product_id:p.product_id, product_name:p.name, rule_id:r.id, rule_status:r.state, reason:r.detail, hard_pass:hardPass, status, score, issuer_weight:exposure, evidence_available:evidence, source:evidence ? p.document_id + ' / ' + p.document_version + ' / ' + p.section : 'unavailable', service_note:note, local_review_note:(params.reviewed_case_ids || []).includes(id) ? 'Local review noted; not institutional approval' : 'No local review noted'});\n}\n\nfor (const row of rows) row.record_type = 'suitability';\nconst checks = new Map();\nfor (const r of rows) checks.set(r.case_id, r);\nconst work = input.activities.filter(r => !params.selected_client || r.client_id === params.selected_client).map(a => {\n const pair = checks.get(a.client_id + ':' + a.product_id);\n const completed = a.kind === 'task' && (params.completed_task_ids || []).includes(a.record_id);\n const requested = a.kind === 'opportunity' && (params.requested_stage_ids || []).includes(a.record_id);\n let effective = a.stage;\n let reason = 'Source stage retained; no request';\n if (requested) {\n  if (!pair || !pair.hard_pass) reason = 'Blocked: mandatory suitability evidence failed or missing';\n  else if (!pair.evidence_available) reason = 'Blocked: approved product evidence missing';\n  else if (a.stage === 'lead') { effective = 'assessment'; reason = 'Local assessment requested'; }\n  else if (a.stage === 'assessment' && pair.status === 'eligible' && a.disclosure_recorded === true) { effective = 'proposal'; reason = 'Local proposal stage; not approved recommendation'; }\n  else if (a.stage === 'proposal' && a.disclosure_recorded === true) { effective = 'review_requested'; reason = 'Human review requested; not institutional approval'; }\n  else reason = 'Blocked: outstanding review, disclosure or unsupported transition; no automatic approval or sale';\n }\n return { record_id:a.record_id, client_id:a.client_id, product_id:a.product_id, kind:a.kind, title:a.title, due_date:a.due_date, priority:a.priority, source_stage:a.stage, effective_stage:effective, completed, task_status:a.kind === 'task' ? completed ? 'completed_local' : 'outstanding' : 'not_a_task', request_status:requested ? reason : 'No stage request', suitability_status:pair ? pair.status : 'not_evaluable', institutional_approval:a.institutional_approval_recorded === true ? 'Recorded in supplied source; verify authority' : 'No institutional approval recorded' };\n});\nfor (const row of work) { row.record_type = 'activity'; rows.push(row); }\nconst columns = [\"case_id\", \"client_id\", \"client_name\", \"product_id\", \"product_name\", \"rule_id\", \"rule_status\", \"reason\", \"status\", \"source\", \"service_note\", \"local_review_note\", \"hard_pass\", \"evidence_available\", \"score\", \"issuer_weight\", \"record_id\", \"kind\", \"title\", \"source_stage\", \"effective_stage\", \"task_status\", \"request_status\", \"suitability_status\", \"institutional_approval\", \"due_date\", \"priority\", \"completed\", \"record_type\"];\nreturn { rows: rows.map(row => Object.fromEntries(columns.map(key => [key,row[key] === undefined ? null : row[key]]))) };",
+      "key": true
+    },
+    {
+      "id": "suitability",
+      "kind": "operation",
+      "op": "filter",
+      "input": "all_records",
+      "params": {
+        "where": "record_type == 'suitability'"
+      }
+    },
+    {
+      "id": "pair_summary",
+      "kind": "operation",
+      "op": "filter",
+      "input": "suitability",
+      "params": {
+        "where": "rule_id == 'S01'"
+      }
+    },
+    {
+      "id": "eligible_products",
+      "kind": "operation",
+      "op": "filter",
+      "input": "pair_summary",
+      "params": {
+        "where": "hard_pass == true"
+      }
+    },
+    {
+      "id": "ranked_products",
+      "kind": "operation",
+      "op": "sort_limit",
+      "input": "eligible_products",
+      "params": {
+        "by": [
+          {
+            "col": "score",
+            "dir": "desc"
+          }
+        ]
+      }
+    },
+    {
+      "id": "service_work",
+      "kind": "operation",
+      "op": "filter",
+      "input": "all_records",
+      "params": {
+        "where": "record_type == 'activity'"
+      }
+    },
+    {
+      "id": "ordered_work",
+      "kind": "operation",
+      "op": "sort_limit",
+      "input": "service_work",
+      "params": {
+        "by": [
+          {
+            "col": "priority",
+            "dir": "desc"
+          }
+        ]
+      }
+    },
+    {
+      "id": "work_counts",
+      "kind": "operation",
+      "op": "aggregate",
+      "input": "service_work",
+      "params": {
+        "by": [
+          "task_status"
+        ],
+        "metrics": [
+          {
+            "fn": "count",
+            "as": "records"
+          }
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "kind": "manual"
+    }
+  ],
+  "ui": {
+    "root": "page",
+    "elements": {
+      "page": {
+        "type": "Section",
+        "title": "WealthWeave \u00b7 Client servicing and suitability",
+        "children": [
+          "context",
+          "settings",
+          "candidates",
+          "gates",
+          "drafts",
+          "work",
+          "counts",
+          "boundary"
+        ]
+      },
+      "context": {
+        "type": "Text",
+        "text": "A client-to-product review workspace. Connect clients, products and activities. Mathematics and eligibility are deterministic. Demo rules and ranking weights are examples, not regulatory requirements. Missing mandatory evidence blocks eligibility."
+      },
+      "settings": {
+        "type": "Section",
+        "title": "Select records and proposed amount",
+        "columns": 3,
+        "children": [
+          "client",
+          "product",
+          "amount",
+          "run"
+        ]
+      },
+      "client": {
+        "type": "TextInput",
+        "param": "selected_client",
+        "label": "Client ID (empty means all)"
+      },
+      "product": {
+        "type": "TextInput",
+        "param": "selected_product",
+        "label": "Product ID (empty means all)"
+      },
+      "amount": {
+        "type": "NumberInput",
+        "param": "proposed_amount",
+        "label": "Proposed amount (source currency)"
+      },
+      "run": {
+        "type": "RunButton",
+        "label": "Recheck suitability and work"
+      },
+      "candidates": {
+        "type": "Table",
+        "title": "Hard-gate-passing candidates; review flags remain outstanding",
+        "from": "ranked_products",
+        "columns": [
+          {
+            "col": "case_id",
+            "label": "Case ID"
+          },
+          {
+            "col": "client_name",
+            "label": "Client"
+          },
+          {
+            "col": "product_name",
+            "label": "Product"
+          },
+          {
+            "col": "status",
+            "label": "Status"
+          },
+          {
+            "col": "score",
+            "label": "Demo fit score (0\u2013100)"
+          },
+          {
+            "col": "local_review_note",
+            "label": "Local review note"
+          },
+          {
+            "col": "source",
+            "label": "Product source"
+          }
+        ],
+        "pageSize": 25
+      },
+      "gates": {
+        "type": "Table",
+        "title": "S01\u2013S10 reasons, including blocked and unknown checks",
+        "from": "suitability",
+        "columns": [
+          {
+            "col": "case_id",
+            "label": "Case ID"
+          },
+          {
+            "col": "rule_id",
+            "label": "Rule"
+          },
+          {
+            "col": "rule_status",
+            "label": "Rule result"
+          },
+          {
+            "col": "reason",
+            "label": "Reason"
+          },
+          {
+            "col": "status",
+            "label": "Overall status"
+          },
+          {
+            "col": "issuer_weight",
+            "label": "Projected issuer weight (fraction)"
+          }
+        ],
+        "pageSize": 25
+      },
+      "drafts": {
+        "type": "Table",
+        "title": "Reviewable service drafts from approved supplied facts",
+        "from": "pair_summary",
+        "columns": [
+          {
+            "col": "case_id",
+            "label": "Case ID"
+          },
+          {
+            "col": "status",
+            "label": "Eligibility"
+          },
+          {
+            "col": "source",
+            "label": "Evidence"
+          },
+          {
+            "col": "service_note",
+            "label": "Draft for review"
+          }
+        ],
+        "pageSize": 25
+      },
+      "work": {
+        "type": "Table",
+        "title": "Tasks and opportunity requests \u00b7 saved list actions affect reruns",
+        "from": "ordered_work",
+        "columns": [
+          {
+            "col": "record_id",
+            "label": "Record ID"
+          },
+          {
+            "col": "title",
+            "label": "Service work"
+          },
+          {
+            "col": "due_date",
+            "label": "Due date"
+          },
+          {
+            "col": "task_status",
+            "label": "Task status"
+          },
+          {
+            "col": "source_stage",
+            "label": "Source stage"
+          },
+          {
+            "col": "effective_stage",
+            "label": "Effective local stage"
+          },
+          {
+            "col": "request_status",
+            "label": "Stage request explanation"
+          },
+          {
+            "col": "institutional_approval",
+            "label": "Institutional approval evidence"
+          }
+        ],
+        "pageSize": 25
+      },
+      "counts": {
+        "type": "Table",
+        "title": "Service record counts by effective status",
+        "from": "work_counts",
+        "columns": [
+          {
+            "col": "task_status",
+            "label": "Status"
+          },
+          {
+            "col": "records",
+            "label": "Records"
+          }
+        ],
+        "pageSize": 25
+      },
+      "boundary": {
+        "type": "Callout",
+        "tone": "warning",
+        "title": "Local workflow scope",
+        "text": "Use Saved list actions to add/remove task IDs in Completed task IDs, case IDs in Reviewed case IDs, or opportunity IDs in Requested stage IDs, then rerun. Saved actions survive restart and change derived workflow status; they do not edit imported source files. Reviewed means locally noted, never institutionally approved. Requested stages advance at most one step from supplied source stage when evidence gates hold; no automatic approval or sale. Action history is bounded, not tamper-proof. Empty selections display all bound records."
+      }
+    }
+  }
+}

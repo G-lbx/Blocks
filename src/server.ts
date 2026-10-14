@@ -12,6 +12,7 @@ import { validateRouter } from './api/routes-validate.ts';
 import { isSupportedNodeVersion } from '../scripts/runtime.mjs';
 import { appRoutes } from './api/routes-apps.ts';
 import { createScheduler } from './platform/scheduler.ts';
+import { templateRouter } from './api/routes-templates.ts';
 
 function main(): void {
   if (!isSupportedNodeVersion(process.version)) {
@@ -37,7 +38,7 @@ function main(): void {
     next();
   });
 
-  app.get(['/', '/apps', '/apps/:id', '/data', '/data/', '/chat', '/chat/'], (_request, response) => {
+  app.get(['/', '/apps', '/apps/:id', '/data', '/data/', '/chat', '/chat/', '/examples', '/examples/'], (_request, response) => {
     response.set('Cache-Control', 'no-store');
     response.sendFile(fileURLToPath(new URL('../web/index.html', import.meta.url)));
   });
@@ -76,7 +77,7 @@ function main(): void {
     response.sendFile(fileURLToPath(new URL('../web/src/screen-elements.css', import.meta.url)));
   });
 
-  for (const name of ['screen-elements', 'screen-controls', 'upload-preview', 'screen-example', 'charts', 'echarts.esm.min', 'compare', 'data-screen', 'i18n', 'preferences', 'chat-stream', 'chat-screen']) {
+  for (const name of ['screen-elements', 'screen-controls', 'upload-preview', 'screen-example', 'charts', 'echarts.esm.min', 'compare', 'data-screen', 'i18n', 'preferences', 'chat-stream', 'chat-screen', 'templates', 'list-actions']) {
     app.get(`/assets/${name}.js`, (_request, response) => {
       response.set('Cache-Control', 'no-cache');
       response.sendFile(fileURLToPath(new URL(`../web/assets/${name}.js`, import.meta.url)));
@@ -115,6 +116,7 @@ function main(): void {
   app.use(specRouter);
   app.use(skillRouter);
   app.use(chatRouter);
+  app.use(templateRouter);
   app.use(validateRouter);
   app.use(uploadRouter);
   app.use(...dataRoutes);

@@ -10,6 +10,7 @@ import { listUploads } from '../data/upload-store.ts';
 import { browserProfileId } from '../platform/browser-profile.ts';
 import { getConnectionSettings, saveConnectionSettings } from '../platform/connections.ts';
 import { exportApplication, exportFilename } from '../platform/export.ts';
+import { listActionRouter } from './routes-list-actions.ts';
 import { sameOrigin } from './same-origin.ts';
 import { validateApplication } from '../validate/index.ts';
 import { createScheduledTask, listScheduledTasks, setScheduleEnabled } from '../platform/schedules.ts';
@@ -62,6 +63,8 @@ router.use(['/api/apps', '/api/drafts'], (_request, response, next) => {
   response.locals.profile = `browser:${profile}`;
   next();
 });
+
+router.use('/api/apps/:id/list-actions', listActionRouter);
 
 router.get('/api/drafts', async (_request, response) => {
   try {

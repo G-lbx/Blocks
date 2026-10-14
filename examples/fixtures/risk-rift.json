@@ -1,0 +1,325 @@
+{
+  "label": "Invented RiskRift demo inputs",
+  "requirements": {
+    "financials": {
+      "fields": [
+        {
+          "name": "company_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "period_end",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "published_at",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "report_basis",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "unit",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "nonfinancial",
+          "type": "boolean",
+          "nullable": true
+        },
+        {
+          "name": "net_income",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "cfo",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "cfo_period_end",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "cfo_published_at",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "revenue",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "receivables",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "current_assets",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "current_liabilities",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "source_ref",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "source_url",
+          "type": "text",
+          "nullable": true
+        }
+      ],
+      "rows": [
+        {
+          "company_id": "DEMO_A",
+          "period_end": "2024-12-31",
+          "published_at": "2025-04-01",
+          "report_basis": "annual consolidated",
+          "currency": "DEMO",
+          "unit": "units",
+          "nonfinancial": true,
+          "net_income": 100,
+          "cfo": 30,
+          "cfo_period_end": "2024-12-31",
+          "cfo_published_at": "2025-04-02",
+          "revenue": 1000,
+          "receivables": 100,
+          "current_assets": 180,
+          "current_liabilities": 200,
+          "source_ref": "Invented annual report 2024",
+          "source_url": "https://example.invalid/annual"
+        },
+        {
+          "company_id": "DEMO_A",
+          "period_end": "2025-12-31",
+          "published_at": "2026-04-01",
+          "report_basis": "annual consolidated",
+          "currency": "DEMO",
+          "unit": "units",
+          "nonfinancial": true,
+          "net_income": 120,
+          "cfo": 40,
+          "cfo_period_end": "2025-12-31",
+          "cfo_published_at": "2026-04-02",
+          "revenue": 1100,
+          "receivables": 160,
+          "current_assets": 180,
+          "current_liabilities": 240,
+          "source_ref": "Invented annual report 2025",
+          "source_url": "https://example.invalid/annual"
+        },
+        {
+          "company_id": "DEMO_B",
+          "period_end": "2024-12-31",
+          "published_at": "2025-04-01",
+          "report_basis": "annual consolidated",
+          "currency": "DEMO",
+          "unit": "units",
+          "nonfinancial": true,
+          "net_income": 100,
+          "cfo": null,
+          "cfo_period_end": "2024-12-31",
+          "cfo_published_at": "2025-04-02",
+          "revenue": 1000,
+          "receivables": 100,
+          "current_assets": 400,
+          "current_liabilities": 200,
+          "source_ref": "Invented annual report 2024",
+          "source_url": "https://example.invalid/annual"
+        },
+        {
+          "company_id": "DEMO_B",
+          "period_end": "2025-12-31",
+          "published_at": "2026-04-01",
+          "report_basis": "annual consolidated",
+          "currency": "DEMO",
+          "unit": "units",
+          "nonfinancial": true,
+          "net_income": 120,
+          "cfo": null,
+          "cfo_period_end": "2025-12-31",
+          "cfo_published_at": "2026-04-02",
+          "revenue": 1100,
+          "receivables": 160,
+          "current_assets": 400,
+          "current_liabilities": 200,
+          "source_ref": "Invented annual report 2025",
+          "source_url": "https://example.invalid/annual"
+        }
+      ]
+    },
+    "disclosures": {
+      "fields": [
+        {
+          "name": "company_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "document_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "published_at",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "excerpt",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "page_ref",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "human_verified",
+          "type": "boolean",
+          "nullable": true
+        },
+        {
+          "name": "source_url",
+          "type": "text",
+          "nullable": true
+        }
+      ],
+      "rows": [
+        {
+          "company_id": "DEMO_A",
+          "document_id": "demo-title",
+          "published_at": "2026-06-01",
+          "title": "Auditor change announcement",
+          "excerpt": null,
+          "page_ref": null,
+          "human_verified": false,
+          "source_url": "https://example.invalid/title"
+        },
+        {
+          "company_id": "DEMO_A",
+          "document_id": "demo-excerpt",
+          "published_at": "2026-06-02",
+          "title": "Annual disclosure",
+          "excerpt": "An accounting restatement was supplied for review.",
+          "page_ref": "p. 4",
+          "human_verified": true,
+          "source_url": "https://example.invalid/excerpt"
+        }
+      ]
+    },
+    "documents": {
+      "fields": [
+        {
+          "name": "document_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "version_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "snapshot",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "published_at",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "effective_at",
+          "type": "date",
+          "nullable": true
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "authority",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "jurisdiction",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "source_url",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "approved",
+          "type": "boolean",
+          "nullable": true
+        }
+      ],
+      "rows": [
+        {
+          "document_id": "demo-rule",
+          "version_id": "v1",
+          "snapshot": "previous",
+          "published_at": "2024-12-01",
+          "effective_at": "2025-01-01",
+          "title": "Invented reporting guideline",
+          "authority": "Invented authority",
+          "jurisdiction": "Demo jurisdiction",
+          "text": "Supply the annual report for review.",
+          "source_url": "https://example.invalid/rule",
+          "approved": true
+        },
+        {
+          "document_id": "demo-rule",
+          "version_id": "v2",
+          "snapshot": "current",
+          "published_at": "2025-12-01",
+          "effective_at": "2026-01-01",
+          "title": "Invented reporting guideline",
+          "authority": "Invented authority",
+          "jurisdiction": "Demo jurisdiction",
+          "text": "Supply the annual report for review.",
+          "source_url": "https://example.invalid/rule",
+          "approved": true
+        }
+      ]
+    }
+  }
+}

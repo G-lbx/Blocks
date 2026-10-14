@@ -1,6 +1,8 @@
 import { t, locale, statusText } from "./i18n.js";
 import { mountPreferences } from "./preferences.js";
 import { showChatScreen } from "./chat-screen.js";
+import { showTemplates } from "./templates.js";
+import { createListActionPanel } from "./list-actions.js";
 import { ScreenControls } from "./screen-controls.js";
 import { createComparePanel } from "./compare.js";
 import { showDataScreen } from "./data-screen.js";
@@ -605,6 +607,7 @@ function showRunWorkspace(app) {
         refreshConnectionButton.disabled = busy || pending !== undefined;
         runButton.textContent = busy ? t('Running…') : t('Run application');
         embeddedControls.sync();
+        actions?.dispatchEvent(new Event('blocks:availability'));
     };
     const clearPending = () => {
         pending = undefined;
@@ -813,7 +816,18 @@ function showRunWorkspace(app) {
     }
     controls.append(runButton, retryButton, reloadButton);
     controls.addEventListener('submit', (event) => { event.preventDefault(); void submit(false); });
+    const actions = app.doc.params.some((param) => param.list === true)
+        ? createListActionPanel(app.id, async () => {
+            try {
+                sessionStorage.removeItem(draftKey);
+            }
+            catch { /* Refresh still uses saved values. */ }
+            await render(false);
+        }, () => settingsReady && !running && pending === undefined && !connectionDirty)
+        : undefined;
     workspace.append(controls, status, connection, schedulePanel(app), history, output);
+    if (actions)
+        workspace.append(actions);
     view.append(workspace);
     void loadHistory(true);
 }
@@ -830,6 +844,12 @@ async function render(moveFocus = false, importedId) {
     }
     if (/^\/chat\/?$/.test(window.location.pathname)) {
         showChatScreen(view, navigate);
+        return;
+    }
+    if (/^\/examples\/?$/.test(window.location.pathname)) {
+        await showTemplates(view, navigate);
+        if (moveFocus)
+            focusPage();
         return;
     }
     if (/^\/data\/?$/.test(window.location.pathname)) {

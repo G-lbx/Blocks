@@ -1,6 +1,8 @@
 import { t, locale, statusText } from './i18n.ts';
 import { mountPreferences } from './preferences.ts';
 import { showChatScreen } from './chat-screen.ts';
+import { showTemplates } from './templates.ts';
+import { createListActionPanel } from './list-actions.ts';
 import { ScreenControls } from './screen-controls.ts';
 import { createComparePanel } from './compare.ts';
 import { showDataScreen } from './data-screen.ts';
@@ -509,6 +511,7 @@ function showRunWorkspace(app: LibraryApp): void {
     refreshConnectionButton.disabled = busy || pending !== undefined;
     runButton.textContent = busy ? t('Running…') : t('Run application');
     embeddedControls.sync();
+    actions?.dispatchEvent(new Event('blocks:availability'));
   };
   const clearPending = (): void => {
     pending = undefined;
@@ -632,7 +635,15 @@ function showRunWorkspace(app: LibraryApp): void {
   }
   controls.append(runButton, retryButton, reloadButton);
   controls.addEventListener('submit', (event) => { event.preventDefault(); void submit(false); });
-  workspace.append(controls, status, connection, schedulePanel(app), history, output); view.append(workspace);
+  const actions = app.doc.params.some((param) => param.list === true)
+    ? createListActionPanel(app.id, async () => {
+      try { sessionStorage.removeItem(draftKey); } catch { /* Refresh still uses saved values. */ }
+      await render(false);
+    }, () => settingsReady && !running && pending === undefined && !connectionDirty)
+    : undefined;
+  workspace.append(controls, status, connection, schedulePanel(app), history, output);
+  if (actions) workspace.append(actions);
+  view.append(workspace);
   void loadHistory(true);
 }
 
@@ -646,6 +657,11 @@ async function render(moveFocus = false, importedId?: string): Promise<void> {
   }
   if (/^\/chat\/?$/.test(window.location.pathname)) {
     showChatScreen(view, navigate);
+    return;
+  }
+  if (/^\/examples\/?$/.test(window.location.pathname)) {
+    await showTemplates(view, navigate);
+    if (moveFocus) focusPage();
     return;
   }
   if (/^\/data\/?$/.test(window.location.pathname)) {

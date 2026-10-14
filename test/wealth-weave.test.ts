@@ -1,0 +1,90 @@
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { validateApplication } from '../src/validate/index.ts';
+import { runForScreen, type RunResult } from '../src/compute/result.ts';
+import type { Slice } from '../src/compute/run.ts';
+import { exportApplication } from '../src/platform/export.ts';
+import { saveApp, getState, setState } from '../src/platform/storage.ts';
+import { closeStorage } from '../src/platform/database.ts';
+import { getListActions, saveListAction } from '../src/platform/list-actions.ts';
+import { runSavedApplication } from '../src/platform/execute.ts';
+import type { InventedDataAdapter } from '../src/platform/execution-data.ts';
+const source = readFileSync(new URL('../examples/wealth-weave.fin.json', import.meta.url), 'utf8');
+const validation = validateApplication(source);
+assert.ok(validation.ok); if (!validation.ok) throw new Error('Invalid WealthWeave document');
+const doc = validation.document;
+type Fixture = { label: string; requirements: Record<string, { fields: { name: string; type: 'text' | 'number' | 'date' | 'boolean'; nullable?: boolean }[]; rows: Record<string, string | number | boolean | null>[] }> };
+const fixture = JSON.parse(readFileSync(new URL('../examples/fixtures/wealth-weave.json', import.meta.url), 'utf8')) as Fixture;
+function slices(value: Fixture = fixture): Record<string, Slice> { return Object.fromEntries(Object.entries(value.requirements).map(([key, requirement]) => [key, { columns: requirement.fields.map((field) => ({ name: field.name, type: field.type === 'text' ? 'string' : field.type })), rows: requirement.rows }])); }
+function rows(result: Pick<RunResult, 'outputs'>, relation: string): Record<string, unknown>[] { const table = result.outputs[relation]!; return table.rows.map((row) => Object.fromEntries(table.schema.map((column, index) => [column.name, row[index]]))); }
+async function run(params: Record<string, unknown> = {}, value: Fixture = fixture) { const out = await runForScreen(doc, { slices: slices(value), params }); assert.equal(out.result.status, 'ok', out.result.failure?.message); return out.result; }
+const directory = mkdtempSync(join(tmpdir(), 'wealth-weave-test-')); const previousPath = process.env.BLOCKS_DB_PATH;
+before(() => { process.env.BLOCKS_DB_PATH = join(directory, 'state.sqlite'); });
+after(() => { closeStorage(); if (previousPath === undefined) delete process.env.BLOCKS_DB_PATH; else process.env.BLOCKS_DB_PATH = previousPath; rmSync(directory, { recursive: true, force: true }); });
+
+test('WealthWeave validates and exports a portable definition, with all invented rows separate', async () => {
+  assert.equal(doc.compute.filter((step) => step.kind === 'code').length, 1);
+  assert.match(fixture.label, /^Invented/);
+  const exported = exportApplication(doc); assert.ok(validateApplication(exported).ok);
+  for (const value of ['FAKE-C1', 'FAKE-P1', 'FAKE-T1', 'FAKE-DOC-P1']) assert.ok(!exported.includes(value));
+  assert.equal(doc.data.length, 3);
+  const result = await run(); assert.equal(rows(result, 'suitability').length, 60);
+  const eligible = rows(result, 'ranked_products'); assert.equal(eligible.length, 2);
+  assert.ok(eligible.every((row) => row.client_id === 'FAKE-C1' && row.hard_pass === true));
+  assert.equal(eligible.find((row) => row.product_id === 'FAKE-P1')!.status, 'eligible');
+  assert.equal(eligible.find((row) => row.product_id === 'FAKE-P3')!.status, 'review_required');
+});
+test('each mandatory missing-input class blocks ranking without a false score', async () => {
+  const variants: [string, 'clients' | 'products', string][] = [
+    ['S01', 'clients', 'assessment_valid'], ['S02', 'clients', 'consent_recorded'], ['S03', 'clients', 'risk_grade'],
+    ['S04', 'clients', 'horizon_months'], ['S05', 'clients', 'liquidity_need'], ['S06', 'products', 'qualified_only'],
+    ['S07', 'products', 'approved'], ['S08', 'clients', 'investable_amount'],
+  ];
+  for (const [rule, requirement, field] of variants) {
+    const value = structuredClone(fixture); value.requirements[requirement]!.rows[0]![field] = null;
+    const result = await run({ selected_client: 'FAKE-C1', selected_product: 'FAKE-P1' }, value);
+    const check = rows(result, 'suitability').find((row) => row.rule_id === rule)!;
+    assert.equal(check.rule_status, 'unknown', rule); assert.equal(check.status, 'blocked', rule); assert.equal(check.score, null, rule);
+    assert.equal(rows(result, 'ranked_products').length, 0, rule);
+  }
+});
+test('explicit hard failure and missing review evidence never turn into an approved product', async () => {
+  const missing = structuredClone(fixture); missing.requirements.clients!.rows[0]!.issuer_exposure_value = null;
+  const result = await run({ selected_client: 'FAKE-C1', selected_product: 'FAKE-P1', reviewed_case_ids: ['FAKE-C1:FAKE-P1'] }, missing);
+  const checks = rows(result, 'suitability'); assert.equal(checks.find((row) => row.rule_id === 'S09')!.rule_status, 'unknown');
+  assert.equal(checks[0]!.status, 'review_required'); assert.match(String(checks[0]!.local_review_note), /not institutional approval/);
+  const failed = structuredClone(fixture); failed.requirements.products!.rows[0]!.approved = false;
+  const blocked = await run({ selected_client: 'FAKE-C1', selected_product: 'FAKE-P1' }, failed);
+  assert.equal(rows(blocked, 'suitability').find((row) => row.rule_id === 'S07')!.rule_status, 'block');
+  assert.match(String(rows(blocked, 'pair_summary')[0]!.service_note), /evidence unavailable/);
+});
+test('stage requests are effective only with evidence and never manufacture institutional approval or a sale', async () => {
+  const result = await run({ requested_stage_ids: ['FAKE-O1', 'FAKE-O2', 'FAKE-O3'] });
+  const work = rows(result, 'ordered_work');
+  assert.equal(work.find((row) => row.record_id === 'FAKE-O1')!.effective_stage, 'proposal');
+  assert.equal(work.find((row) => row.record_id === 'FAKE-O2')!.effective_stage, 'assessment');
+  assert.match(String(work.find((row) => row.record_id === 'FAKE-O2')!.request_status), /Blocked/);
+  assert.equal(work.find((row) => row.record_id === 'FAKE-O3')!.effective_stage, 'review_requested');
+  assert.ok(work.every((row) => row.institutional_approval === 'No institutional approval recorded'));
+  const drafts = rows(result, 'pair_summary'); assert.match(String(drafts.find((row) => row.product_id === 'FAKE-P1')!.service_note), /FAKE-DOC-P1 \/ invented-v1 \/ Product terms/);
+});
+test('a persisted task action survives restart and changes actual saved-run output without editing the source', async () => {
+  const app = await saveApp(doc, 'wealth-owner');
+  await setState(app.id, app.profile, { carry: { marker: 'FAKE-CARRY' }, bindings: { clients: 'fake-clients' }, params: {} });
+  const adapter: InventedDataAdapter = { kind: 'invented', id: 'wealth-fake', label: fixture.label, resolve: async () => ({ slices: slices(), datasetVersions: Object.fromEntries(doc.data.map((requirement) => [requirement.key, 'invented-v1'])) }) };
+  const first = await runSavedApplication({ appId: app.id, profile: app.profile, runId: 'wealth-first', adapter, allowInventedData: true });
+  assert.equal(first.kind, 'completed'); if (first.kind !== 'completed') throw new Error('No completed run');
+  assert.equal(rows(first.record.result!, 'ordered_work').find((row) => row.record_id === 'FAKE-T1')!.task_status, 'outstanding');
+  const snapshot = await getListActions(app.id, app.profile);
+  const saved = await saveListAction(app.id, app.profile, { param: 'completed_task_ids', recordId: 'FAKE-T1', action: 'add', note: 'Invented follow-up completed locally', requestId: 'wealth-completion', revision: snapshot.revision });
+  assert.equal(saved.kind, 'saved'); closeStorage();
+  const reopened = await getListActions(app.id, app.profile); assert.deepEqual(reopened.params.find((param) => param.key === 'completed_task_ids')!.values, ['FAKE-T1']); assert.equal(reopened.history.length, 1);
+  const later = await runSavedApplication({ appId: app.id, profile: app.profile, runId: 'wealth-later', adapter, allowInventedData: true });
+  assert.equal(later.kind, 'completed'); if (later.kind !== 'completed') throw new Error('No completed run');
+  assert.equal(rows(later.record.result!, 'ordered_work').find((row) => row.record_id === 'FAKE-T1')!.task_status, 'completed_local');
+  assert.deepEqual((await getState(app.id, app.profile)).carry, { marker: 'FAKE-CARRY' });
+  assert.equal(fixture.requirements.activities!.rows[0]!.stage, 'follow_up');
+});

@@ -1,0 +1,350 @@
+{
+  "label": "Invented WealthWeave demo inputs",
+  "requirements": {
+    "clients": {
+      "fields": [
+        {
+          "name": "client_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "assessment_valid",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "consent_recorded",
+          "type": "boolean",
+          "nullable": true
+        },
+        {
+          "name": "risk_grade",
+          "type": "number",
+          "nullable": false
+        },
+        {
+          "name": "horizon_months",
+          "type": "number",
+          "nullable": false
+        },
+        {
+          "name": "liquidity_need",
+          "type": "number",
+          "nullable": false
+        },
+        {
+          "name": "qualified",
+          "type": "boolean",
+          "nullable": true
+        },
+        {
+          "name": "investable_amount",
+          "type": "number",
+          "nullable": false
+        },
+        {
+          "name": "portfolio_value",
+          "type": "number",
+          "nullable": false
+        },
+        {
+          "name": "exposure_issuer",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "issuer_exposure_value",
+          "type": "number",
+          "nullable": false
+        },
+        {
+          "name": "objective",
+          "type": "text",
+          "nullable": false
+        }
+      ],
+      "rows": [
+        {
+          "client_id": "FAKE-C1",
+          "name": "Invented Client One",
+          "assessment_valid": true,
+          "consent_recorded": true,
+          "risk_grade": 3,
+          "horizon_months": 24,
+          "liquidity_need": 2,
+          "qualified": false,
+          "investable_amount": 10000,
+          "portfolio_value": 20000,
+          "exposure_issuer": "FAKE-ISSUER-A",
+          "issuer_exposure_value": 2000,
+          "objective": "income"
+        },
+        {
+          "client_id": "FAKE-C2",
+          "name": "Invented Client Missing Consent",
+          "assessment_valid": true,
+          "consent_recorded": null,
+          "risk_grade": 2,
+          "horizon_months": 6,
+          "liquidity_need": 3,
+          "qualified": null,
+          "investable_amount": 2000,
+          "portfolio_value": 10000,
+          "exposure_issuer": "FAKE-ISSUER-A",
+          "issuer_exposure_value": 1000,
+          "objective": "capital_preservation"
+        }
+      ]
+    },
+    "products": {
+      "fields": [
+        {
+          "name": "product_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "issuer_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "approved",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "risk_grade",
+          "type": "number",
+          "nullable": false
+        },
+        {
+          "name": "lock_months",
+          "type": "number",
+          "nullable": false
+        },
+        {
+          "name": "liquidity_supply",
+          "type": "number",
+          "nullable": false
+        },
+        {
+          "name": "qualified_only",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "minimum_amount",
+          "type": "number",
+          "nullable": false
+        },
+        {
+          "name": "fee_rate",
+          "type": "number",
+          "nullable": false
+        },
+        {
+          "name": "objective",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "concentration_limit",
+          "type": "number",
+          "nullable": false
+        },
+        {
+          "name": "document_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "document_version",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "section",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "approved_facts",
+          "type": "text",
+          "nullable": false
+        }
+      ],
+      "rows": [
+        {
+          "product_id": "FAKE-P1",
+          "name": "Invented Income Product",
+          "issuer_id": "FAKE-ISSUER-A",
+          "approved": true,
+          "risk_grade": 2,
+          "lock_months": 6,
+          "liquidity_supply": 3,
+          "qualified_only": false,
+          "minimum_amount": 500,
+          "fee_rate": 0.01,
+          "objective": "income",
+          "concentration_limit": 0.3,
+          "document_id": "FAKE-DOC-P1",
+          "document_version": "invented-v1",
+          "section": "Product terms",
+          "approved_facts": "Invented example only: risk grade 2; six-month lock; fee 1% per year. No return is promised."
+        },
+        {
+          "product_id": "FAKE-P2",
+          "name": "Invented Restricted Product",
+          "issuer_id": "FAKE-ISSUER-B",
+          "approved": true,
+          "risk_grade": 4,
+          "lock_months": 36,
+          "liquidity_supply": 1,
+          "qualified_only": true,
+          "minimum_amount": 5000,
+          "fee_rate": 0.02,
+          "objective": "growth",
+          "concentration_limit": 0.2,
+          "document_id": "FAKE-DOC-P2",
+          "document_version": "invented-v1",
+          "section": "Eligibility",
+          "approved_facts": "Invented example only: qualified investors required, three-year lock, high product risk."
+        },
+        {
+          "product_id": "FAKE-P3",
+          "name": "Invented Review Product",
+          "issuer_id": "FAKE-ISSUER-A",
+          "approved": true,
+          "risk_grade": 3,
+          "lock_months": 12,
+          "liquidity_supply": 2,
+          "qualified_only": false,
+          "minimum_amount": 500,
+          "fee_rate": 0.015,
+          "objective": "growth",
+          "concentration_limit": 0.1,
+          "document_id": "FAKE-DOC-P3",
+          "document_version": "invented-v1",
+          "section": "Constraints",
+          "approved_facts": "Invented example only: growth objective; 10% issuer concentration review threshold."
+        }
+      ]
+    },
+    "activities": {
+      "fields": [
+        {
+          "name": "record_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "client_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "product_id",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "due_date",
+          "type": "date",
+          "nullable": false
+        },
+        {
+          "name": "priority",
+          "type": "number",
+          "nullable": false
+        },
+        {
+          "name": "stage",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "disclosure_recorded",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "institutional_approval_recorded",
+          "type": "boolean",
+          "nullable": false
+        }
+      ],
+      "rows": [
+        {
+          "record_id": "FAKE-T1",
+          "client_id": "FAKE-C1",
+          "product_id": "FAKE-P1",
+          "kind": "task",
+          "title": "Contact client about approved source facts",
+          "due_date": "2026-10-15",
+          "priority": 80,
+          "stage": "follow_up",
+          "disclosure_recorded": false,
+          "institutional_approval_recorded": false
+        },
+        {
+          "record_id": "FAKE-O1",
+          "client_id": "FAKE-C1",
+          "product_id": "FAKE-P1",
+          "kind": "opportunity",
+          "title": "Prepare an evidence-linked proposal",
+          "due_date": "2026-10-16",
+          "priority": 70,
+          "stage": "assessment",
+          "disclosure_recorded": true,
+          "institutional_approval_recorded": false
+        },
+        {
+          "record_id": "FAKE-O2",
+          "client_id": "FAKE-C1",
+          "product_id": "FAKE-P2",
+          "kind": "opportunity",
+          "title": "Restricted product request",
+          "due_date": "2026-10-17",
+          "priority": 90,
+          "stage": "assessment",
+          "disclosure_recorded": true,
+          "institutional_approval_recorded": false
+        },
+        {
+          "record_id": "FAKE-O3",
+          "client_id": "FAKE-C1",
+          "product_id": "FAKE-P3",
+          "kind": "opportunity",
+          "title": "Review concentration and objectives",
+          "due_date": "2026-10-18",
+          "priority": 95,
+          "stage": "proposal",
+          "disclosure_recorded": true,
+          "institutional_approval_recorded": false
+        }
+      ]
+    }
+  }
+}
