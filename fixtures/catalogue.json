@@ -4,7 +4,7 @@
     "name": "Daily Stock Prices",
     "source": "tushare",
     "fields": [
-      { "name": "ts_code", "label": "Stock Code", "type": "text", "nullable": false },
+      { "name": "ts_code", "label": "Stock Code (600000.SH)", "type": "text", "nullable": false },
       { "name": "trade_date", "label": "Trade Date", "type": "date", "nullable": false },
       { "name": "open", "label": "Open", "type": "number", "unit": "CNY", "nullable": false },
       { "name": "high", "label": "High", "type": "number", "unit": "CNY", "nullable": false },
@@ -13,11 +13,11 @@
       { "name": "pre_close", "label": "Previous Close", "type": "number", "unit": "CNY", "nullable": false },
       { "name": "change", "label": "Change", "type": "number", "unit": "CNY", "nullable": false },
       { "name": "pct_chg", "label": "Percent Change", "type": "number", "unit": "%", "nullable": false },
-      { "name": "vol", "label": "Volume", "type": "number", "unit": "shares", "nullable": false },
-      { "name": "amount", "label": "Amount", "type": "number", "unit": "CNY", "nullable": false }
+      { "name": "vol", "label": "Volume", "type": "number", "unit": "lots", "nullable": false },
+      { "name": "amount", "label": "Amount", "type": "number", "unit": "thousand CNY", "nullable": false }
     ],
-    "coverageStart": "2024-01-01",
-    "coverageEnd": "2026-10-10",
+    "coverageStart": "1990-12-19",
+    "coverageEnd": "2026-10-13",
     "rowCount": 3542180,
     "notes": "One row per stock per trading day. End-of-day prices only."
   },
@@ -45,7 +45,7 @@
       { "name": "total_mv", "label": "Total Market Value", "type": "number", "unit": "10k CNY", "nullable": true },
       { "name": "circ_mv", "label": "Circulating Market Value", "type": "number", "unit": "10k CNY", "nullable": true }
     ],
-    "coverageStart": "2024-01-01",
+    "coverageStart": "2004-01-01",
     "coverageEnd": "2026-10-10",
     "rowCount": 3542180,
     "notes": "Valuation and liquidity indicators per stock per trading day."
@@ -59,7 +59,7 @@
       { "name": "trade_date", "label": "Trade Date", "type": "date", "nullable": false },
       { "name": "adj_factor", "label": "Adjustment Factor", "type": "number", "nullable": false }
     ],
-    "coverageStart": "2024-01-01",
+    "coverageStart": "1990-12-19",
     "coverageEnd": "2026-10-10",
     "rowCount": 3542180,
     "notes": "Cumulative forward-adjustment factor. Multiply raw prices by this to get adjusted prices."
@@ -131,7 +131,7 @@
       { "name": "vol", "label": "Volume", "type": "number", "nullable": false },
       { "name": "amount", "label": "Amount", "type": "number", "nullable": false }
     ],
-    "coverageStart": "2024-01-01",
+    "coverageStart": "1990-12-19",
     "coverageEnd": "2026-10-10",
     "rowCount": 67890,
     "notes": "Daily index values for major A-share indices."

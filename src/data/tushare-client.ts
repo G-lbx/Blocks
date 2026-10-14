@@ -150,6 +150,7 @@ export async function fetchTable(
   apiName: string,
   params: TushareParams = {},
   fields: string[] = [],
+  maxRows?: number,
 ): Promise<{ fields: string[]; rows: unknown[][] }> {
   const allFields: string[] = [];
   const allRows: unknown[][] = [];
@@ -174,6 +175,11 @@ export async function fetchTable(
     }
 
     allRows.push(...resp.data.items);
+
+    if (maxRows !== undefined && allRows.length >= maxRows) {
+      allRows.length = maxRows;
+      break;
+    }
 
     hasMore = resp.data.has_more === 1;
 
