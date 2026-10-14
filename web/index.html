@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-theme="daylight" data-convention="cn">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Blocks</title>
+    <link rel="stylesheet" href="/assets/theme.css">
+    <link rel="stylesheet" href="/assets/platform.css">
+    <script type="module" src="/assets/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="/apps" aria-label="Blocks home"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>Blocks</a>
+      <span class="workspace-label">Your workspace</span>
+    </header>
+    <div class="workspace">
+      <nav class="sidebar" aria-label="Main navigation">
+        <p class="nav-label">WORKSPACE</p>
+        <a class="nav-item" href="/apps" aria-current="page"><span class="nav-symbol" aria-hidden="true">▦</span>My Apps</a>
+        <p class="sidebar-note">Small apps.<br>A space of your own.</p>
+      </nav>
+      <main id="main" tabindex="-1">
+        <div id="announcements" aria-live="polite" aria-atomic="true"></div>
+        <div id="view"><p class="loading-message" role="status">Loading your apps…</p></div>
+        <noscript><div class="notice">Turn on JavaScript in your browser to open and import apps.</div></noscript>
+      </main>
+    </div>
+    <dialog id="import-dialog" aria-labelledby="import-title" aria-describedby="import-description">
+      <form id="import-form">
+        <div class="dialog-heading"><div><p class="eyebrow">ADD TO YOUR LIBRARY</p><h2 id="import-title">Import an app</h2></div><button class="icon-button" id="close-import" type="button" aria-label="Close import">×</button></div>
+        <p id="import-description" class="muted">Choose a Blocks app file. We will check it before adding it to your library.</p>
+        <label class="file-label" for="app-file"><span class="file-symbol" aria-hidden="true">↥</span><strong>Choose an app file</strong><span class="muted">JSON file · Up to 1 MB</span></label>
+        <input id="app-file" name="app-file" type="file" accept=".json,application/json" aria-describedby="file-description">
+        <p id="file-description" class="field-help">Choose an app document, rather than a spreadsheet.</p>
+        <details class="paste-option"><summary>Or paste an app document</summary><label class="field-label" for="app-content">App document</label><textarea id="app-content" name="app-content" rows="8" spellcheck="false" placeholder="Paste your app document here" aria-describedby="paste-description"></textarea><p id="paste-description" class="field-help">Pasting content replaces the selected file. Up to 1 MB.</p></details>
+        <div id="import-feedback" aria-live="polite" aria-atomic="true"></div>
+        <div class="dialog-actions"><button class="button button-secondary" id="cancel-import" type="button">Cancel</button><button class="button button-primary" id="submit-import" type="submit">Import app</button></div>
+      </form>
+    </dialog>
+  </body>
+</html>

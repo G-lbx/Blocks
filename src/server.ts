@@ -6,12 +6,12 @@ import { closeStorage } from './platform/database.ts';
 import { specRouter } from './api/routes-spec.ts';
 import { skillRouter } from './api/routes-skill.ts';
 import { chatRouter } from './api/routes-chat.ts';
+import { isSupportedNodeVersion } from '../scripts/runtime.mjs';
+import { appRoutes } from './api/routes-apps.ts';
 
 function main(): void {
-  if (Number(process.versions.node.split('.')[0]) < 24) {
-    // The documentation promises "Node 24.12.0 or newer". An equality check here turned
-    // away Node 25, which a judge may well be running.
-    console.error('The Blocks server requires Node.js 24 or newer. Start it with npm run go.');
+  if (!isSupportedNodeVersion(process.version)) {
+    console.error('The Blocks server requires Node.js 24.11.0 or later. Start it with npm start.');
     process.exitCode = 1;
     return;
   }
@@ -28,12 +28,14 @@ function main(): void {
   const app = express();
   app.disable('x-powered-by');
 
-  app.get('/', (_request, response) => {
-    response.type('html').send(`<!doctype html>
-<html lang="en" data-theme="daylight" data-convention="cn">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Blocks</title><link rel="stylesheet" href="/assets/theme.css"><link rel="stylesheet" href="/assets/platform.css"></head>
-<body><main class="platform-status"><h1>Blocks</h1><p>The platform server is running.</p><p>Application features are not available yet.</p></main></body>
-</html>`);
+  app.use((_request, response, next) => {
+    response.set('X-Content-Type-Options', 'nosniff');
+    next();
+  });
+
+  app.get(['/', '/apps', '/apps/:id'], (_request, response) => {
+    response.set('Cache-Control', 'no-store');
+    response.sendFile(fileURLToPath(new URL('../web/index.html', import.meta.url)));
   });
 
   app.get('/assets/theme.css', (_request, response) => {
@@ -52,6 +54,52 @@ function main(): void {
     void gate1Page(request as never, response as never);
   });
 
+  app.get('/assets/app.js', (_request, response) => {
+    response.set('Cache-Control', 'no-cache');
+    response.sendFile(fileURLToPath(new URL('../web/assets/app.js', import.meta.url)));
+  });
+
+  app.get('/screen-elements', (_request, response) => {
+    response.set('Cache-Control', 'no-store');
+    response.sendFile(fileURLToPath(new URL('../web/screen-elements.html', import.meta.url)));
+  });
+
+  app.get('/assets/screen-elements.css', (_request, response) => {
+    response.sendFile(fileURLToPath(new URL('../web/src/screen-elements.css', import.meta.url)));
+  });
+
+  for (const name of ['screen-elements', 'screen-example', 'charts', 'echarts.esm.min']) {
+    app.get(`/assets/${name}.js`, (_request, response) => {
+      response.set('Cache-Control', 'no-cache');
+      response.sendFile(fileURLToPath(new URL(`../web/assets/${name}.js`, import.meta.url)));
+    });
+  }
+
+  app.get('/charts', (_request, response) => {
+    response.set('Cache-Control', 'no-store');
+    response.sendFile(fileURLToPath(new URL('../web/charts.html', import.meta.url)));
+  });
+
+  app.get('/api/chart-example', async (_request, response) => {
+    response.set('Cache-Control', 'no-store');
+    try {
+      const { buildChartExample } = await import('./platform/chart-example.ts');
+      response.json(await buildChartExample());
+    } catch {
+      response.status(503).json({ error: { code: 'EXAMPLE_UNAVAILABLE', message: 'The chart example could not be loaded. Please try again.' } });
+    }
+  });
+
+  app.get('/api/screen-example', async (_request, response) => {
+    response.set('Cache-Control', 'no-store');
+    try {
+      const { buildScreenExample } = await import('./platform/screen-example.ts');
+      response.json(await buildScreenExample());
+    } catch {
+      response.status(503).json({ error: { code: 'EXAMPLE_UNAVAILABLE', message: 'The example could not be loaded. Please try again.' } });
+    }
+  });
+
   app.get('/health', (_request, response) => {
     response.json({ status: 'ok', node: process.version });
   });
@@ -59,6 +107,7 @@ function main(): void {
   app.use(specRouter);
   app.use(skillRouter);
   app.use(chatRouter);
+  app.use(...appRoutes);
 
   app.use((_request, response) => {
     response.status(404).json({
@@ -72,7 +121,7 @@ function main(): void {
     if (address && typeof address !== 'string') {
       console.log(`Blocks is running at http://${config.host}:${address.port}`);
     }
-    console.log('Application features are not available yet.');
+    console.log('Open My Apps to import and browse applications.');
   });
 
   server.once('error', (error: NodeJS.ErrnoException) => {

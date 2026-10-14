@@ -416,7 +416,7 @@ async function checkCore(server: RunningServer): Promise<void> {
   const health = await fetch(`${server.url}/health`, { signal: AbortSignal.timeout(5000) });
   check(health.status === 200, 'Core health endpoint must remain available.');
   const body = await health.json() as { status?: string; node?: string };
-  check(body.status === 'ok' && body.node?.startsWith('v24.'), 'Health must report a running Node 24 server.');
+  check(body.status === 'ok' && body.node === process.version, 'Health must report the selected Node runtime.');
 }
 
 async function stopServer(server: RunningServer): Promise<void> {
