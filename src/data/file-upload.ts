@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { readSheet } from './xlsx-reader.ts';
+import { readSheet, listSheets } from './xlsx-reader.ts';
 import type { FieldType, FieldSpec, Dataset } from './types.ts';
 
 // ============================================================
@@ -304,4 +304,41 @@ export async function registerUpload(filePath: string, name: string): Promise<Up
     },
     rows: result.rows,
   };
+}
+
+// ============================================================
+// Multi-sheet parsing for upload previews
+// ============================================================
+
+export type ParsedSheet = {
+  name: string;
+  headers: string[];
+  rows: string[][];
+  fields: FieldSpec[];
+};
+
+function sheetFromRows(name: string, rows: string[][]): ParsedSheet {
+  const headers = rows[0] ?? [];
+  const body = rows.slice(1);
+  const { fields } = inferSchema(headers, body);
+  return { name, headers, rows: body, fields };
+}
+
+export function parseUploadFile(filePath: string): ParsedSheet[] {
+  if (isExcel(filePath)) {
+    return listSheets(filePath).map((name) => sheetFromRows(name, readSheet(filePath, name).rows));
+  }
+
+  if (isCSV(filePath)) {
+    const raw = readFileSync(filePath, 'utf-8');
+    const cleaned = stripBOM(raw);
+    const rows = filePath.toLowerCase().endsWith('.tsv')
+      ? cleaned.split('\n').filter((l) => l.trim() !== '').map((l) => l.split('\t'))
+      : parseCSV(cleaned);
+    return rows.length === 0 ? [] : [sheetFromRows('Sheet1', rows)];
+  }
+
+  throw new Error(
+    `Unsupported file type: "${filePath}". Supported types: .csv, .tsv, .xlsx, .xls, .xlsm`
+  );
 }
