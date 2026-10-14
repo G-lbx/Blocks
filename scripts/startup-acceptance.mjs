@@ -25,8 +25,9 @@ function environment(runtime) {
     CD80_PORT: '0',
     npm_execpath: fakeNpm,
   };
-  delete env.TUSHARE_TOKEN;
-  delete env.GITEE_AI_API_KEY;
+  // Explicit empty values override personal .env credentials in startup checks.
+  env.TUSHARE_TOKEN = '';
+  env.GITEE_AI_API_KEY = '';
   return env;
 }
 
