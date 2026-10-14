@@ -82,6 +82,18 @@ const schedulingSchema = `
   PRAGMA user_version = 2;
 `;
 
+// Version 3 keeps invalid builder documents separate from installed applications.
+const draftsSchema = `
+  CREATE TABLE drafts (
+    sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+    id TEXT NOT NULL UNIQUE,
+    profile TEXT NOT NULL,
+    record TEXT NOT NULL CHECK (json_valid(record) AND json_type(record) = 'object')
+  ) STRICT;
+  CREATE INDEX drafts_profile ON drafts (profile, sequence);
+  PRAGMA user_version = 3;
+`;
+
 function storageError(error: unknown): Error {
   if (error && typeof error === 'object' && 'errcode' in error
     && typeof error.errcode === 'number' && [5, 6].includes(error.errcode & 0xff)) {
@@ -104,7 +116,7 @@ function initialize(database: DatabaseSync): void {
   try {
     const version = database.prepare('PRAGMA user_version').get()?.user_version;
     const applicationId = database.prepare('PRAGMA application_id').get()?.application_id;
-    if (version !== 0 && version !== 1 && version !== 2) {
+    if (version !== 0 && version !== 1 && version !== 2 && version !== 3) {
       throw new Error('The storage database version is not supported.');
     }
     if (version === 0) {
@@ -122,6 +134,8 @@ function initialize(database: DatabaseSync): void {
     if (version === 0 || version === 1) database.exec(schedulingSchema);
     database.prepare('SELECT id, app_id, profile, trigger_index, record FROM scheduled_tasks LIMIT 0').all();
     database.prepare('SELECT id, app_id, profile, task_id, scheduled_for, status, record FROM executions LIMIT 0').all();
+    if (version !== 3) database.exec(draftsSchema);
+    database.prepare('SELECT sequence, id, profile, record FROM drafts LIMIT 0').all();
     database.exec('COMMIT');
   } catch (error) {
     database.exec('ROLLBACK');
