@@ -334,7 +334,7 @@ bar group (one line per company from a long table). With `series`, `y` must name
 
 `GET /api/apps/:id/export` downloads one `application/json` attachment with a safe
 `<name>.fin.json` filename. It uses the app routes' existing profile cookie and
-same-origin protection; unavailable or foreign-profile apps return 404.
+same-origin protection; missing or foreign-profile apps return 404.
 Only published document fields are included. Local upload/API hints, resolved
 bindings, column mappings, saved settings, carried state and run records are excluded.
 The app header exposes **Export app**.
