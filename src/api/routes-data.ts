@@ -1,8 +1,9 @@
 // src/api/routes-data.ts -- Rachel's API routes
 
-import { Router, json } from 'express';
+import { Router, json, raw } from 'express';
 import type { ErrorRequestHandler, RequestHandler, Response } from 'express';
 import { listDatasets, getDataset, resolveSlice } from '../data/index.ts';
+import { registerUploadedFile } from '../data/upload-file.ts';
 import type { SliceRequest } from '../data/types.ts';
 import { sameOrigin } from './same-origin.ts';
 
@@ -50,6 +51,33 @@ router.post(
   },
 );
 
+router.post(
+  '/api/data/upload',
+  sameOrigin,
+  raw({ type: () => true, limit: '10mb', inflate: false }),
+  (request, response) => {
+    const filename = typeof request.query.filename === 'string' ? request.query.filename : '';
+    if (!filename) {
+      fail(response, 400, 'MISSING_FILENAME', 'Provide the file name as a query parameter.');
+      return;
+    }
+    if (!Buffer.isBuffer(request.body) || request.body.length === 0) {
+      fail(response, 400, 'EMPTY_FILE', 'Upload a file with content.');
+      return;
+    }
+    const name = typeof request.query.name === 'string' && request.query.name.trim() !== ''
+      ? request.query.name
+      : filename.replace(/\.[^.]+$/, '');
+    try {
+      const sheets = registerUploadedFile(request.body, filename, name);
+      response.status(201).json({ sheets });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'The file could not be read.';
+      fail(response, 400, 'INVALID_FILE', message);
+    }
+  },
+);
+
 const handleError: ErrorRequestHandler = (error, _request, response, next) => {
   if (response.headersSent) {
     next(error);
@@ -57,9 +85,9 @@ const handleError: ErrorRequestHandler = (error, _request, response, next) => {
   }
   const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
   if (status === 413) {
-    fail(response, 413, 'REQUEST_TOO_LARGE', 'Send a slice request no larger than 1 MB.');
+    fail(response, 413, 'REQUEST_TOO_LARGE', 'The uploaded content is too large.');
   } else {
-    fail(response, 400, 'INVALID_REQUEST', 'The slice request could not be read.');
+    fail(response, 400, 'INVALID_REQUEST', 'The request body could not be read.');
   }
 };
 router.use(handleError);
