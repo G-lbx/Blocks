@@ -42,9 +42,11 @@ const opts = {
     modelName: configuredModelName(),
   },
   today: new Date().toISOString().slice(0, 10),
+  ...(process.env.THINK === 'off' ? { providerOptions: { configured: { enable_thinking: false } } } : {}),
   onEvent: (e: { line: string }) => console.log(`  ${((Date.now() - t0) / 1000).toFixed(1).padStart(5)}s  ${e.line}`),
 };
 
+console.log(`thinking ${process.env.THINK === 'off' ? 'off' : 'default'}`);
 console.log(`model  ${configuredModelName()}\nask    ${request}\n`);
 let result = await runTurn(conv, request, opts);
 if (result.kind === 'question') {

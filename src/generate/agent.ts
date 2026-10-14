@@ -42,7 +42,11 @@ export function newConversation(id: string): Conversation {
 export async function runTurn(
   conv: Conversation,
   userText: string,
-  opts: { model: LanguageModel; deps: BuilderDeps; today: string; onEvent?: (e: ProgressEvent) => void; signal?: AbortSignal },
+  opts: {
+    model: LanguageModel; deps: BuilderDeps; today: string; onEvent?: (e: ProgressEvent) => void; signal?: AbortSignal;
+    /** Extra request settings for the model's endpoint, e.g. switching its hidden reasoning off. */
+    providerOptions?: Record<string, Record<string, unknown>>;
+  },
 ): Promise<TurnResult> {
   const progress = new ProgressReporter(opts.onEvent ?? (() => {}));
   progress.stage('understand');
@@ -55,7 +59,11 @@ export async function runTurn(
   conv.messages.push({ role: 'user', content: userText });
 
   const tools = makeTools(conv.session, opts.deps, (s) => progress.stage(s));
-  const system = buildSystemPrompt({ today: opts.today, currentDocument: conv.current?.document });
+  const system = buildSystemPrompt({
+    today: opts.today,
+    currentDocument: conv.current?.document,
+    catalogue: opts.deps.listDatasets().map(({ id, name, notes }) => ({ id, name, notes })),
+  });
 
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -67,6 +75,7 @@ export async function runTurn(
         toolChoice: 'auto',
         stopWhen: [stepCountIs(MAX_STEPS_PER_TURN), () => conv.session.outcome !== undefined],
         abortSignal: opts.signal,
+        ...(opts.providerOptions ? { providerOptions: opts.providerOptions as never } : {}),
       });
       conv.messages.push(...result.response.messages);
 
