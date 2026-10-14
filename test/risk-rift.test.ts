@@ -20,7 +20,7 @@ async function execute(change?: (data: typeof fixture) => void, params: Record<s
   const { result } = await runForScreen(checked.ok ? checked.document : neverDoc(), { slices, params });
   assert.equal(result.status, 'ok', result.failure?.message);
   const objects = (name: string) => result.outputs[name]!.rows.map(row => Object.fromEntries(result.outputs[name]!.schema.map((c, i) => [c.name, row[i]])));
-  return { rows: objects('financial_findings'), disclosures: objects('disclosure_findings'), documents: objects('document_findings'), digest: objects('digest'), counts: objects('status_counts') };
+  return { rows: objects('financial_findings'), disclosures: objects('disclosure_findings'), documents: objects('document_findings'), digest: objects('digest'), counts: objects('status_counts'), queue: objects('pending_queue'), priorities: objects('priority_summary'), detail: objects('selected_detail') };
 }
 function neverDoc(): never { throw new Error('Invalid app'); }
 const find = (rows: Record<string, unknown>[], company: string, rule: string) => rows.find(r => r.company === company && r.rule === rule)!;
@@ -116,4 +116,56 @@ test('review IDs expire when source evidence or the applied threshold changes', 
   assert.equal(find(changed.rows, 'DEMO_A', 'R7').review_status, 'pending_review');
   const threshold = await execute(undefined, { reviewed_finding_ids: ids, current_ratio: 0.9 });
   assert.equal(find(threshold.rows, 'DEMO_A', 'R7').review_status, 'pending_review');
+});
+
+
+test('illustrative priority queue orders indicators and separates unranked evidence gaps', async () => {
+  const r = await execute();
+  assert.equal(raw.compute.filter((s: { kind: string }) => s.kind === 'code').length, 1);
+  assert.equal(r.detail[0]!.finding_id, r.queue[0]!.finding_id);
+  const indicators = r.queue.filter(x => x.status === 'triggered');
+  const gaps = r.queue.filter(x => x.status === 'not_evaluable');
+  assert.ok(indicators.length > 0 && gaps.length > 0);
+  assert.ok(gaps.every(x => x.priority_category === 'evidence_gap' && x.priority_rank === null && x.observed === null));
+  assert.ok(indicators.every(x => x.priority_category === 'review_indicator' && /Illustrative configured/.test(String(x.priority_reason))));
+  assert.deepEqual(r.queue.slice(0, indicators.length), indicators);
+  assert.equal(r.priorities.reduce((n, x) => n + Number(x.count), 0), r.digest.length);
+  const reordered = await execute(undefined, { financial_priority: 9, disclosure_priority: 1, document_priority: 2 });
+  assert.equal(reordered.queue[0]!.lane, 'disclosure');
+  assert.equal(reordered.queue[0]!.priority_rank, 1);
+  assert.equal(find(reordered.rows, 'DEMO_A', 'R7').finding_id, find(r.rows, 'DEMO_A', 'R7').finding_id);
+});
+
+test('selected reviewed finding retains values, dates and source evidence but leaves pending counts', async () => {
+  const initial = await execute();
+  const finding = find(initial.rows, 'DEMO_A', 'R7');
+  const id = String(finding.finding_id);
+  const r = await execute(undefined, { selected_finding_id: id, reviewed_finding_ids: [id] });
+  assert.equal(r.detail.length, 1);
+  assert.equal(r.detail[0]!.finding_id, id);
+  assert.equal(r.detail[0]!.review_status, 'reviewed_by_user');
+  assert.equal(r.detail[0]!.observed, 0.75);
+  assert.equal(r.detail[0]!.threshold, 1);
+  assert.equal(r.detail[0]!.source_url, finding.source_url);
+  const source = fixture.requirements.financials!.rows[1]!;
+  assert.equal(Number(source.current_assets) / Number(source.current_liabilities), r.detail[0]!.observed);
+  const evidence = String(r.detail[0]!.evidence_values);
+  assert.ok(evidence.includes('Current assets: '+source.current_assets));
+  assert.ok(evidence.includes('Current liabilities: '+source.current_liabilities));
+  assert.ok(evidence.includes('Report period: 2025-12-31'));
+  assert.ok(evidence.includes('Published at: '+source.published_at));
+  assert.ok(evidence.includes('Source reference: '+source.source_ref));
+  assert.ok(!evidence.includes('"current_assets"'));
+  assert.ok(!r.queue.some(x => x.finding_id === id));
+  assert.equal(r.priorities.reduce((n, x) => n + Number(x.count), 0), initial.digest.length - 1);
+  const gap = initial.queue.find(x => x.status === 'not_evaluable')!;
+  const detail = await execute(undefined, { selected_finding_id: String(gap.finding_id) });
+  assert.match(String(detail.detail[0]!.missing_inputs), /Requires|verification|assessment/);
+});
+
+test('unknown selected ID has explicit empty detail and never silently selects another finding', async () => {
+  const r = await execute(undefined, { selected_finding_id: 'UNKNOWN:ID' });
+  assert.equal(r.detail.length, 0);
+  assert.ok(r.queue.length > 0);
+  assert.match(raw.ui.elements.detail.emptyHint, /Unknown finding ID/);
 });

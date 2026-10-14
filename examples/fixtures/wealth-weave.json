@@ -302,7 +302,7 @@
           "product_id": "FAKE-P1",
           "kind": "task",
           "title": "Contact client about approved source facts",
-          "due_date": "2026-10-15",
+          "due_date": "2026-10-14",
           "priority": 80,
           "stage": "follow_up",
           "disclosure_recorded": false,
@@ -342,6 +342,42 @@
           "priority": 95,
           "stage": "proposal",
           "disclosure_recorded": true,
+          "institutional_approval_recorded": false
+        },
+        {
+          "record_id": "FAKE-T2",
+          "client_id": "FAKE-C1",
+          "product_id": "FAKE-P1",
+          "kind": "task",
+          "title": "Invented client follow-up FAKE-T2",
+          "due_date": "2026-10-15",
+          "priority": 60,
+          "stage": "follow_up",
+          "disclosure_recorded": false,
+          "institutional_approval_recorded": false
+        },
+        {
+          "record_id": "FAKE-T3",
+          "client_id": "FAKE-C1",
+          "product_id": "FAKE-P1",
+          "kind": "task",
+          "title": "Invented client follow-up FAKE-T3",
+          "due_date": "2026-10-20",
+          "priority": 100,
+          "stage": "follow_up",
+          "disclosure_recorded": false,
+          "institutional_approval_recorded": false
+        },
+        {
+          "record_id": "FAKE-T4",
+          "client_id": "FAKE-C2",
+          "product_id": "FAKE-P1",
+          "kind": "task",
+          "title": "Invented client follow-up FAKE-T4",
+          "due_date": "2026-10-13",
+          "priority": 40,
+          "stage": "follow_up",
+          "disclosure_recorded": false,
           "institutional_approval_recorded": false
         }
       ]

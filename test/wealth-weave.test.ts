@@ -77,6 +77,7 @@ test('a persisted task action survives restart and changes actual saved-run outp
   const adapter: InventedDataAdapter = { kind: 'invented', id: 'wealth-fake', label: fixture.label, resolve: async () => ({ slices: slices(), datasetVersions: Object.fromEntries(doc.data.map((requirement) => [requirement.key, 'invented-v1'])) }) };
   const first = await runSavedApplication({ appId: app.id, profile: app.profile, runId: 'wealth-first', adapter, allowInventedData: true });
   assert.equal(first.kind, 'completed'); if (first.kind !== 'completed') throw new Error('No completed run');
+  assert.equal(rows(first.record.result!, 'task_summary').find((r) => r.summary_label === 'overdue')!.records, 2);
   assert.equal(rows(first.record.result!, 'ordered_work').find((row) => row.record_id === 'FAKE-T1')!.task_status, 'outstanding');
   const snapshot = await getListActions(app.id, app.profile);
   const saved = await saveListAction(app.id, app.profile, { param: 'completed_task_ids', recordId: 'FAKE-T1', action: 'add', note: 'Invented follow-up completed locally', requestId: 'wealth-completion', revision: snapshot.revision });
@@ -84,7 +85,79 @@ test('a persisted task action survives restart and changes actual saved-run outp
   const reopened = await getListActions(app.id, app.profile); assert.deepEqual(reopened.params.find((param) => param.key === 'completed_task_ids')!.values, ['FAKE-T1']); assert.equal(reopened.history.length, 1);
   const later = await runSavedApplication({ appId: app.id, profile: app.profile, runId: 'wealth-later', adapter, allowInventedData: true });
   assert.equal(later.kind, 'completed'); if (later.kind !== 'completed') throw new Error('No completed run');
+  assert.equal(rows(later.record.result!, 'task_summary').find((r) => r.summary_label === 'overdue')!.records, 1);
+  assert.ok(rows(later.record.result!, 'task_queue').every((r) => r.record_id !== 'FAKE-T1'));
   assert.equal(rows(later.record.result!, 'ordered_work').find((row) => row.record_id === 'FAKE-T1')!.task_status, 'completed_local');
   assert.deepEqual((await getState(app.id, app.profile)).carry, { marker: 'FAKE-CARRY' });
   assert.equal(fixture.requirements.activities!.rows[0]!.stage, 'follow_up');
+});
+
+test('dated follow-ups sort by urgency, date and priority and exclude local completions', async () => {
+  const result = await run({ selected_client: 'FAKE-C1', as_of: '2026-10-15' });
+  const queue = rows(result, 'task_queue');
+  assert.deepEqual(queue.map((r) => [r.record_id, r.due_status]), [['FAKE-T1', 'overdue'], ['FAKE-T2', 'due_today'], ['FAKE-T3', 'upcoming']]);
+  assert.deepEqual(rows(result, 'task_summary').map((r) => [r.summary_label, r.records]), [['overdue', 1], ['due_today', 1], ['upcoming', 1], ['unknown', 0]]);
+  const completed = await run({ selected_client: 'FAKE-C1', as_of: '2026-10-15', completed_task_ids: ['FAKE-T1'] });
+  assert.equal(rows(completed, 'task_summary').find((r) => r.summary_label === 'overdue')!.records, 0);
+  assert.equal(rows(completed, 'task_queue').length, 2);
+  assert.equal(rows(completed, 'ordered_work').find((r) => r.record_id === 'FAKE-T1')!.task_status, 'completed_local');
+  const later = await run({ selected_client: 'FAKE-C1', as_of: '2026-10-21' });
+  assert.equal(rows(later, 'task_summary').find((r) => r.summary_label === 'overdue')!.records, 3);
+  const value = structuredClone(fixture);
+  const activities = value.requirements.activities!.rows;
+  const overdue = activities.find((r) => r.record_id === 'FAKE-T1')!;
+  activities.push({ ...overdue, record_id: 'FAKE-T5', due_date: '2026-10-12', priority: 1 }, { ...overdue, record_id: 'FAKE-T6', priority: 99 });
+  assert.deepEqual(rows(await run({ selected_client: 'FAKE-C1' }, value), 'task_queue').map((r) => r.record_id), ['FAKE-T5', 'FAKE-T6', 'FAKE-T1', 'FAKE-T2', 'FAKE-T3']);
+});
+
+test('missing, invalid and impossible task dates stay unknown without fabricating a due date', async () => {
+  for (const due of [null, '', 'not-a-date', '2026-02-30', '2026-13-01']) {
+    const value = structuredClone(fixture); value.requirements.activities!.rows[0]!.due_date = due;
+    const execution = await runForScreen(doc, { slices: slices(value), params: { selected_client: 'FAKE-C1', as_of: '2026-10-15' } });
+    const result = execution.result;
+    assert.ok(result.status === 'ok' || result.status === 'partial', result.failure?.message);
+    const task = rows(result, 'task_queue').find((r) => r.record_id === 'FAKE-T1')!;
+    assert.equal(task.due_status, 'unknown', String(due)); assert.equal(task.due_date, null);
+    assert.equal(rows(result, 'task_summary').find((r) => r.summary_label === 'unknown')!.records, 1);
+  }
+  const invalid = await run({ selected_client: 'FAKE-C1', as_of: '2026-02-30' });
+  assert.ok(rows(invalid, 'task_queue').every((r) => r.due_status === 'unknown'));
+  assert.ok(rows(invalid, 'task_summary').every((r) => r.as_of_date === null));
+  assert.equal(rows(invalid, 'task_summary').find((r) => r.summary_label === 'overdue')!.records, 0);
+});
+
+test('client snapshots preserve false and zero, show required gaps and scope to known or unknown selections', async () => {
+  const value = structuredClone(fixture); const c = value.requirements.clients!.rows[0]!;
+  c.assessment_valid = false; c.consent_recorded = false; c.qualified = false;
+  for (const field of ['horizon_months', 'investable_amount', 'portfolio_value', 'issuer_exposure_value']) c[field] = 0;
+  const known = rows(await run({ selected_client: 'FAKE-C1' }, value), 'client_overview');
+  assert.equal(known.length, 1); assert.equal(known[0]!.missing_field_count, 0);
+  assert.equal(known[0]!.assessment_status, 'recorded_false'); assert.equal(known[0]!.consent_status, 'recorded_false'); assert.equal(known[0]!.qualified_status, 'recorded_false');
+  for (const field of ['horizon_months', 'investable_amount', 'portfolio_value', 'issuer_exposure_value']) assert.equal(known[0]![field], 0);
+  c.investable_amount = null; c.objective = ''; c.assessment_valid = null;
+  const missing = rows(await run({ selected_client: 'FAKE-C1' }, value), 'client_overview')[0]!;
+  assert.equal(missing.investable_amount, null); assert.equal(missing.assessment_status, 'unknown'); assert.equal(missing.missing_field_count, 3);
+  assert.equal(missing.missing_fields, 'assessment_valid, investable_amount, objective');
+  const second = await run({ selected_client: 'FAKE-C2' });
+  assert.deepEqual(rows(second, 'task_queue').map((r) => r.record_id), ['FAKE-T4']);
+  assert.deepEqual(rows(second, 'client_overview').map((r) => r.client_id), ['FAKE-C2']);
+  assert.equal(rows(second, 'client_overview')[0]!.missing_fields, 'consent_recorded, qualified');
+  assert.equal(rows(await run(), 'client_overview').length, 2);
+  const unknown = await run({ selected_client: 'UNKNOWN-CLIENT' });
+  assert.equal(rows(unknown, 'client_overview')[0]!.client_record_status, 'unknown_client');
+  assert.equal(rows(unknown, 'client_overview')[0]!.missing_field_count, null);
+  assert.equal(rows(unknown, 'task_queue').length, 0);
+  assert.ok(rows(unknown, 'task_summary').every((r) => r.records === 0));
+});
+
+test('pipeline stage counts reflect a single effective snapshot and evidence-guarded requests', async () => {
+  const initial = rows(await run({ selected_client: 'FAKE-C1' }), 'pipeline_summary');
+  assert.equal(initial.find((r) => r.summary_label === 'assessment')!.records, 2);
+  assert.equal(initial.find((r) => r.summary_label === 'proposal')!.records, 1);
+  const requested = rows(await run({ selected_client: 'FAKE-C1', requested_stage_ids: ['FAKE-O1', 'FAKE-O2', 'FAKE-O3'] }), 'pipeline_summary');
+  assert.equal(requested.find((r) => r.summary_label === 'assessment')!.records, 1);
+  assert.equal(requested.find((r) => r.summary_label === 'proposal')!.records, 1);
+  assert.equal(requested.find((r) => r.summary_label === 'review_requested')!.records, 1);
+  assert.equal(requested.reduce((n, r) => n + Number(r.records), 0), 3);
+  assert.ok(rows(await run({ selected_client: 'FAKE-C2' }), 'pipeline_summary').every((r) => r.records === 0));
 });

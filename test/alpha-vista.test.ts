@@ -92,3 +92,39 @@ test('unknown focus and empty watchlist matches are explicit, while invalid date
   const reversed=await run(undefined,{start_date:'2026-10-14',end_date:'2026-09-01'}); assert.equal(reversed.result.status,'failed');
   const infinite=await run((value) => { value.requirements.market!.rows[0]!.close=Infinity; }); assert.equal(infinite.result.status,'partial'); assert.equal(records(infinite,'portfolio_view')[0]!.volatility_pct,null); assert.equal(records(infinite,'portfolio_view')[0]!.status,'Unavailable');
 });
+function fiveCloses(value: Fixture) {
+  const rows=value.requirements.market!.rows.filter((row) => row.code==='FAKE-A').slice(0,5);
+  [10,12,9,15,18].forEach((price,index) => { rows[index]!.close=price; });
+  value.requirements.market!.rows=rows.reverse();
+}
+test('sorted historical closes produce hand-calculated full-window averages and observed-session momentum', async () => {
+  const result=await run(fiveCloses,{average_window:3,momentum_lookback:2});
+  const path=records(result,'trend_view'); assert.deepEqual(path.map((row) => row.date),['2026-09-16','2026-09-17','2026-09-18','2026-09-21','2026-09-22']);
+  assert.equal(path[0]!.moving_average,null); assert.equal(path[1]!.moving_average,null); assert.equal(path[1]!.momentum_pct,null);
+  close(path[2]!.moving_average,31/3); close(path[2]!.momentum_pct,-10); assert.equal(path[2]!.trend_status,'Below average');
+  const latest=records(result,'trend_summary_view')[0]!; close(latest.moving_average,14); close(latest.momentum_pct,100); close(latest.price_vs_average_pct,100*(18/14-1)); assert.equal(latest.trend_status,'Above average');
+  const changed=await run(fiveCloses,{average_window:2,momentum_lookback:1});
+  close(records(changed,'trend_summary_view')[0]!.moving_average,16.5); close(records(changed,'trend_summary_view')[0]!.momentum_pct,20);
+  assert.equal(records(changed,'trend_view')[0]!.momentum_pct,null);
+});
+test('trend windows distinguish missing history from genuine zero change and respect focus selection', async () => {
+  const short=await run(fiveCloses,{average_window:6,momentum_lookback:5});
+  const latest=records(short,'trend_summary_view')[0]!; assert.equal(latest.moving_average,null); assert.equal(latest.momentum_pct,null); assert.equal(latest.price_vs_average_pct,null); assert.equal(latest.trend_status,'Unavailable');
+  assert(String(latest.detail).includes('6 observed closes'));
+  const constant=await run(undefined,{focus_company:'FAKE-C'}); const flat=records(constant,'trend_summary_view')[0]!;
+  assert.equal(flat.code,'FAKE-C'); close(flat.moving_average,100); close(flat.momentum_pct,0); close(flat.price_vs_average_pct,0); assert.equal(flat.trend_status,'At average');
+  const defaults=await run(); close(records(defaults,'trend_summary_view')[0]!.moving_average,99); close(records(defaults,'trend_summary_view')[0]!.momentum_pct,0);
+  close(records(defaults,'portfolio_view')[0]!.return_pct,-1); close(records(defaults,'portfolio_view')[0]!.drawdown_pct,-10);
+});
+test('invalid or duplicate prices suppress trend comparisons instead of skipping to a false valid trend', async () => {
+  for(const change of [
+    (value: Fixture) => { fiveCloses(value); value.requirements.market!.rows[1]!.close=0; },
+    (value: Fixture) => { fiveCloses(value); value.requirements.market!.rows[1]!.close=null; },
+    (value: Fixture) => { fiveCloses(value); value.requirements.market!.rows.push({...value.requirements.market!.rows[0]!}); },
+  ]) {
+    const result=await run(change,{average_window:2,momentum_lookback:1});
+    const latest=records(result,'trend_summary_view')[0]!; assert.equal(latest.moving_average,null); assert.equal(latest.momentum_pct,null); assert.equal(latest.price_vs_average_pct,null); assert.equal(latest.close_price,null); assert.equal(latest.trend_status,'Unavailable');
+    assert(records(result,'trend_view').every((row) => row.moving_average===null&&row.momentum_pct===null));
+  }
+  const invalid=await run(undefined,{average_window:2.5}); assert.equal(invalid.result.status,'failed');
+});
