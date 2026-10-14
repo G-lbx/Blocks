@@ -210,29 +210,68 @@ export function appVersion(doc: AppDocument): string;    // hash, includes param
 
 ## 3. Running — owner: Abdur · `src/compute/` · used by Cilian
 
+**Updated 2026-10-14.** Run a saved application with `runForScreen` from `src/compute/result.ts`.
+Do not call `runApplication` directly: its result holds Maps, which storage refuses.
+
 ```ts
 export type RunStatus = 'ok' | 'partial' | 'failed';
 
 export type RunResult = {
   status: RunStatus;
-  outputs: Record<string, { schema: FieldSpec[]; rows: unknown[][] }>;
+  // One entry per table the screen reads (every element `from`) plus every step marked `key`.
+  outputs: Record<string, {
+    schema: { name: string; label: string; type: 'text' | 'number' | 'date' | 'boolean'; nullable: boolean }[];
+    rows: unknown[][];            // row-major, in schema order; plain JSON, storable as is
+  }>;
   failure?: { code: string; message: string; stepId?: string };
-  asOfDate?: string;
+  warnings: string[];             // e.g. an AI step that did not answer -> status 'partial'
   startedAt: string;
   durationMs: number;
 };
 
-export type RunTrace = {
-  sources: { key: string; datasetId: string; fields: string[] }[];
-  steps: { id: string; kind: string; detail: string; key: boolean }[];
+export type RunTrace = {          // for the Inspect panel
+  steps: { id: string; kind: string; op?: string; rowsOut: number; durationMs: number; failed?: string }[];
   params: Record<string, unknown>;
 };
 
-export async function runApplication(
-  doc: AppDocument,
-  params: Record<string, unknown>,
-): Promise<{ result: RunResult; trace: RunTrace }>;
+export async function runForScreen(
+  doc: AppDocument,                              // a validated document (StoredApp.doc)
+  options: {
+    slices: Record<string, Slice>;               // one per data requirement key, from Rachel's resolveSlice
+    params?: Record<string, unknown>;            // the person's saved settings; defaults fill the rest
+    carriedState?: Record<string, unknown>;      // getState(appId, profile).carry, for a code step
+    signal?: AbortSignal;
+  },
+): Promise<{ result: RunResult; trace: RunTrace; newState?: Record<string, unknown> }>;
+// Persist newState with setState only when result.status is 'ok' or 'partial' (it is absent otherwise).
+// `schema[].label` is the raw column name: screen labels come from the document's elements, never the data.
 ```
+
+### Chat — `POST /api/chat` (`src/api/routes-chat.ts`)
+
+Request: `{ conversationId?: string, message: string, profile?: string }` (JSON, message 1–4000 characters).
+Leave `conversationId` out to start a new conversation; send back the one you received to continue it.
+
+Response: `text/event-stream`, one JSON object per `data:` line, in this order:
+
+```ts
+{ kind: 'conversation', conversationId: string }                       // always first
+{ kind: 'progress', stage: string, line: string }                      // 0..n, show `line` as-is
+// exactly one of these, always last:
+{ kind: 'question', questions: string[], acceptsFile: boolean }        // show; the next message answers it
+{ kind: 'built', appId: string, name: string, description: string }    // already saved: show the app card
+{ kind: 'failed', reason: 'budget'|'stalled'|'silent'|'error', summary: string, draft?: unknown }
+```
+
+**The server saves the built application** (`saveApp(doc, profile)`) before sending `built`; the client only opens `appId`.
+HTTP 400 for an empty or too long message, 409 when the same conversation is still working on its last message.
+A conversation is kept in memory for one hour of inactivity; a restart forgets unfinished conversations, never saved apps.
+
+### Charts — `series` (added 2026-10-14)
+
+Line and bar charts take an optional `series`: a text column whose distinct values each get their own line or
+bar group (one line per company from a long table). With `series`, `y` must name exactly one column, and
+`series` differs from `x` and `y`. Draw at most 20 groups; list the rest as hidden.
 
 ---
 

@@ -78,6 +78,12 @@ const ELEMENTS = [
     /** `heatmap` needs a second axis and a value. */
     heat: z.strictObject({ y: ColumnName.describe('Result column supplying the heatmap second axis.'), value: ColumnName.describe('Result column supplying the heatmap cell value.') }).optional().describe('Second-axis and value result columns, required for heatmaps and otherwise optional.'),
     stacked: z.boolean().optional().describe('Optional request to stack chart series, with no stacking request when omitted.'),
+    /**
+     * Split one long table into one line or bar group per value of this column, e.g. one
+     * line per company from rows of (company, day, price). Without it a long table is
+     * drawn as one series and different companies are joined into one line.
+     */
+    series: ColumnName.optional().describe('Text result column whose distinct values each become their own line or bar group, for example one line per company; only for line and bar charts with exactly one y column; at most 20 groups are drawn, the rest are listed as hidden.'),
   })
     .refine((e) => e.chart !== 'candlestick' || e.ohlc !== undefined, {
       error: 'ohlc is required for a candlestick chart',
@@ -90,6 +96,18 @@ const ELEMENTS = [
     .refine((e) => !(e.chart === 'line' || e.chart === 'bar') || (e.y !== undefined && e.y.length > 0), {
       error: 'y needs at least one column for a line or bar chart',
       path: ['y'],
+    })
+    .refine((e) => e.series === undefined || e.chart === 'line' || e.chart === 'bar', {
+      error: 'series only applies to a line or bar chart',
+      path: ['series'],
+    })
+    .refine((e) => e.series === undefined || e.y?.length === 1, {
+      error: 'with series, y must name exactly one column: the value to draw for each group',
+      path: ['y'],
+    })
+    .refine((e) => e.series === undefined || (e.series !== e.x && !e.y?.includes(e.series)), {
+      error: 'series must be a different column from x and y',
+      path: ['series'],
     }),
 
   /** 6. a coloured note box — "this one is serious" */

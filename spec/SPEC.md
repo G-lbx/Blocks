@@ -487,6 +487,7 @@ Properties:
 | elements.*.choice 5.ohlc.high | string; minLength: 1; maxLength: 128 | yes | Result column containing each candle highest price. |
 | elements.*.choice 5.ohlc.low | string; minLength: 1; maxLength: 128 | yes | Result column containing each candle lowest price. |
 | elements.*.choice 5.ohlc.open | string; minLength: 1; maxLength: 128 | yes | Result column containing each candle opening price. |
+| elements.*.choice 5.series | string; minLength: 1; maxLength: 128 | no | Text result column whose distinct values each become their own line or bar group, for example one line per company; only for line and bar charts with exactly one y column; at most 20 groups are drawn, the rest are listed as hidden. |
 | elements.*.choice 5.stacked | boolean | no | Optional request to stack chart series, with no stacking request when omitted. |
 | elements.*.choice 5.title | string; minLength: 1; maxLength: 120 | no | Optional heading text for this element, with no heading specified when omitted. |
 | elements.*.choice 5.tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
@@ -3295,6 +3296,7 @@ Properties:
 | ohlc.high | string; minLength: 1; maxLength: 128 | yes | Result column containing each candle highest price. |
 | ohlc.low | string; minLength: 1; maxLength: 128 | yes | Result column containing each candle lowest price. |
 | ohlc.open | string; minLength: 1; maxLength: 128 | yes | Result column containing each candle opening price. |
+| series | string; minLength: 1; maxLength: 128 | no | Text result column whose distinct values each become their own line or bar group, for example one line per company; only for line and bar charts with exactly one y column; at most 20 groups are drawn, the rest are listed as hidden. |
 | stacked | boolean | no | Optional request to stack chart series, with no stacking request when omitted. |
 | title | string; minLength: 1; maxLength: 120 | no | Optional heading text for this element, with no heading specified when omitted. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
@@ -3381,6 +3383,12 @@ Properties:
         "close"
       ],
       "type": "object"
+    },
+    "series": {
+      "description": "Text result column whose distinct values each become their own line or bar group, for example one line per company; only for line and bar charts with exactly one y column; at most 20 groups are drawn, the rest are listed as hidden.",
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
     },
     "stacked": {
       "description": "Optional request to stack chart series, with no stacking request when omitted.",

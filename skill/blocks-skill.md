@@ -3343,6 +3343,12 @@ Read only the file that answers your question. Each file starts with its own con
                     ],
                     "type": "object"
                   },
+                  "series": {
+                    "description": "Text result column whose distinct values each become their own line or bar group, for example one line per company; only for line and bar charts with exactly one y column; at most 20 groups are drawn, the rest are listed as hidden.",
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
                   "stacked": {
                     "description": "Optional request to stack chart series, with no stacking request when omitted.",
                     "type": "boolean"
@@ -5888,6 +5894,7 @@ Plot daily results as a line, bar, candlestick or heatmap chart.
 | ohlc.high | string; minLength: 1; maxLength: 128 | yes | Result column containing each candle highest price. |
 | ohlc.low | string; minLength: 1; maxLength: 128 | yes | Result column containing each candle lowest price. |
 | ohlc.open | string; minLength: 1; maxLength: 128 | yes | Result column containing each candle opening price. |
+| series | string; minLength: 1; maxLength: 128 | no | Text result column whose distinct values each become their own line or bar group, for example one line per company; only for line and bar charts with exactly one y column; at most 20 groups are drawn, the rest are listed as hidden. |
 | stacked | boolean | no | Optional request to stack chart series, with no stacking request when omitted. |
 | title | string; minLength: 1; maxLength: 120 | no | Optional heading text for this element, with no heading specified when omitted. |
 | tone | "default" / "positive" / "negative" / "warning" / "muted" | no | Optional semantic tone mapped to colours by the active theme, with no tone specified when omitted. |
@@ -6201,7 +6208,7 @@ Example:
 {
   "files": {
     "SKILL.md": "123777dc90457300ff4023dd2aa55c3986451292871354be16da0d42585fd466",
-    "application.schema.json": "d770ea81e6973c4ecb1981a80577b192d79ea18dc08a14f59b884c8105cdb782",
+    "application.schema.json": "5b1a0fb3acc57eff667a07b91ca56184b492dfdfd45be0fdc4afd6210f056f37",
     "examples/ex-01-daily-movers.json": "555ab54c1c19b5ad9344c589eb3ebe5b9eb152e6b378f9019394cd0d7e960233",
     "references/blocks.md": "69398d89184ae2585dbdf9a47fb1a23409ff6c5c1666f30ad3f9b7143811709e",
     "references/data.md": "cb5a7ef9fb5e0c6c6f33f374d7fc6ae794f8a8dd97ca38c5d62b1bb98457481b",
@@ -6210,7 +6217,7 @@ Example:
     "references/ops-shaping.md": "e632080919cd973339c13dc1d6ff7e39ab2ca76c3d5c113c1ce8463f6fb1f15c",
     "references/ops-statistics.md": "8f10e89218fa5a33b2f54425438fc100c8724dfaf1913714f47dbb6bda81dc5b",
     "references/ops-time-series.md": "d54490b400d272d809a247cf3617887d3232562e3e50562b9439ec5858e6b7a9",
-    "references/screen-charts.md": "f4c133cad18296964ee599074656ce2e9b50c61fa32b3d88d3ea0b7280f1fed7",
+    "references/screen-charts.md": "0a5cae8add6193664de8e386c959a22447878bb022386cb0ce4cdeae398b8ef3",
     "references/screen-controls.md": "5b6af7e0a7d139b944df45f3b283682031da2b3a7d9ee046a7b8684a7eff3cbb",
     "references/screen-display.md": "854d94e476c5da761f8631185161b041b8018130bb6b81c0810a90443352f434",
     "references/screen-layout.md": "30135a5f243ebfaff4823b68011cd418a16c46cb2378ba9e97f6dfe05a1664b5"
