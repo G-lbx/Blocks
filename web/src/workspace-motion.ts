@@ -34,17 +34,16 @@ function inlineSnapshot(element: HTMLElement, properties: string[]): () => void 
 function navigation(container: HTMLElement, gsap: Engine): Effect {
   const selector = '.nav-item';
   const track = document.createElement('span'); track.className = 'navigation-follow'; track.setAttribute('aria-hidden', 'true');
-  const cap = document.createElement('i'), fill = document.createElement('i'), end = document.createElement('i');
-  cap.className = end.className = 'navigation-cap'; fill.className = 'navigation-fill'; track.append(cap, fill, end);
   let hovered: HTMLElement | null = null; let focused: HTMLElement | null = null; let positioned = false; let frame = 0; let dead = false;
   const geometry = { x: 0, y: 0, width: 44, height: 44 };
   container.classList.add('navigation-ready'); container.prepend(track);
   const current = () => container.querySelector<HTMLElement>(`${selector}[aria-current="page"]`);
   const paint = () => {
     gsap.set(track, { x: geometry.x, y: geometry.y });
-    track.style.width = track.style.height = `${geometry.height}px`;
-    gsap.set(fill, { scaleX: Math.max(0, geometry.width - geometry.height) });
-    gsap.set(end, { x: Math.max(0, geometry.width - geometry.height) });
+    // One rounded surface stays continuous at fractional zoom/device scales.
+    // Its absolute positioning keeps size changes out of the links' layout.
+    track.style.width = `${geometry.width}px`;
+    track.style.height = `${geometry.height}px`;
   };
   const refresh = () => {
     if (dead) return;

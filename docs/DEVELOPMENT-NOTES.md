@@ -1,4 +1,7 @@
-# Blocks Installation and Startup
+# Development notes and manual acceptance records
+
+This file holds engineering notes and acceptance records written during development.
+**To install and run Blocks, use [INSTALL.md](../INSTALL.md).** To build and share applications, use [USER_GUIDE.md](../USER_GUIDE.md).
 
 ## Prerequisites
 
@@ -773,7 +776,7 @@ From the repository root, with the supported Node version, existing dependencies
 and TUSHARE_TOKEN set securely in your shell:
 
 ```sh
-cd /Users/libingxuan/Documents/ChatGPT/chengdu80/blocks
+cd 2026-cd80-hku
 BLOCKS_DB_PATH=/tmp/blocks-c8-manual.sqlite node scripts/c8-manual.ts 600000.SH 2026-10-13
 ```
 

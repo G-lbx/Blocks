@@ -33,10 +33,6 @@ function navigation(container, gsap) {
     const track = document.createElement('span');
     track.className = 'navigation-follow';
     track.setAttribute('aria-hidden', 'true');
-    const cap = document.createElement('i'), fill = document.createElement('i'), end = document.createElement('i');
-    cap.className = end.className = 'navigation-cap';
-    fill.className = 'navigation-fill';
-    track.append(cap, fill, end);
     let hovered = null;
     let focused = null;
     let positioned = false;
@@ -48,9 +44,10 @@ function navigation(container, gsap) {
     const current = () => container.querySelector(`${selector}[aria-current="page"]`);
     const paint = () => {
         gsap.set(track, { x: geometry.x, y: geometry.y });
-        track.style.width = track.style.height = `${geometry.height}px`;
-        gsap.set(fill, { scaleX: Math.max(0, geometry.width - geometry.height) });
-        gsap.set(end, { x: Math.max(0, geometry.width - geometry.height) });
+        // One rounded surface stays continuous at fractional zoom/device scales.
+        // Its absolute positioning keeps size changes out of the links' layout.
+        track.style.width = `${geometry.width}px`;
+        track.style.height = `${geometry.height}px`;
     };
     const refresh = () => {
         if (dead)

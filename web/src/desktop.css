@@ -184,10 +184,6 @@ dialog h2 { font-size:23px; }
 [data-follow-nav] .nav-item { position:relative; z-index:1; }
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
-.navigation-follow { background:transparent; border-radius:0; }
-.navigation-cap,.navigation-fill { position:absolute; top:0; height:100%; background:var(--accent); pointer-events:none; }
-.navigation-cap { left:0; width:100%; border-radius:50%; }
-.navigation-fill { left:50%; width:1px; transform-origin:left center; }
 .chat-suggestions .suggestion-card { min-height:130px; padding:40px 20px 20px; font-size:12px; border:1px solid var(--border); border-radius:18px; white-space:normal; }
 .screen-example-main { max-width:var(--content); padding:40px 44px; }
 body[data-example] > .site-header { border:0; background:transparent; }
