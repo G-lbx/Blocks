@@ -1,10 +1,11 @@
 import { t, locale, statusText } from './i18n.ts';
 import { mountPreferences } from './preferences.ts';
 import { showChatScreen } from './chat-screen.ts';
+import { ScreenControls } from './screen-controls.ts';
 import { createComparePanel } from './compare.ts';
 import { showDataScreen } from './data-screen.ts';
 import type { ConnectionSettings, ConnectionSnapshot } from '../../src/platform/connections.ts';
-import { renderScreen, mountScreenCharts, disposeScreenCharts } from './screen-elements.ts';
+import { renderScreen, refreshScreenResults, mountScreenCharts, disposeScreenCharts } from './screen-elements.ts';
 import type { RunRecord } from './app-types.ts';
 import type { ExecutionReply } from '../../src/platform/schedule-types.ts';
 import type { ScheduledTask } from '../../src/platform/schedule-types.ts';
@@ -365,6 +366,10 @@ function showRunWorkspace(app: LibraryApp): void {
   const status = element('div'); status.setAttribute('role', 'status');
   const history = element('div');
   const output = element('div');
+  const runNotices = element('div');
+  const screenHost = element('div');
+  const runInspect = element('div');
+  output.append(element('h2', undefined, t('Application')), runNotices, screenHost, runInspect);
   const controls = element('form', 'screen-panel');
   controls.append(element('h2', undefined, t('Run application')), element('p', 'field-help',
     t('Run with the settings below. Run changes apply once. Use Save connection and settings below to keep them for future runs.')));
@@ -386,6 +391,15 @@ function showRunWorkspace(app: LibraryApp): void {
   try { const stored = sessionStorage.getItem(draftKey); if (stored) draft = JSON.parse(stored); } catch { /* Keep the in-page draft usable. */ }
   connectionDirty = draft?.dirty === true;
   const paramInputs = new Map<string, HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>();
+  const embeddedControls = new ScreenControls({
+    params: app.doc.params,
+    getRaw: (key) => paramInputs.get(key)?.value ?? '',
+    setRaw: (key, raw) => { const input = paramInputs.get(key); if (input) { input.value = raw; rememberDraft(); } },
+    canEdit: () => settingsReady && !running && pending === undefined,
+    canRun: () => settingsReady && !running && pending === undefined && !connectionRequired && !connectionDirty,
+    reportValidity: () => controls.reportValidity(),
+    onRun: () => { void submit(false); },
+  });
   const connection = element('details', 'screen-panel run-connection');
   connection.append(element('summary', undefined, t('Connect your data')));
   const connectionForm = element('form');
@@ -462,7 +476,7 @@ function showRunWorkspace(app: LibraryApp): void {
     } catch (error) { if (workspace.isConnected) { showFailure(connectionFeedback, error); connection.open = true; } }
   }
   async function saveConnection(runAfter: boolean): Promise<void> {
-    if (running || pending || !settingsReady || !revision || !controls.reportValidity()) return;
+    if (running || pending || !settingsReady || !revision || !embeddedControls.valid()) return;
     rememberDraft(); setBusy(true);
     try {
       const settings: ConnectionSettings = { params: Object.fromEntries([...readers].map(([key, read]) => [key, read()])), ...connectionValues() };
@@ -494,28 +508,36 @@ function showRunWorkspace(app: LibraryApp): void {
     saveRunButton.disabled = saveConnectionButton.disabled;
     refreshConnectionButton.disabled = busy || pending !== undefined;
     runButton.textContent = busy ? t('Running…') : t('Run application');
+    embeddedControls.sync();
   };
   const clearPending = (): void => {
     pending = undefined;
     try { sessionStorage.removeItem(pendingKey); } catch { /* The in-page request is already resolved. */ }
   };
+  let lastSuccessfulRun: RunRecord | undefined;
   const display = (run: RunRecord): void => {
     selectedRunId = run.id;
-    if (runScreen) disposeScreenCharts(runScreen);
-    runScreen = undefined;
-    output.replaceChildren(element('h2', undefined, t('Saved run result')));
-    if (run.failure) output.append(element('p', 'notice', t(run.failure.message)));
-    for (const warning of run.result?.warnings ?? []) output.append(element('p', 'notice', warning));
-    if (run.result && run.status !== 'failed') {
-      const results = new Map(Object.entries(run.result.outputs).map(([key, table]) => [key, {
-        columns: table.schema.map((column) => ({ name: column.name, type: column.type })),
-        rows: table.rows.map((row) => Object.fromEntries(table.schema.map((column, index) => [column.name, row[index]]))),
-      }]));
-      runScreen = renderScreen(app.doc.ui, results);
-      output.append(runScreen);
-      mountScreenCharts(runScreen);
+    runNotices.replaceChildren();
+    if (run.failure) runNotices.append(element('p', 'notice', t(run.failure.message)));
+    for (const warning of run.result?.warnings ?? []) runNotices.append(element('p', 'notice', warning));
+    if (run.status === 'failed' && lastSuccessfulRun && runScreen) {
+      runScreen.dataset.stale = 'true';
+      runNotices.append(element('p', 'notice', t('This run failed. The dimmed values below are from the last displayed successful run ({date}). Your settings are retained.', { date: lastSuccessfulRun.startedAt })));
+      const failedInspect = inspectRun(run);
+      failedInspect.querySelector('summary')!.textContent = t('Inspect · Failed run attempt');
+      runInspect.replaceChildren(inspectRun(lastSuccessfulRun), failedInspect); return;
     }
-    output.append(inspectRun(run));
+    if (runScreen) disposeScreenCharts(runScreen);
+    const results = new Map(Object.entries(run.status === 'failed' ? {} : run.result?.outputs ?? {}).map(([key, table]) => [key, {
+      columns: table.schema.map((column) => ({ name: column.name, type: column.type })),
+      rows: table.rows.map((row) => Object.fromEntries(table.schema.map((column, index) => [column.name, row[index]]))),
+    }]));
+    if (runScreen) refreshScreenResults(runScreen, app.doc.ui, results);
+    else { runScreen = renderScreen(app.doc.ui, results, embeddedControls); screenHost.append(runScreen); }
+    delete runScreen.dataset.stale;
+    lastSuccessfulRun = run.result !== undefined && run.status !== 'failed' ? run : undefined;
+    mountScreenCharts(runScreen);
+    runInspect.replaceChildren(inspectRun(run));
   };
   async function loadHistory(initial: boolean): Promise<void> {
     try {
@@ -540,31 +562,42 @@ function showRunWorkspace(app: LibraryApp): void {
             for (const choice of param.options) { const option = element('option', undefined, choice.label); option.value = choice.value; select.append(option); }
             select.value = value === undefined ? '' : String(value); readers.set(param.key, () => select.value); input = select;
           } else if (param.type === 'boolean') {
-            const select = element('select');
+            const select = element('select'); select.required = true;
             for (const choice of ['true', 'false']) { const option = element('option', undefined, t(choice === 'true' ? 'Yes' : 'No')); option.value = choice; select.append(option); }
             select.value = String(value ?? false); readers.set(param.key, () => select.value === 'true'); input = select;
           } else {
             const field = element('input'); field.type = param.type === 'number' ? 'number' : param.type === 'date' ? 'date' : 'text';
-            field.value = value === undefined ? '' : String(value); field.required = true;
+            field.value = value === undefined ? '' : String(value); field.required = param.type !== 'text';
             if (param.type === 'number') { field.step = param.step === undefined ? 'any' : String(param.step); if (param.min !== undefined) field.min = String(param.min); if (param.max !== undefined) field.max = String(param.max); }
             readers.set(param.key, () => param.type === 'number' ? Number(field.value) : field.value); input = field;
           }
           if (draft?.params && Object.hasOwn(draft.params, param.key)) input.value = draft.params[param.key]!;
-          paramInputs.set(param.key, input); input.addEventListener('input', rememberDraft); input.addEventListener('change', rememberDraft);
+          paramInputs.set(param.key, input); input.addEventListener('input', () => { rememberDraft(); embeddedControls.sync(); }); input.addEventListener('change', () => { rememberDraft(); embeddedControls.sync(); });
           inputs.push(input); label.append(input); controls.insertBefore(label, runButton);
         }
       }
       settingsReady = true;
+      if (!runScreen) { runScreen = renderScreen(app.doc.ui, new Map(), embeddedControls); screenHost.append(runScreen); }
       history.replaceChildren(element('h3', undefined, t('Recent runs')));
       if (!response.runs.length) history.append(element('p', 'field-help', t('No saved runs yet.')));
       for (const run of response.runs) history.append(button(`${run.startedAt} · ${statusText(run.status)}`, () => display(run), 'button button-secondary'));
-      if (initial && response.runs[0]) display(response.runs.find((run) => run.id === selectedRunId) ?? response.runs[0]);
+      if (initial && response.runs[0]) {
+        const latest = response.runs.find((run) => run.id === selectedRunId) ?? response.runs[0];
+        if (latest.status === 'failed') {
+          const previous = response.runs.filter((run) => run.startedAt <= latest.startedAt).find((run) => run.appVersion === latest.appVersion && run.status !== 'failed' && run.result);
+          if (previous) display(previous);
+        }
+        display(latest);
+      } else if (initial && !response.runs.length) {
+        runNotices.replaceChildren(element('p', 'notice', t('This application has no saved run results yet. Choose settings and run it to see results.')));
+      }
       if (pending && response.runs.some((run) => run.id === pending!.runId)) clearPending();
       setBusy(false);
     } catch (error) { if (workspace.isConnected) showFailure(status, error); }
   }
   async function submit(retry: boolean): Promise<void> {
-    if (running) return;
+    if (running || !settingsReady) return;
+    if (!retry && (pending !== undefined || connectionRequired || connectionDirty || !embeddedControls.valid())) return;
     activeAppRuns++;
     try {
       if (!retry) { rememberDraft(); pending = { runId: resumeRunId ?? crypto.randomUUID(), params: Object.fromEntries([...readers].map(([key, read]) => [key, read()])) }; }

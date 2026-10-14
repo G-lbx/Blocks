@@ -20,7 +20,7 @@ const rows = [
   ['2026-01-03', 'MADEUP_C', '9'],
 ];
 const csv = ['date,code,price', ...rows.map((row) => row.join(','))].join('\n');
-type UploadResponse = { dataset: Dataset; preview: { columns: string[]; rows: string[][] } };
+type UploadResponse = { blankCounts: number[]; dataset: Dataset; preview: { columns: string[]; rows: string[][] } };
 
 test('uploads API, profile listing and restart persistence using invented data', async (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'blocks-uploads-test-'));
@@ -84,6 +84,13 @@ test('uploads API, profile listing and restart persistence using invented data',
   assert.deepEqual(uploaded.dataset.fields.map(({ name, type }) => [name, type]), [['date', 'date'], ['code', 'text'], ['price', 'number']]);
   assert.deepEqual(uploaded.preview, { columns: ['date', 'code', 'price'], rows });
 
+  assert.deepEqual(uploaded.blankCounts, [0, 0, 0]);
+  const blanks = await post('filename=invented-blanks.csv&profile=blank_counts', 'code,amount,note\nMADEUP_A,0,\nMADEUP_B,,"   "\nMADEUP_C,5,hello');
+  assert.equal(blanks.status, 201);
+  const withBlanks = await blanks.json() as UploadResponse;
+  assert.deepEqual(withBlanks.blankCounts, [0, 1, 2]);
+  assert.equal(withBlanks.preview.rows[0]?.[1], '0');
+
   const many = await post('filename=six.csv', `${csv}\n${rows.map((row) => row.join(',')).join('\n')}`);
   assert.equal(many.status, 201);
   const six = await many.json() as UploadResponse;
@@ -123,7 +130,7 @@ test('uploads API, profile listing and restart persistence using invented data',
   assert.equal((await oversized.json()).error.code, 'FILE_TOO_LARGE');
 
   const stored = join(directory, 'uploads');
-  assert.equal(readdirSync(stored).length, 3, 'only successful uploads are stored, with no temporary files');
+  assert.equal(readdirSync(stored).length, 4, 'only successful uploads are stored, with no temporary files');
   writeFileSync(join(stored, 'corrupt.json'), '{broken');
   writeFileSync(join(stored, 'invalid.json'), JSON.stringify({ dataset: { id: 'user:bad' }, rows: [], profile: 'alice' }));
   resetUploadsForTests();

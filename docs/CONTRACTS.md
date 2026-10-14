@@ -446,6 +446,20 @@ export async function setState(appId: string, profile: string, v: Record<string,
   preference controls. Theme and language persist in browser local storage.
   The four existing theme names and shared CSS variables are unchanged.
 
+### Runtime controls and local upload previews — 2026-10-14
+
+- Saved manual and scheduled runs support the existing `ai` compute step through
+  the configured platform model. `runSavedApplication` accepts optional typed
+  `model` injection for offline checks. Existing AI budgets and `on_error` policies
+  apply; reasoning options are unchanged.
+- Embedded parameter controls share the application's draft settings with the top
+  form. Reruns update result elements without replacing controls. Failed runs keep
+  an explicitly labelled, dimmed prior successful result where available.
+- Upload responses add `blankCounts`, ordered like `dataset.fields`. The chat shows
+  up to five preview rows locally, with bounded columns/cell lengths. Preview rows
+  are excluded from chat requests and browser session storage; old previews may
+  expire from the bounded in-memory cache. The app document format is unchanged.
+
 ## 5. Adding a route without touching anyone else's file
 
 `src/api/index.ts` imports one file per area. You edit only your own.

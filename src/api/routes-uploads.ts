@@ -53,7 +53,8 @@ uploadRouter.post('/api/uploads', sameOrigin, raw({ type: () => true, limit: '20
   }
   saveUpload(dataset, rows, datasetProfile(request, request.query.profile));
   addUpload(dataset, rows);
-  response.status(201).json({ dataset, preview: { columns: dataset.fields.map((field) => field.name), rows: rows.slice(0, 5) } });
+  const blankCounts = dataset.fields.map((_, index) => rows.reduce((total, row) => total + (row[index] === undefined || row[index] === null || row[index]!.trim() === '' ? 1 : 0), 0));
+  response.status(201).json({ dataset, blankCounts, preview: { columns: dataset.fields.map((field) => field.name), rows: rows.slice(0, 5) } });
 });
 
 const handleError: ErrorRequestHandler = (error: unknown, _request, response, next) => {

@@ -1,7 +1,9 @@
-import { t, statusText } from './i18n.ts';
+import { uploadCard, readUploadPacket, rememberUploadPreview, metadataChatState, chatRequestBody, type UploadMetadata, type UploadPreview } from './upload-preview.ts';
+import { t } from './i18n.ts';
 import { readChatStream, type ChatEvent } from './chat-stream.ts';
 
-type Upload = { id: string; name: string; rowCount?: number; fields: { name: string; type: string }[] };
+type Upload = UploadMetadata;
+const previews = new Map<string, UploadPreview>();
 type Message = { role: 'user' | 'assistant'; text?: string; system?: boolean; files?: Upload[]; built?: Extract<ChatEvent, { kind: 'built' }>; draftId?: string };
 type State = { conversationId?: string; messages: Message[]; input: string; attachments: Upload[]; pending?: boolean };
 const key = 'blocks:chat:v1';
@@ -11,7 +13,7 @@ try {
   if (stored) {
     const saved = JSON.parse(stored) as State;
     if (Array.isArray(saved.messages) && typeof saved.input === 'string' && Array.isArray(saved.attachments)) {
-      state = saved;
+      state = metadataChatState(saved);
       if (state.pending) state.messages.push({ role: 'assistant', text: 'The connection ended before completion was confirmed. Check My Apps before trying again.', system: true });
       state.pending = false;
     }
@@ -23,7 +25,7 @@ let progress = '';
 let error = '';
 let view: HTMLElement | undefined;
 let navigate: ((path: string) => void) | undefined;
-const save = () => { try { sessionStorage.setItem(key, JSON.stringify({ ...state, messages: state.messages.slice(-60) })); } catch { /* Keep the open conversation usable. */ } };
+const save = () => { try { sessionStorage.setItem(key, JSON.stringify(metadataChatState(state))); } catch { /* Keep the open conversation usable. */ } };
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, className?: string): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag); if (text !== undefined) el.textContent = text; if (className) el.className = className; return el;
 }
@@ -34,11 +36,7 @@ function link(label: string, path: string): HTMLAnchorElement {
   const el = node('a', t(label), 'button button-primary'); el.href = path;
   el.addEventListener('click', (event) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); navigate?.(path); } }); return el;
 }
-function uploadSummary(file: Upload): HTMLElement {
-  const el = node('details', undefined, 'chat-file'); el.append(node('summary', file.name));
-  el.append(node('p', t('{count} rows · {columns} columns', { count: file.rowCount ?? '—', columns: file.fields.length }), 'field-help'));
-  const list = node('ul'); for (const field of file.fields.slice(0, 200)) list.append(node('li', `${field.name} · ${statusText(field.type)}`)); el.append(list); return el;
-}
+function uploadSummary(file: Upload): HTMLElement { return uploadCard(file, previews.get(file.id)); }
 function redraw(): void { if (view?.isConnected && /^\/chat\/?$/.test(location.pathname)) draw(); }
 function draw(): void {
   if (!view) return;
@@ -47,7 +45,7 @@ function draw(): void {
   const section = node('section', undefined, 'chat-screen');
   const heading = node('header', undefined, 'page-heading');
   const title = node('div'); title.append(node('p', 'BLOCKS', 'eyebrow'), node('h1', t('Create app')));
-  const fresh = button('New conversation', () => { state = { messages: [], input: '', attachments: [] }; progress = ''; error = ''; save(); redraw(); document.getElementById('chat-message')?.focus(); });
+  const fresh = button('New conversation', () => { previews.clear(); state = { messages: [], input: '', attachments: [] }; progress = ''; error = ''; save(); redraw(); document.getElementById('chat-message')?.focus(); });
   fresh.disabled = !!active || uploading; heading.append(title, fresh); section.append(heading);
   if (!state.messages.length) {
     const welcome = node('div', undefined, 'chat-welcome');
@@ -82,7 +80,7 @@ function draw(): void {
   const attachments = node('div', undefined, 'chat-attachments');
   for (const file of state.attachments) {
     const item = node('div', undefined, 'chat-attachment'); item.append(uploadSummary(file));
-    const remove = button('Remove attachment', () => { state.attachments = state.attachments.filter((upload) => upload.id !== file.id); save(); redraw(); }); remove.disabled = !!active || uploading; item.append(remove); attachments.append(item);
+    const remove = button('Remove attachment', () => { previews.delete(file.id); state.attachments = state.attachments.filter((upload) => upload.id !== file.id); save(); redraw(); }); remove.disabled = !!active || uploading; item.append(remove); attachments.append(item);
   }
   const fileInput = node('input'); fileInput.type = 'file'; fileInput.multiple = true; fileInput.accept = '.csv,.tsv,.xlsx,.xls,.xlsm'; fileInput.hidden = true;
   fileInput.addEventListener('change', () => { if (fileInput.files) void uploadFiles(Array.from(fileInput.files)); });
@@ -124,8 +122,9 @@ async function uploadFiles(files: File[]): Promise<void> {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error?.message ?? 'The file could not be uploaded. Try again.');
-      const { id, name, fields, rowCount } = result.dataset as Upload;
-      state.attachments.push({ id, name, fields, ...(rowCount === undefined ? {} : { rowCount }) }); save();
+      const { upload, preview } = readUploadPacket(result);
+      if (preview) rememberUploadPreview(previews, upload.id, preview);
+      state.attachments.push(upload); save();
     }
   } catch (cause) { error = cause instanceof Error && !(cause instanceof TypeError) && cause.name !== 'TimeoutError' ? cause.message : 'The file could not be uploaded. Try again.'; }
   finally { uploading = false; redraw(); }
@@ -142,7 +141,7 @@ async function submit(): Promise<void> {
     await ready();
     const response = await fetch('/api/chat', { method: 'POST', credentials: 'same-origin', signal: controller.signal,
       headers: { 'Content-Type': 'application/json', 'X-Blocks-Request': '1' },
-      body: JSON.stringify({ message, ...(previous ? { conversationId: previous } : {}), ...(files.length ? { uploads: files.map((file) => file.id) } : {}) }),
+      body: chatRequestBody(message, files, previous),
     });
     if (!response.ok) { const body = await response.json(); throw new Error(body.error?.message ?? 'The chat could not be reached. Please try again.'); }
     if (!response.body || !response.headers.get('content-type')?.includes('text/event-stream')) throw new Error('The chat could not be reached. Please try again.');

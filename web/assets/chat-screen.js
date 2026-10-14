@@ -1,5 +1,7 @@
-import { t, statusText } from "./i18n.js";
+import { uploadCard, readUploadPacket, rememberUploadPreview, metadataChatState, chatRequestBody } from "./upload-preview.js";
+import { t } from "./i18n.js";
 import { readChatStream } from "./chat-stream.js";
+const previews = new Map();
 const key = 'blocks:chat:v1';
 let state = { messages: [], input: '', attachments: [] };
 try {
@@ -7,7 +9,7 @@ try {
     if (stored) {
         const saved = JSON.parse(stored);
         if (Array.isArray(saved.messages) && typeof saved.input === 'string' && Array.isArray(saved.attachments)) {
-            state = saved;
+            state = metadataChatState(saved);
             if (state.pending)
                 state.messages.push({ role: 'assistant', text: 'The connection ended before completion was confirmed. Check My Apps before trying again.', system: true });
             state.pending = false;
@@ -22,7 +24,7 @@ let error = '';
 let view;
 let navigate;
 const save = () => { try {
-    sessionStorage.setItem(key, JSON.stringify({ ...state, messages: state.messages.slice(-60) }));
+    sessionStorage.setItem(key, JSON.stringify(metadataChatState(state)));
 }
 catch { /* Keep the open conversation usable. */ } };
 function node(tag, text, className) {
@@ -48,16 +50,7 @@ function link(label, path) {
     } });
     return el;
 }
-function uploadSummary(file) {
-    const el = node('details', undefined, 'chat-file');
-    el.append(node('summary', file.name));
-    el.append(node('p', t('{count} rows · {columns} columns', { count: file.rowCount ?? '—', columns: file.fields.length }), 'field-help'));
-    const list = node('ul');
-    for (const field of file.fields.slice(0, 200))
-        list.append(node('li', `${field.name} · ${statusText(field.type)}`));
-    el.append(list);
-    return el;
-}
+function uploadSummary(file) { return uploadCard(file, previews.get(file.id)); }
 function redraw() { if (view?.isConnected && /^\/chat\/?$/.test(location.pathname))
     draw(); }
 function draw() {
@@ -69,7 +62,7 @@ function draw() {
     const heading = node('header', undefined, 'page-heading');
     const title = node('div');
     title.append(node('p', 'BLOCKS', 'eyebrow'), node('h1', t('Create app')));
-    const fresh = button('New conversation', () => { state = { messages: [], input: '', attachments: [] }; progress = ''; error = ''; save(); redraw(); document.getElementById('chat-message')?.focus(); });
+    const fresh = button('New conversation', () => { previews.clear(); state = { messages: [], input: '', attachments: [] }; progress = ''; error = ''; save(); redraw(); document.getElementById('chat-message')?.focus(); });
     fresh.disabled = !!active || uploading;
     heading.append(title, fresh);
     section.append(heading);
@@ -133,7 +126,7 @@ function draw() {
     for (const file of state.attachments) {
         const item = node('div', undefined, 'chat-attachment');
         item.append(uploadSummary(file));
-        const remove = button('Remove attachment', () => { state.attachments = state.attachments.filter((upload) => upload.id !== file.id); save(); redraw(); });
+        const remove = button('Remove attachment', () => { previews.delete(file.id); state.attachments = state.attachments.filter((upload) => upload.id !== file.id); save(); redraw(); });
         remove.disabled = !!active || uploading;
         item.append(remove);
         attachments.append(item);
@@ -219,8 +212,10 @@ async function uploadFiles(files) {
             const result = await response.json();
             if (!response.ok)
                 throw new Error(result.error?.message ?? 'The file could not be uploaded. Try again.');
-            const { id, name, fields, rowCount } = result.dataset;
-            state.attachments.push({ id, name, fields, ...(rowCount === undefined ? {} : { rowCount }) });
+            const { upload, preview } = readUploadPacket(result);
+            if (preview)
+                rememberUploadPreview(previews, upload.id, preview);
+            state.attachments.push(upload);
             save();
         }
     }
@@ -259,7 +254,7 @@ async function submit() {
         await ready();
         const response = await fetch('/api/chat', { method: 'POST', credentials: 'same-origin', signal: controller.signal,
             headers: { 'Content-Type': 'application/json', 'X-Blocks-Request': '1' },
-            body: JSON.stringify({ message, ...(previous ? { conversationId: previous } : {}), ...(files.length ? { uploads: files.map((file) => file.id) } : {}) }),
+            body: chatRequestBody(message, files, previous),
         });
         if (!response.ok) {
             const body = await response.json();
