@@ -7,6 +7,7 @@ import { specRouter } from './api/routes-spec.ts';
 import { skillRouter } from './api/routes-skill.ts';
 import { chatRouter } from './api/routes-chat.ts';
 import { uploadRouter } from './api/routes-uploads.ts';
+import { dataRoutes } from './api/routes-data.ts';
 import { validateRouter } from './api/routes-validate.ts';
 import { isSupportedNodeVersion } from '../scripts/runtime.mjs';
 import { appRoutes } from './api/routes-apps.ts';
@@ -111,6 +112,7 @@ function main(): void {
   app.use(chatRouter);
   app.use(validateRouter);
   app.use(uploadRouter);
+  app.use(...dataRoutes);
   app.use(...appRoutes);
 
   app.use((_request, response) => {
