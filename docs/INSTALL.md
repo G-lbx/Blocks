@@ -95,6 +95,44 @@ and saving; it does not enable tasks or establish that data is available.
 If storage is unavailable, My Apps reports the failure instead of displaying
 an empty library. The home page and `/health` remain available.
 
+## Appearance and language
+
+Use the **Theme** and **Language** selectors in the page header. The four themes
+are Daylight, Night, Paper and Desk. English and 中文 apply to the platform's
+navigation, controls, statuses, chart controls and examples. Preferences persist
+in this browser and synchronize across tabs on the same origin. If browser
+storage is unavailable, they still work for the current page.
+
+App names, document-defined labels, data values and AI replies keep their original
+content. Write in Chinese or English to have the builder reply in that language.
+Technical diagnostics retain their original details. During an active application
+run, the body language updates after completion so that changing language does
+not interrupt the run or discard its result.
+
+## Build an app in chat
+
+Choose **Create app**, or open `/chat`. Describe the application and answer any
+follow-up questions. A successful build shows **Open app** and saves the app to
+this browser's My Apps library. Further requests in the same conversation update
+that app. A failed build can provide a link to a retained draft.
+
+Use **Attach files** or drag CSV, TSV or Excel files into the page: up to five
+files per message, each at most 20 MiB. Only metadata (names, columns, types and
+counts) is attached to the builder request; file rows stay in the workspace.
+Use uploads instead of pasting data rows into messages. Uploaded datasets also
+appear in Data and the app's connection choices for this browser profile.
+
+Enter sends, Shift+Enter adds a line, and **Stop** cancels waiting for the current
+request. If a connection ends unexpectedly, check My Apps before sending again:
+the app may already have been saved. There is no automatic resend. **New
+conversation** starts another app. The current transcript and draft input are
+stored per browser tab; server conversations expire after an hour of inactivity
+or a server restart. Saved applications persist independently.
+
+Chat uses the existing configured AI service. Without its server-side credential,
+the UI reports that AI is not configured; it does not generate a fake app. See
+`.env.example` for configuration names. Do not enter service keys in chat.
+
 ## Development checks
 
 With Node.js 24.11.0 or later active, install dependencies after pulling team
@@ -106,10 +144,10 @@ npm run verify
 npm run test:storage
 ```
 
-`npm run verify` runs source/frontend type checking, a browser-asset freshness
-check, the team's tests, startup acceptance and My Apps acceptance in order,
-stopping if a command fails. Storage
-acceptance remains a separate command. These checks do not install dependencies
+`npm run verify` runs the dependency guard, source/frontend type checking and
+the team's tests in order, stopping if a command fails. Run `npm run check:web`,
+`npm run test:startup`, `npm run test:apps` and `npm run test:storage` separately.
+These checks do not install dependencies
 or contact external services. Stop and inspect any failure before continuing.
 
 `npm run test:startup` can also run independently. It checks runtime selection,
@@ -123,8 +161,9 @@ configuration in `scripts/tsconfig.web.json`. Keep the existing dependencies and
 scripts when adding packages. After changing a browser entry or its renderer, run
 `npm run build:web` with development dependencies already installed, and commit
 all generated files in `web/assets/` alongside the source. `npm run check:web`
-checks the four application modules (`app`, `screen-elements`, `screen-example`,
-`charts`), the ECharts browser distribution and its license and notice files.
+checks the ten application modules (`app`, `screen-elements`, `screen-example`,
+`charts`, `compare`, `data-screen`, `i18n`, `preferences`, `chat-stream` and
+`chat-screen`), the ECharts browser distribution and its license and notice files.
 The build uses native browser modules and the existing TypeScript compiler,
 rewriting local `.ts` imports to `.js`. It copies the already-installed, declared
 ECharts version; it installs and downloads nothing. It does not replace type
@@ -138,6 +177,18 @@ static pages, process restart persistence and storage failures. It installs
 nothing, makes no external service requests, stops at the first failure and
 retains failed evidence for inspection. The browser acceptance flow is import,
 open, return to the list, refresh and open again.
+
+`npm run test:workspace` checks chat-to-library integration,
+follow-up revisions, browser profile separation, upload metadata boundaries,
+stream decoding and translation helpers. It uses an invented model, files and
+temporary database, rejects external fetches, and does not exercise the real AI
+service. It requires permission to listen on a loopback port.
+
+Manual acceptance for this change: switch all four themes with a chart open;
+switch English/中文 on My Apps, Data, chat and an app's run/compare views; refresh
+to check preference persistence; send a chat request, answer a question, attach a
+file, open the built app and request an update; check keyboard and narrow-screen
+layouts. Automated checks do not substitute for this visual acceptance.
 
 ## Screen elements — user-reported manual acceptance
 

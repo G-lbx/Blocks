@@ -6,6 +6,8 @@ import { getDraft, listDrafts, deleteDraft, getApp, listApps, saveApp, getState,
 import type { StoredApp } from '../platform/types.ts';
 import type { AppSummary, LibraryApp, LibraryErrorBody } from '../platform/library-types.ts';
 import { listDatasets } from '../data/index.ts';
+import { listUploads } from '../data/upload-store.ts';
+import { browserProfileId } from '../platform/browser-profile.ts';
 import { getConnectionSettings, saveConnectionSettings } from '../platform/connections.ts';
 import { exportApplication, exportFilename } from '../platform/export.ts';
 import { sameOrigin } from './same-origin.ts';
@@ -16,15 +18,6 @@ import { listExecutionAttempts } from '../platform/execution-store.ts';
 export const STUB = false;
 const router = express.Router();
 const cookieName = 'blocks_profile';
-const profilePattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-
-function profileCookie(request: Request): string | undefined {
-  const values = (request.headers.cookie ?? '').split(';')
-    .map((part) => part.trim()).filter((part) => part.startsWith(`${cookieName}=`));
-  if (values.length !== 1) return undefined;
-  const value = values[0]!.slice(cookieName.length + 1);
-  return profilePattern.test(value) ? value : undefined;
-}
 
 function fail(response: Response, status: number, code: string, message: string): void {
   const body: LibraryErrorBody = { error: { code, message } };
@@ -50,7 +43,7 @@ router.use(['/api/apps', '/api/drafts'], (_request, response, next) => {
   response.set('Cache-Control', 'no-store');
   next();
 }, sameOrigin, (request, response, next) => {
-  let profile = profileCookie(request);
+  let profile = browserProfileId(request);
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     if (!profile || request.get('X-Blocks-Request') !== '1') {
       fail(response, 403, 'PROFILE_REQUIRED', 'Open My Apps in this browser before continuing.');
@@ -199,8 +192,9 @@ router.get('/api/apps/:id/connection', async (request, response) => {
     if (!app || app.profile !== response.locals.profile) {
       fail(response, 404, 'APP_NOT_FOUND', 'This application is not in your library.'); return;
     }
-    // Catalogue metadata only; do not enumerate the shared upload registry across profiles.
-    const datasets = (await listDatasets()).filter((dataset) => dataset.source === 'tushare')
+    // Catalogue metadata only, scoped to this browser library.
+    const datasets = [...(await listDatasets()).filter((dataset) => dataset.source === 'tushare'),
+      ...listUploads(browserProfileId(request)!)]
       .map(({ id, name, fields }) => ({ id, name, fields }));
     response.json({ ...(await getConnectionSettings(app.id, app.profile)), datasets });
   } catch { fail(response, 503, 'CONNECTION_UNAVAILABLE', 'Data connection settings could not be loaded. Try again.'); }

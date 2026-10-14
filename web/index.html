@@ -12,34 +12,34 @@
     <script type="module" src="/assets/app.js"></script>
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip-link" href="#main" data-i18n="Skip to content">Skip to content</a>
     <header class="site-header">
-      <a class="brand" href="/apps" aria-label="Blocks home"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>Blocks</a>
-      <a class="text-button data-nav-link" href="/data">Data</a>
-      <span class="workspace-label">Your workspace</span>
+      <a class="brand" href="/apps" aria-label="Blocks home" data-i18n-aria-label="Blocks home"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>Blocks</a>
+      <a class="text-button data-nav-link" href="/data" data-i18n="Data">Data</a>
+      <div class="preferences" data-preferences></div>
     </header>
     <div class="workspace">
-      <nav class="sidebar" aria-label="Main navigation">
-        <p class="nav-label">WORKSPACE</p>
-        <a class="nav-item" href="/apps" aria-current="page"><span class="nav-symbol" aria-hidden="true">▦</span>My Apps</a>
-        <p class="sidebar-note">Small apps.<br>A space of your own.</p>
+      <nav class="sidebar" aria-label="Main navigation" data-i18n-aria-label="Main navigation">
+        <p class="nav-label" data-i18n="WORKSPACE">WORKSPACE</p><a class="nav-item" href="/chat"><span aria-hidden="true">✦</span><span data-i18n="Create app">Create app</span></a>
+        <a class="nav-item" href="/apps" aria-current="page"><span class="nav-symbol" aria-hidden="true">▦</span><span data-i18n="My Apps">My Apps</span></a>
+        <p class="sidebar-note"><span data-i18n="Small apps.">Small apps.</span><br><span data-i18n="A space of your own.">A space of your own.</span></p>
       </nav>
       <main id="main" tabindex="-1">
         <div id="announcements" aria-live="polite" aria-atomic="true"></div>
-        <div id="view"><p class="loading-message" role="status">Loading your apps…</p></div>
-        <noscript><div class="notice">Turn on JavaScript in your browser to open and import apps.</div></noscript>
+        <div id="view"><p class="loading-message" role="status" data-i18n="Loading your apps…">Loading your apps…</p></div>
+        <noscript><div class="notice" data-i18n="Turn on JavaScript in your browser to open and import apps.">Turn on JavaScript in your browser to open and import apps.</div></noscript>
       </main>
     </div>
     <dialog id="import-dialog" aria-labelledby="import-title" aria-describedby="import-description">
       <form id="import-form">
-        <div class="dialog-heading"><div><p class="eyebrow">ADD TO YOUR LIBRARY</p><h2 id="import-title">Import an app</h2></div><button class="icon-button" id="close-import" type="button" aria-label="Close import">×</button></div>
-        <p id="import-description" class="muted">Choose a Blocks app file. We will check it before adding it to your library.</p>
-        <label class="file-label" for="app-file"><span class="file-symbol" aria-hidden="true">↥</span><strong>Choose an app file</strong><span class="muted">JSON file · Up to 1 MB</span></label>
+        <div class="dialog-heading"><div><p class="eyebrow" data-i18n="ADD TO YOUR LIBRARY">ADD TO YOUR LIBRARY</p><h2 id="import-title" data-i18n="Import an app">Import an app</h2></div><button class="icon-button" id="close-import" type="button" aria-label="Close import" data-i18n-aria-label="Close import">×</button></div>
+        <p id="import-description" class="muted" data-i18n="Choose a Blocks app file. We will check it before adding it to your library.">Choose a Blocks app file. We will check it before adding it to your library.</p>
+        <label class="file-label" for="app-file"><span class="file-symbol" aria-hidden="true">↥</span><strong data-i18n="Choose an app file">Choose an app file</strong><span class="muted" data-i18n="JSON file · Up to 1 MB">JSON file · Up to 1 MB</span></label>
         <input id="app-file" name="app-file" type="file" accept=".json,application/json" aria-describedby="file-description">
-        <p id="file-description" class="field-help">Choose an app document, rather than a spreadsheet.</p>
-        <details class="paste-option"><summary>Or paste an app document</summary><label class="field-label" for="app-content">App document</label><textarea id="app-content" name="app-content" rows="8" spellcheck="false" placeholder="Paste your app document here" aria-describedby="paste-description"></textarea><p id="paste-description" class="field-help">Pasting content replaces the selected file. Up to 1 MB.</p></details>
+        <p id="file-description" class="field-help" data-i18n="Choose an app document, rather than a spreadsheet.">Choose an app document, rather than a spreadsheet.</p>
+        <details class="paste-option"><summary data-i18n="Or paste an app document">Or paste an app document</summary><label class="field-label" for="app-content" data-i18n="App document">App document</label><textarea id="app-content" name="app-content" rows="8" spellcheck="false" placeholder="Paste your app document here" data-i18n-placeholder="Paste your app document here" aria-describedby="paste-description"></textarea><p id="paste-description" class="field-help" data-i18n="Pasting content replaces the selected file. Up to 1 MB.">Pasting content replaces the selected file. Up to 1 MB.</p></details>
         <div id="import-feedback" aria-live="polite" aria-atomic="true"></div>
-        <div class="dialog-actions"><button class="button button-secondary" id="cancel-import" type="button">Cancel</button><button class="button button-primary" id="submit-import" type="submit">Import app</button></div>
+        <div class="dialog-actions"><button class="button button-secondary" id="cancel-import" type="button" data-i18n="Cancel">Cancel</button><button class="button button-primary" id="submit-import" type="submit" data-i18n="Import app">Import app</button></div>
       </form>
     </dialog>
   </body>

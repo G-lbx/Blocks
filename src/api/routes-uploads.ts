@@ -4,18 +4,15 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, extname, join } from 'node:path';
 import { sameOrigin } from './same-origin.ts';
+import { datasetProfile } from '../platform/browser-profile.ts';
 import { registerUpload } from '../data/file-upload.ts';
 import { addUpload } from '../data/catalogue.ts';
 import { listUploads, saveUpload } from '../data/upload-store.ts';
 
 export const uploadRouter = Router();
 
-function profileOf(value: unknown): string {
-  return typeof value === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(value) ? value : 'default';
-}
-
 uploadRouter.get('/api/uploads', (request, response) => {
-  response.json({ datasets: listUploads(profileOf(request.query.profile)) });
+  response.json({ datasets: listUploads(datasetProfile(request, request.query.profile)) });
 });
 
 uploadRouter.post('/api/uploads', sameOrigin, raw({ type: () => true, limit: '20mb' }), async (request, response) => {
@@ -54,7 +51,7 @@ uploadRouter.post('/api/uploads', sameOrigin, raw({ type: () => true, limit: '20
     response.status(400).json({ error: { code: 'NO_COLUMNS', message: 'The file must have column headers.' } });
     return;
   }
-  saveUpload(dataset, rows, profileOf(request.query.profile));
+  saveUpload(dataset, rows, datasetProfile(request, request.query.profile));
   addUpload(dataset, rows);
   response.status(201).json({ dataset, preview: { columns: dataset.fields.map((field) => field.name), rows: rows.slice(0, 5) } });
 });

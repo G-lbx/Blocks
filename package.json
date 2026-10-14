@@ -22,6 +22,7 @@
     "test:storage": "node scripts/test-storage.mjs",
     "test:startup": "node scripts/startup-acceptance.mjs",
     "test:apps": "node scripts/test-apps.mjs",
+    "test:workspace": "node scripts/workspace-acceptance.ts",
     "build:web": "node scripts/build-web.mjs",
     "check:web": "node scripts/build-web.mjs --check",
     "typecheck": "tsc --noEmit && npm run typecheck:web",

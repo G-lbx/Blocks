@@ -1,3 +1,4 @@
+import { t, locale, statusText } from "./i18n.js";
 import { renderChart } from "./charts.js";
 export { mountScreenCharts, disposeScreenCharts } from "./charts.js";
 const tones = new Set(['default', 'positive', 'negative', 'warning', 'muted']);
@@ -23,7 +24,7 @@ function scalar(value) {
     if (typeof value === 'string' || typeof value === 'bigint')
         return String(value);
     if (typeof value === 'boolean')
-        return value ? 'Yes' : 'No';
+        return value ? t('Yes') : t('No');
     if (typeof value === 'number')
         return Number.isFinite(value) ? String(value) : '—';
     return '—';
@@ -46,7 +47,7 @@ export function formatScreenValue(value, format = 'text') {
         }
         return scalar(value);
     }
-    const result = new Intl.NumberFormat('en', {
+    const result = new Intl.NumberFormat(locale(), {
         minimumFractionDigits: format === 'money' ? 2 : 0,
         maximumFractionDigits: format === 'integer' ? 0 : 2,
     }).format(value);
@@ -81,7 +82,7 @@ function panel(definition, kind, headingLevel) {
 function heading(value, level) {
     return node(`h${Math.min(6, Math.max(2, level))}`, 'screen-heading', value);
 }
-function unavailable(message = 'This information is not available yet.') {
+function unavailable(message = t('This information is not available yet.')) {
     return node('p', 'screen-empty', message);
 }
 function resultFor(definition, results) {
@@ -93,7 +94,7 @@ function hasColumns(result, names) {
 }
 function metric(definition, results) {
     const target = panel(definition, 'metric', 2);
-    target.append(node('p', 'screen-metric-label', text(definition, 'label') ?? 'Value'));
+    target.append(node('p', 'screen-metric-label', text(definition, 'label') ?? t('Value')));
     const result = resultFor(definition, results);
     const valueColumn = text(definition, 'value');
     const changeColumn = text(definition, 'change');
@@ -102,7 +103,7 @@ function metric(definition, results) {
         return target;
     }
     if (result.rows.length > 1) {
-        target.append(unavailable('A single value is needed here, but this result contains several rows.'));
+        target.append(unavailable(t('A single value is needed here, but this result contains several rows.')));
         return target;
     }
     const row = result.rows[0];
@@ -121,7 +122,7 @@ function metric(definition, results) {
         const direction = typeof change === 'number' && Number.isFinite(change) ? Math.sign(change) : 0;
         if (direction !== 0)
             delta.dataset.direction = direction > 0 ? 'up' : 'down';
-        delta.append(node('span', undefined, direction > 0 ? `Change: +${changeText}` : `Change: ${changeText}`));
+        delta.append(node('span', undefined, t('Change: {value}', { value: `${direction > 0 ? '+' : ''}${changeText}` })));
         target.append(delta);
     }
     return target;
@@ -135,19 +136,19 @@ function table(definition, results, headingLevel) {
         return target;
     }
     if (result.rows.length === 0) {
-        target.append(unavailable(text(definition, 'emptyHint') ?? 'There are no rows to show.'));
+        target.append(unavailable(text(definition, 'emptyHint') ?? t('There are no rows to show.')));
         return target;
     }
     const scroll = node('div', 'screen-table-scroll');
     scroll.tabIndex = 0;
     scroll.setAttribute('role', 'region');
-    scroll.setAttribute('aria-label', text(definition, 'title') ?? 'Results table');
+    scroll.setAttribute('aria-label', text(definition, 'title') ?? t('Results table'));
     const grid = node('table', 'screen-data-table');
-    const caption = node('caption', 'screen-visually-hidden', text(definition, 'title') ?? 'Results');
+    const caption = node('caption', 'screen-visually-hidden', text(definition, 'title') ?? t('Results'));
     const head = node('thead');
     const header = node('tr');
     for (const [index, column] of columns.entries()) {
-        const cell = node('th', undefined, text(column, 'label') ?? `Column ${index + 1}`);
+        const cell = node('th', undefined, text(column, 'label') ?? t('Column {number}', { number: index + 1 }));
         cell.scope = 'col';
         header.append(cell);
     }
@@ -164,11 +165,11 @@ function table(definition, results, headingLevel) {
     const status = node('span', 'screen-page-status');
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
-    const previous = node('button', 'button button-secondary', 'Previous');
-    const next = node('button', 'button button-secondary', 'Next');
+    const previous = node('button', 'button button-secondary', t('Previous'));
+    const next = node('button', 'button button-secondary', t('Next'));
     previous.type = next.type = 'button';
-    previous.setAttribute('aria-label', `Previous page: ${text(definition, 'title') ?? 'results'}`);
-    next.setAttribute('aria-label', `Next page: ${text(definition, 'title') ?? 'results'}`);
+    previous.setAttribute('aria-label', t('Previous page: {title}', { title: text(definition, 'title') ?? t('Results') }));
+    next.setAttribute('aria-label', t('Next page: {title}', { title: text(definition, 'title') ?? t('Results') }));
     const draw = () => {
         const start = currentPage * pageSize;
         const rows = result.rows.slice(start, start + pageSize).map((row) => {
@@ -183,7 +184,7 @@ function table(definition, results, headingLevel) {
         body.replaceChildren(...rows);
         previous.disabled = currentPage === 0;
         next.disabled = currentPage === totalPages - 1;
-        status.textContent = `${start + 1}–${Math.min(start + pageSize, result.rows.length)} of ${result.rows.length}`;
+        status.textContent = t('{start}–{end} of {total}', { start: start + 1, end: Math.min(start + pageSize, result.rows.length), total: result.rows.length });
     };
     previous.addEventListener('click', () => {
         currentPage -= 1;
@@ -217,7 +218,7 @@ function list(definition, results, headingLevel) {
         return target;
     }
     if (result.rows.length === 0) {
-        target.append(unavailable(text(definition, 'emptyHint') ?? 'There are no items to show.'));
+        target.append(unavailable(text(definition, 'emptyHint') ?? t('There are no items to show.')));
         return target;
     }
     const groups = new Map();
@@ -244,7 +245,7 @@ function list(definition, results, headingLevel) {
                 link.href = href;
                 link.target = '_blank';
                 link.rel = 'noopener noreferrer';
-                link.setAttribute('aria-label', `${title} (opens in a new tab)`);
+                link.setAttribute('aria-label', t('{title} (opens in a new tab)', { title }));
                 titleElement.replaceChildren(link);
             }
             item.append(titleElement);
@@ -264,7 +265,7 @@ export function renderScreen(ui, results) {
     function render(id, ancestors, headingLevel) {
         const definition = definitions[id];
         if (!definition || ancestors.has(id) || remaining-- <= 0)
-            return unavailable('This part of the screen could not be displayed.');
+            return unavailable(t('This part of the screen could not be displayed.'));
         const path = new Set(ancestors).add(id);
         let target;
         switch (definition.type) {
@@ -280,7 +281,7 @@ export function renderScreen(ui, results) {
                 target.append(grid);
                 break;
             }
-            case 'Text':
+            case t('Text'):
                 target = definition.emphasis === 'heading'
                     ? heading(text(definition, 'text') ?? '', headingLevel)
                     : node('p', definition.emphasis === 'caption' ? 'screen-prose screen-caption' : 'screen-prose', text(definition, 'text') ?? '');
@@ -298,10 +299,10 @@ export function renderScreen(ui, results) {
             case 'List':
                 target = list(definition, results, headingLevel);
                 break;
-            case 'Chart':
+            case t('Chart'):
                 target = renderChart(definition, resultFor(definition, results), headingLevel);
                 break;
-            default: target = unavailable('This part of the app is not available yet.');
+            default: target = unavailable(t('This part of the app is not available yet.'));
         }
         target.dataset.elementId = id;
         target.dataset.elementType = String(definition.type);

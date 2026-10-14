@@ -1,3 +1,6 @@
+import { t, locale, statusText } from "./i18n.js";
+import { mountPreferences } from "./preferences.js";
+import { showChatScreen } from "./chat-screen.js";
 import { createComparePanel } from "./compare.js";
 import { showDataScreen } from "./data-screen.js";
 import { renderScreen, mountScreenCharts, disposeScreenCharts } from "./screen-elements.js";
@@ -14,7 +17,10 @@ const closeImport = requiredElement('close-import');
 const cancelImport = requiredElement('cancel-import');
 let renderSequence = 0;
 let runScreen;
+let selectedRunId;
 let importing = false;
+let activeAppRuns = 0;
+let refreshLanguageAfterRun = false;
 let returnAppId;
 let importOpener = null;
 class LibraryRequestError extends Error {
@@ -30,7 +36,7 @@ class LibraryRequestError extends Error {
 function requiredElement(id) {
     const found = document.getElementById(id);
     if (!found)
-        throw new Error('The page could not be opened. Please refresh and try again.');
+        throw new Error(t('The page could not be opened. Please refresh and try again.'));
     return found;
 }
 function element(tag, className, text) {
@@ -55,8 +61,8 @@ function appIcon(name) {
 function dateLabel(value) {
     const date = new Date(value);
     if (Number.isNaN(date.getTime()))
-        return 'Date unavailable';
-    return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' }).format(date);
+        return t('Date unavailable');
+    return new Intl.DateTimeFormat(locale(), { month: 'short', day: 'numeric', year: 'numeric' }).format(date);
 }
 function routeLink(text, path, className, appId) {
     const link = element('a', className, text);
@@ -88,18 +94,18 @@ async function request(path, options = {}, timeoutMs = 30_000) {
     }
     catch {
         throw new LibraryRequestError(options.method === 'POST'
-            ? path.endsWith('/run') ? 'The run could not be confirmed. Retry the same request or check run history.'
-                : path.endsWith('/connection') ? 'Saving could not be confirmed. Your draft is retained. Review latest saved settings before saving again.'
-                    : path.endsWith('/schedules') ? 'The task update could not be confirmed. Refresh tasks before trying again.'
-                        : 'The import could not be confirmed. Close this window and refresh your library before trying again.'
-            : 'We could not connect to your library. Please try again.');
+            ? path.endsWith('/run') ? t('The run could not be confirmed. Retry the same request or check run history.')
+                : path.endsWith('/connection') ? t('Saving could not be confirmed. Your draft is retained. Review latest saved settings before saving again.')
+                    : path.endsWith('/schedules') ? t('The task update could not be confirmed. Refresh tasks before trying again.')
+                        : t('The import could not be confirmed. Close this window and refresh your library before trying again.')
+            : t('We could not connect to your library. Please try again.'));
     }
     finally {
         window.clearTimeout(timeout);
     }
     if (!response.ok) {
         const error = body?.error;
-        throw new LibraryRequestError(typeof error?.message === 'string' ? error.message : 'Your request could not be completed. Please try again.', typeof error?.code === 'string' ? error.code : 'REQUEST_FAILED', Array.isArray(error?.issues) ? error.issues : []);
+        throw new LibraryRequestError(typeof error?.message === 'string' ? t(error.message) : t('Your request could not be completed. Please try again.'), typeof error?.code === 'string' ? error.code : 'REQUEST_FAILED', Array.isArray(error?.issues) ? error.issues : []);
     }
     return body;
 }
@@ -109,9 +115,9 @@ function issueDetails(issues, label) {
     const list = element('ul');
     for (const issue of issues) {
         const item = element('li');
-        item.append(element('span', undefined, issue.message));
+        item.append(element('span', undefined, t(issue.message)));
         if (issue.hint)
-            item.append(element('p', 'field-help', issue.hint));
+            item.append(element('p', 'field-help', t(issue.hint)));
         if (issue.pointer)
             item.append(element('span', 'issue-location', issue.pointer));
         list.append(item);
@@ -123,9 +129,9 @@ function showFailure(container, error) {
     const notice = element('div', 'notice');
     notice.tabIndex = -1;
     notice.setAttribute('role', 'alert');
-    notice.append(element('p', 'notice-title', error instanceof Error ? error.message : 'Something went wrong. Please try again.'));
+    notice.append(element('p', 'notice-title', error instanceof Error ? t(error.message) : t('Something went wrong. Please try again.')));
     if (error instanceof LibraryRequestError && error.issues.length > 0) {
-        notice.append(issueDetails(error.issues, 'See what needs to be changed'));
+        notice.append(issueDetails(error.issues, t('See what needs to be changed')));
     }
     container.replaceChildren(notice);
     notice.focus();
@@ -133,8 +139,10 @@ function showFailure(container, error) {
 function listHeading() {
     const header = element('header', 'page-heading');
     const text = element('div');
-    text.append(element('p', 'eyebrow', 'YOUR LIBRARY'), element('h1', undefined, 'My Apps'), element('p', undefined, 'A home for the apps you make your own.'));
-    header.append(text, button('＋ Import app', openImport));
+    text.append(element('p', 'eyebrow', t('YOUR LIBRARY')), element('h1', undefined, t('My Apps')), element('p', undefined, t('A home for the apps you make your own.')));
+    const actions = element('div', 'heading-actions');
+    actions.append(routeLink(t('Create app'), '/chat', 'button button-primary'), button(t('＋ Import app'), openImport, 'button button-secondary'));
+    header.append(text, actions);
     return header;
 }
 function focusPage(preferredId) {
@@ -154,37 +162,37 @@ function showLibrary(apps, drafts) {
         const illustration = element('div', 'empty-art');
         illustration.setAttribute('aria-hidden', 'true');
         illustration.append(element('span'), element('span', undefined, '+'));
-        empty.append(illustration, element('h2', undefined, 'Your next useful app starts here'), element('p', undefined, 'Have an app someone shared with you? Import it and keep it in your library.'), button('Import your first app', openImport));
+        empty.append(illustration, element('h2', undefined, t('Your next useful app starts here')), element('p', undefined, t('Have an app someone shared with you? Import it and keep it in your library.')), routeLink(t('Create app'), '/chat', 'button button-primary'), button(t('Import your first app'), openImport, 'button button-secondary'));
         view.append(empty);
         return;
     }
-    view.append(element('p', 'library-caption', `${apps.length} ${apps.length === 1 ? 'app' : 'apps'} in your library`));
+    view.append(element('p', 'library-caption', t('{count} apps in your library', { count: apps.length })));
     const grid = element('ul', 'app-grid');
     for (const app of apps) {
         const item = element('li');
         const card = routeLink('', `/apps/${encodeURIComponent(app.id)}`, 'app-card', app.id);
         card.dataset.appId = app.id;
-        card.setAttribute('aria-label', `Open ${app.name}`);
+        card.setAttribute('aria-label', t('Open {name}', { name: app.name }));
         card.append(appIcon(app.name), element('h2', undefined, app.name), element('p', undefined, app.description));
         const footer = element('div', 'app-card-footer');
         const arrow = element('span', 'open-arrow', '↗');
         arrow.setAttribute('aria-hidden', 'true');
-        footer.append(element('span', undefined, `Saved ${dateLabel(app.createdAt)}`), arrow);
+        footer.append(element('span', undefined, t('Saved {date}', { date: dateLabel(app.createdAt) })), arrow);
         card.append(footer);
         item.append(card);
         grid.append(item);
     }
     view.append(grid);
     if (drafts.length > 0) {
-        view.append(element('h2', undefined, 'Drafts'));
+        view.append(element('h2', undefined, t('Drafts')));
         const draftGrid = element('ul', 'app-grid');
         for (const draft of drafts) {
             const item = element('li');
             const card = element('article', 'app-card');
             const feedback = element('div');
-            card.append(element('span', 'saved-badge', 'Needs attention'), element('h2', undefined, draft.name), element('p', undefined, draft.reason), element('p', 'library-caption', `Saved ${dateLabel(draft.createdAt)}`));
+            card.append(element('span', 'saved-badge', t('Needs attention')), element('h2', undefined, draft.name), element('p', undefined, draft.reason), element('p', 'library-caption', t('Saved {date}', { date: dateLabel(draft.createdAt) })));
             const actions = element('div', 'app-card-footer');
-            const download = button('Download details', () => {
+            const download = button(t('Download details'), () => {
                 download.disabled = true;
                 void (async () => {
                     try {
@@ -204,7 +212,7 @@ function showLibrary(apps, drafts) {
                     }
                 })();
             }, 'button button-secondary');
-            const remove = button('Delete', () => {
+            const remove = button(t('Delete'), () => {
                 remove.disabled = true;
                 void (async () => {
                     try {
@@ -226,14 +234,14 @@ function showLibrary(apps, drafts) {
     }
 }
 function showApp(app) {
-    const back = routeLink('← Back to My Apps', '/apps', 'text-button detail-back');
+    const back = routeLink(t('← Back to My Apps'), '/apps', 'text-button detail-back');
     const header = element('header', 'detail-header');
-    header.append(appIcon(app.doc.meta.name), element('span', 'saved-badge', 'Saved to your library'), element('h1', undefined, app.doc.meta.name), element('p', undefined, app.doc.meta.description));
-    const exportLink = element('a', 'button button-secondary', 'Export app');
+    header.append(appIcon(app.doc.meta.name), element('span', 'saved-badge', t('Saved to your library')), element('h1', undefined, app.doc.meta.name), element('p', undefined, app.doc.meta.description));
+    const exportLink = element('a', 'button button-secondary', t('Export app'));
     exportLink.href = `/api/apps/${encodeURIComponent(app.id)}/export`;
     header.append(exportLink);
     const dates = element('dl', 'app-dates');
-    for (const [label, value] of [['Added to your library', app.createdAt], ['Last updated', app.updatedAt]]) {
+    for (const [label, value] of [[t('Added to your library'), app.createdAt], [t('Last updated'), app.updatedAt]]) {
         const group = element('div');
         group.append(element('dt', undefined, label), element('dd', undefined, dateLabel(value)));
         dates.append(group);
@@ -241,7 +249,7 @@ function showApp(app) {
     view.replaceChildren(back, header, dates);
     showRunWorkspace(app);
     const compare = element('div');
-    view.append(button('Compare two runs', () => {
+    view.append(button(t('Compare two runs'), () => {
         compare.replaceChildren(createComparePanel(app.id, request, {
             settingsLabels: Object.fromEntries(app.doc.params.map((param) => [param.key, param.label])),
             outputLabels: Object.fromEntries(Object.values(app.doc.ui.elements).flatMap((item) => 'from' in item && typeof item.from === 'string' && 'label' in item && typeof item.label === 'string' ? [[item.from, item.label]] : [])),
@@ -250,23 +258,23 @@ function showApp(app) {
 }
 function inspectRun(run) {
     const inspect = element('details', 'screen-panel run-inspect');
-    inspect.append(element('summary', undefined, 'Inspect · Where the data came from'));
-    inspect.append(element('p', 'field-help', `Run ${run.id} · ${run.startedAt} · ${run.status}`));
-    inspect.append(element('h3', undefined, 'Settings used'), element('pre', undefined, JSON.stringify(run.params, null, 2)));
+    inspect.append(element('summary', undefined, t('Inspect · Where the data came from')));
+    inspect.append(element('p', 'field-help', t('Run {id} · {date} · {status}', { id: run.id, date: run.startedAt, status: statusText(run.status) })));
+    inspect.append(element('h3', undefined, t('Settings used')), element('pre', undefined, JSON.stringify(run.params, null, 2)));
     if (!run.sources?.length)
-        inspect.append(element('p', undefined, 'No source records were saved for this run.'));
+        inspect.append(element('p', undefined, t('No source records were saved for this run.')));
     for (const source of run.sources ?? []) {
         const section = element('section');
         section.append(element('h3', undefined, source.key));
         const details = element('dl');
         const values = [
-            ['Dataset', source.datasetId], ['Source', source.datasetSource],
-            ['Field mapping', source.fields.map((field) => `${field.app} ← ${field.dataset}`).join(', ')],
-            ['Requested dates', `${source.dateFrom ?? 'Not specified'} → ${source.dateTo ?? 'Not specified'}`],
-            ['Data as of', source.asOfDate ?? 'Not supplied'], ['Rows after filtering', String(source.rows)],
-            ['Dataset version', source.datasetVersion], ['Fetch duration', `${source.durationMs} ms`],
-            ['Filters sent to provider', JSON.stringify(source.filtersSentToProvider)],
-            ['Local filters', source.filtersAppliedAfter.join('; ') || 'None'],
+            [t('Dataset'), source.datasetId], [t('Source'), source.datasetSource],
+            [t('Field mapping'), source.fields.map((field) => `${field.app} ← ${field.dataset}`).join(', ')],
+            [t('Requested dates'), `${source.dateFrom ?? t('Not specified')} → ${source.dateTo ?? t('Not specified')}`],
+            [t('Data as of'), source.asOfDate ?? t('Not supplied')], [t('Rows after filtering'), String(source.rows)],
+            [t('Dataset version'), source.datasetVersion], [t('Fetch duration'), `${source.durationMs} ms`],
+            [t('Filters sent to provider'), JSON.stringify(source.filtersSentToProvider)],
+            [t('Local filters'), source.filtersAppliedAfter.join('; ') || t('None')],
         ];
         for (const [label, value] of values)
             details.append(element('dt', undefined, label), element('dd', undefined, value));
@@ -283,10 +291,10 @@ function schedulePanel(app) {
     const feedback = element('div');
     feedback.setAttribute('role', 'status');
     let busy = false;
-    const refresh = button('Refresh tasks', () => { void load(); }, 'button button-secondary');
-    section.append(element('h2', undefined, 'Scheduled tasks'), element('p', 'field-help', 'Runs while the server is on, even with this page closed. Resume after saving data connections. At most one pending run within 24 hours is caught up using current data; older occurrences are skipped. Interrupted runs are not replayed.'), refresh, feedback, content);
+    const refresh = button(t('Refresh tasks'), () => { void load(); }, 'button button-secondary');
+    section.append(element('h2', undefined, t('Scheduled tasks')), element('p', 'field-help', t('Runs while the server is on, even with this page closed. Resume after saving data connections. At most one pending run within 24 hours is caught up using current data; older occurrences are skipped. Interrupted runs are not replayed.')), refresh, feedback, content);
     const describe = (trigger) => trigger.kind === 'schedule' ? `${trigger.cron} · ${trigger.tz}`
-        : trigger.kind === 'market' ? `${trigger.calendar} ${trigger.at} ${trigger.offsetMinutes >= 0 ? '+' : ''}${trigger.offsetMinutes} min · Asia/Shanghai` : trigger.kind;
+        : trigger.kind === 'market' ? `${trigger.calendar} ${t(trigger.at === 'open' ? 'Market open' : 'Market close')} ${trigger.offsetMinutes >= 0 ? '+' : ''}${trigger.offsetMinutes} min · Asia/Shanghai` : statusText(trigger.kind);
     async function load() {
         if (busy)
             return;
@@ -301,36 +309,36 @@ function schedulePanel(app) {
             for (const task of data.tasks)
                 indices.add(task.triggerIndex);
             if (!indices.size)
-                content.append(element('p', 'field-help', 'This application has no clock or market triggers.'));
+                content.append(element('p', 'field-help', t('This application has no clock or market triggers.')));
             for (const index of indices) {
                 const task = data.tasks.find((item) => item.triggerIndex === index);
                 const trigger = data.triggers[index];
                 const mismatch = task !== undefined && task.appVersion !== data.appVersion;
                 const card = element('div', 'run-task');
-                card.append(element('h3', undefined, `Task ${index + 1}: ${trigger ? describe(trigger) : 'Trigger removed'}`));
+                card.append(element('h3', undefined, t('Task {number}: {trigger}', { number: index + 1, trigger: trigger ? describe(trigger) : t('Trigger removed') })));
                 const running = task && data.running.find((attempt) => attempt.taskId === task.id);
-                const state = mismatch ? 'Version confirmation required' : running ? 'Running' : task?.schedulingIssue?.code === 'needs_data' ? 'Waiting for data'
-                    : task?.schedulingIssue?.code === 'interrupted' ? 'Interrupted' : task?.enabled ? 'Enabled' : task ? 'Paused' : 'Not enabled';
-                card.append(element('p', undefined, state), element('p', 'field-help', `Next run (UTC): ${task?.nextRunAt ?? 'Not scheduled'}`));
+                const state = mismatch ? t('Version confirmation required') : running ? t('Running') : task?.schedulingIssue?.code === 'needs_data' ? t('Waiting for data')
+                    : task?.schedulingIssue?.code === 'interrupted' ? t('Interrupted') : task?.enabled ? t('Enabled') : task ? t('Paused') : t('Not enabled');
+                card.append(element('p', undefined, state), element('p', 'field-help', t('Next run (UTC): {date}', { date: task?.nextRunAt ?? t('Not scheduled') })));
                 if (task?.lastRunId)
-                    card.append(element('p', 'field-help', `Last result: ${task.lastStatus ?? 'See run history'} · ${task.lastRunId}`));
+                    card.append(element('p', 'field-help', t('Last result: {status} · {id}', { status: task.lastStatus ? statusText(task.lastStatus) : t('See run history'), id: task.lastRunId })));
                 if (task?.schedulingIssue)
-                    card.append(element('p', 'notice', task.schedulingIssue.message));
+                    card.append(element('p', 'notice', t(task.schedulingIssue.message)));
                 if (task?.schedulingNote)
-                    card.append(element('p', 'field-help', task.schedulingNote));
+                    card.append(element('p', 'field-help', t(task.schedulingNote)));
                 let confirmed;
                 if (mismatch) {
                     const label = element('label', 'run-setting');
                     confirmed = element('input');
                     confirmed.type = 'checkbox';
-                    label.append(confirmed, document.createTextNode(`I reviewed the current application and trigger (version ${data.appVersion.slice(0, 12)}).`));
+                    label.append(confirmed, document.createTextNode(t('I reviewed the current application and trigger (version {version}).', { version: data.appVersion.slice(0, 12) })));
                     card.append(label);
                 }
                 const act = async (action) => {
                     if (busy)
                         return;
                     if (action === 'confirm' && !confirmed?.checked) {
-                        feedback.replaceChildren(element('p', 'notice', 'Review the current application and check the confirmation box first.'));
+                        feedback.replaceChildren(element('p', 'notice', t('Review the current application and check the confirmation box first.')));
                         return;
                     }
                     busy = true;
@@ -341,7 +349,7 @@ function schedulePanel(app) {
                             method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Blocks-Request': '1' },
                             body: JSON.stringify({ triggerIndex: index, action, appVersion: data.appVersion }),
                         });
-                        feedback.replaceChildren(element('p', undefined, response.task.schedulingIssue?.message ?? (response.task.enabled ? 'Task enabled.' : 'Task paused. An already running execution may finish.')));
+                        feedback.replaceChildren(element('p', undefined, (response.task.schedulingIssue ? t(response.task.schedulingIssue.message) : undefined) ?? (response.task.enabled ? t('Task enabled.') : t('Task paused. An already running execution may finish.'))));
                     }
                     catch (error) {
                         showFailure(feedback, error);
@@ -352,9 +360,9 @@ function schedulePanel(app) {
                     }
                 };
                 if (task?.enabled)
-                    card.append(button('Pause', () => { void act('pause'); }, 'button button-secondary'));
+                    card.append(button(t('Pause'), () => { void act('pause'); }, 'button button-secondary'));
                 if (trigger && (trigger.kind === 'schedule' || trigger.kind === 'market') && (!task?.enabled || mismatch)) {
-                    card.append(button(mismatch ? 'Confirm version and resume' : task ? 'Resume' : 'Enable', () => { void act(mismatch ? 'confirm' : task ? 'resume' : 'enable'); }));
+                    card.append(button(mismatch ? t('Confirm version and resume') : task ? t('Resume') : t('Enable'), () => { void act(mismatch ? 'confirm' : task ? 'resume' : 'enable'); }));
                 }
                 content.append(card);
             }
@@ -379,15 +387,15 @@ function showRunWorkspace(app) {
     const history = element('div');
     const output = element('div');
     const controls = element('form', 'screen-panel');
-    controls.append(element('h2', undefined, 'Run application'), element('p', 'field-help', 'Run with the settings below. Run changes apply once. Use Save connection and settings below to keep them for future runs.'));
+    controls.append(element('h2', undefined, t('Run application')), element('p', 'field-help', t('Run with the settings below. Run changes apply once. Use Save connection and settings below to keep them for future runs.')));
     const readers = new Map();
     const inputs = [];
-    const runButton = element('button', 'button button-primary', 'Run application');
+    const runButton = element('button', 'button button-primary', t('Run application'));
     runButton.type = 'submit';
     runButton.disabled = true;
-    const retryButton = button('Retry same run', () => { void submit(true); }, 'button button-secondary');
+    const retryButton = button(t('Retry same run'), () => { void submit(true); }, 'button button-secondary');
     retryButton.hidden = true;
-    const reloadButton = button('Refresh run history', () => { void loadHistory(false); }, 'button button-secondary');
+    const reloadButton = button(t('Refresh run history'), () => { void loadHistory(false); }, 'button button-secondary');
     const pendingKey = `blocks:pending-run:${app.id}`;
     let pending;
     let running = false;
@@ -406,7 +414,7 @@ function showRunWorkspace(app) {
     connectionDirty = draft?.dirty === true;
     const paramInputs = new Map();
     const connection = element('details', 'screen-panel run-connection');
-    connection.append(element('summary', undefined, 'Connect your data'));
+    connection.append(element('summary', undefined, t('Connect your data')));
     const connectionForm = element('form');
     const connectionFields = element('div');
     const connectionFeedback = element('div');
@@ -416,11 +424,11 @@ function showRunWorkspace(app) {
     let revision = '';
     let connectionSnapshot;
     let datasets = [];
-    const saveConnectionButton = element('button', 'button button-secondary', 'Save connection and settings');
+    const saveConnectionButton = element('button', 'button button-secondary', t('Save connection and settings'));
     saveConnectionButton.type = 'submit';
-    const saveRunButton = button('Save and run', () => { void saveConnection(true); });
-    const refreshConnectionButton = button('Review latest saved settings', () => { void loadConnection(true); }, 'button button-secondary');
-    connectionForm.append(element('p', 'field-help', 'Choose a dataset for each requirement, then match its columns. Saving also keeps the parameter values above for future runs.'), connectionFields, saveConnectionButton, saveRunButton, refreshConnectionButton, connectionFeedback);
+    const saveRunButton = button(t('Save and run'), () => { void saveConnection(true); });
+    const refreshConnectionButton = button(t('Review latest saved settings'), () => { void loadConnection(true); }, 'button button-secondary');
+    connectionForm.append(element('p', 'field-help', t('Choose a dataset for each requirement, then match its columns. Saving also keeps the parameter values above for future runs.')), connectionFields, saveConnectionButton, saveRunButton, refreshConnectionButton, connectionFeedback);
     connection.append(connectionForm);
     connectionForm.addEventListener('submit', (event) => { event.preventDefault(); void saveConnection(false); });
     const connectionValues = () => ({
@@ -442,19 +450,19 @@ function showRunWorkspace(app) {
         const dataset = datasets.find((item) => item.id === bindingInputs.get(key).value);
         const requirement = app.doc.data.find((item) => item.key === key);
         for (const field of requirement.fields) {
-            const label = element('label', 'run-setting', `${field.name} · ${field.type}${field.required ? ' · required' : ''}`);
+            const label = element('label', 'run-setting', t('{name} · {type}{required}', { name: field.name, type: statusText(field.type), required: field.required ? t(' · required') : '' }));
             const select = element('select');
-            const automatic = element('option', undefined, 'Automatic matching');
+            const automatic = element('option', undefined, t('Automatic matching'));
             automatic.value = '';
             select.append(automatic);
             for (const column of dataset?.fields ?? []) {
-                const option = element('option', undefined, `${column.name} · ${column.type}`);
+                const option = element('option', undefined, `${column.name} · ${statusText(column.type)}`);
                 option.value = column.name;
                 select.append(option);
             }
             const value = chosen[field.name] ?? '';
             if (value && !dataset?.fields.some((item) => item.name === value)) {
-                const option = element('option', undefined, `${value} (not in this dataset)`);
+                const option = element('option', undefined, t('{name} (not in this dataset)', { name: value }));
                 option.value = value;
                 select.append(option);
             }
@@ -475,7 +483,7 @@ function showRunWorkspace(app) {
             datasets = response.datasets;
             revision = review ? response.revision : draft?.revision ?? response.revision;
             if (review && bindingInputs.size === app.doc.data.length) {
-                connectionFeedback.replaceChildren(element('p', undefined, 'Latest saved settings are shown below. Your draft is unchanged. Review before saving your draft over these settings.'), element('pre', undefined, JSON.stringify(response.settings, null, 2)));
+                connectionFeedback.replaceChildren(element('p', undefined, t('Latest saved settings are shown below. Your draft is unchanged. Review before saving your draft over these settings.')), element('pre', undefined, JSON.stringify(response.settings, null, 2)));
                 rememberDraft();
                 setBusy(false);
                 return;
@@ -487,9 +495,9 @@ function showRunWorkspace(app) {
             for (const requirement of app.doc.data) {
                 const group = element('fieldset');
                 group.append(element('legend', undefined, requirement.key));
-                const label = element('label', 'run-setting', 'Dataset');
+                const label = element('label', 'run-setting', t('Dataset'));
                 const select = element('select');
-                const empty = element('option', undefined, 'Choose a dataset');
+                const empty = element('option', undefined, t('Choose a dataset'));
                 empty.value = '';
                 select.append(empty);
                 for (const dataset of datasets) {
@@ -499,7 +507,7 @@ function showRunWorkspace(app) {
                 }
                 const value = values.bindings[requirement.key] ?? requirement.datasetHint ?? '';
                 if (value && !datasets.some((item) => item.id === value)) {
-                    const option = element('option', undefined, `${value} (unavailable or uploaded data)`);
+                    const option = element('option', undefined, t('{name} (unavailable or uploaded data)', { name: value }));
                     option.value = value;
                     select.append(option);
                 }
@@ -545,7 +553,7 @@ function showRunWorkspace(app) {
             connectionDirty = false;
             rememberDraft();
             connectionRequired = false;
-            connectionFeedback.replaceChildren(element('p', undefined, 'Connection and settings saved. Running will check that the selected data is readable.'));
+            connectionFeedback.replaceChildren(element('p', undefined, t('Connection and settings saved. Running will check that the selected data is readable.')));
             setBusy(false);
             if (runAfter)
                 await submit(false);
@@ -578,7 +586,7 @@ function showRunWorkspace(app) {
         saveConnectionButton.disabled = busy || pending !== undefined || !revision || !settingsReady;
         saveRunButton.disabled = saveConnectionButton.disabled;
         refreshConnectionButton.disabled = busy || pending !== undefined;
-        runButton.textContent = busy ? 'Running…' : 'Run application';
+        runButton.textContent = busy ? t('Running…') : t('Run application');
     };
     const clearPending = () => {
         pending = undefined;
@@ -588,12 +596,13 @@ function showRunWorkspace(app) {
         catch { /* The in-page request is already resolved. */ }
     };
     const display = (run) => {
+        selectedRunId = run.id;
         if (runScreen)
             disposeScreenCharts(runScreen);
         runScreen = undefined;
-        output.replaceChildren(element('h2', undefined, 'Saved run result'));
+        output.replaceChildren(element('h2', undefined, t('Saved run result')));
         if (run.failure)
-            output.append(element('p', 'notice', run.failure.message));
+            output.append(element('p', 'notice', t(run.failure.message)));
         for (const warning of run.result?.warnings ?? [])
             output.append(element('p', 'notice', warning));
         if (run.result && run.status !== 'failed') {
@@ -624,15 +633,15 @@ function showRunWorkspace(app) {
                     if (param.list) {
                         const area = element('textarea');
                         area.value = Array.isArray(value) ? value.join('\n') : '';
-                        area.setAttribute('aria-label', `${param.label} (one value per line)`);
+                        area.setAttribute('aria-label', t('{name} (one value per line)', { name: param.label }));
                         readers.set(param.key, () => area.value.split('\n').map((item) => item.trim()).filter(Boolean));
                         input = area;
-                        label.append(element('span', 'field-help', 'One value per line.'));
+                        label.append(element('span', 'field-help', t('One value per line.')));
                     }
                     else if (param.options) {
                         const select = element('select');
                         select.required = true;
-                        const empty = element('option', undefined, 'Choose an option');
+                        const empty = element('option', undefined, t('Choose an option'));
                         empty.value = '';
                         select.append(empty);
                         for (const choice of param.options) {
@@ -647,7 +656,7 @@ function showRunWorkspace(app) {
                     else if (param.type === 'boolean') {
                         const select = element('select');
                         for (const choice of ['true', 'false']) {
-                            const option = element('option', undefined, choice);
+                            const option = element('option', undefined, t(choice === 'true' ? 'Yes' : 'No'));
                             option.value = choice;
                             select.append(option);
                         }
@@ -681,13 +690,13 @@ function showRunWorkspace(app) {
                 }
             }
             settingsReady = true;
-            history.replaceChildren(element('h3', undefined, 'Recent runs'));
+            history.replaceChildren(element('h3', undefined, t('Recent runs')));
             if (!response.runs.length)
-                history.append(element('p', 'field-help', 'No saved runs yet.'));
+                history.append(element('p', 'field-help', t('No saved runs yet.')));
             for (const run of response.runs)
-                history.append(button(`${run.startedAt} · ${run.status}`, () => display(run), 'button button-secondary'));
+                history.append(button(`${run.startedAt} · ${statusText(run.status)}`, () => display(run), 'button button-secondary'));
             if (initial && response.runs[0])
-                display(response.runs[0]);
+                display(response.runs.find((run) => run.id === selectedRunId) ?? response.runs[0]);
             if (pending && response.runs.some((run) => run.id === pending.runId))
                 clearPending();
             setBusy(false);
@@ -700,6 +709,7 @@ function showRunWorkspace(app) {
     async function submit(retry) {
         if (running)
             return;
+        activeAppRuns++;
         try {
             if (!retry) {
                 rememberDraft();
@@ -710,7 +720,7 @@ function showRunWorkspace(app) {
             // Persist before sending so a timeout or refresh can reuse the same request.
             sessionStorage.setItem(pendingKey, JSON.stringify(pending));
             setBusy(true);
-            status.replaceChildren(element('p', undefined, 'Running application…'));
+            status.replaceChildren(element('p', undefined, t('Running application…')));
             const reply = await request(`/api/apps/${encodeURIComponent(app.id)}/run`, {
                 method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Blocks-Request': '1' }, body: JSON.stringify(pending),
             }, 75_000);
@@ -719,7 +729,7 @@ function showRunWorkspace(app) {
             if (reply.kind === 'completed') {
                 clearPending();
                 resumeRunId = undefined;
-                status.replaceChildren(element('p', undefined, `Run ${reply.record.status}${reply.reused ? ' · saved result reused' : ''}.`));
+                status.replaceChildren(element('p', undefined, t('Run {status}{reused}.', { status: statusText(reply.record.status), reused: reply.reused ? t(' · saved result reused') : '' })));
                 display(reply.record);
                 await loadHistory(false);
             }
@@ -729,7 +739,7 @@ function showRunWorkspace(app) {
                 connectionRequired = true;
                 rememberDraft();
                 connection.open = true;
-                status.replaceChildren(element('h3', undefined, 'Connect your data'), element('p', undefined, reply.issue.message), element('p', 'field-help', reply.issue.code === 'NeedsBindingError' ? 'Choose an available dataset below, then save and run. No failed run was saved.' : 'Match the required columns below, then save and run. Your other entries are retained.'));
+                status.replaceChildren(element('h3', undefined, t('Connect your data')), element('p', undefined, t(reply.issue.message)), element('p', 'field-help', reply.issue.code === 'NeedsBindingError' ? t('Choose an available dataset below, then save and run. No failed run was saved.') : t('Match the required columns below, then save and run. Your other entries are retained.')));
                 if ('problems' in reply.issue) {
                     const list = element('ul');
                     for (const problem of reply.issue.problems)
@@ -738,15 +748,20 @@ function showRunWorkspace(app) {
                 }
             }
             else
-                status.replaceChildren(element('p', undefined, 'An execution is still active. Refresh run history or retry the same run later.'));
+                status.replaceChildren(element('p', undefined, t('An execution is still active. Refresh run history or retry the same run later.')));
         }
         catch (error) {
             if (workspace.isConnected)
                 showFailure(status, error);
         }
         finally {
+            activeAppRuns--;
             if (workspace.isConnected)
                 setBusy(false);
+            if (!activeAppRuns && refreshLanguageAfterRun) {
+                refreshLanguageAfterRun = false;
+                void render(false);
+            }
         }
     }
     controls.append(runButton, retryButton, reloadButton);
@@ -766,12 +781,16 @@ async function render(moveFocus = false, importedId) {
         else
             link.removeAttribute('aria-current');
     }
+    if (/^\/chat\/?$/.test(window.location.pathname)) {
+        showChatScreen(view, navigate);
+        return;
+    }
     if (/^\/data\/?$/.test(window.location.pathname)) {
         await showDataScreen(view, { moveFocus });
         return;
     }
     const match = /^\/apps\/([^/]+)\/?$/.exec(window.location.pathname);
-    const loading = element('p', 'loading-message', match ? 'Opening your app…' : 'Loading your apps…');
+    const loading = element('p', 'loading-message', match ? t('Opening your app…') : t('Loading your apps…'));
     loading.setAttribute('role', 'status');
     view.replaceChildren(loading);
     try {
@@ -796,12 +815,12 @@ async function render(moveFocus = false, importedId) {
     catch (error) {
         if (sequence !== renderSequence)
             return;
-        view.replaceChildren(match ? routeLink('← Back to My Apps', '/apps', 'text-button detail-back') : listHeading());
+        view.replaceChildren(match ? routeLink(t('← Back to My Apps'), '/apps', 'text-button detail-back') : listHeading());
         const feedback = element('div');
         view.append(feedback);
         showFailure(feedback, error);
         if (!(error instanceof LibraryRequestError && error.code === 'APP_NOT_FOUND')) {
-            view.append(button('Try again', () => { void render(true); }, 'button button-secondary'));
+            view.append(button(t('Try again'), () => { void render(true); }, 'button button-secondary'));
         }
     }
 }
@@ -818,7 +837,7 @@ function setImportBusy(value) {
     dialog.setAttribute('aria-busy', String(value));
     for (const control of [fileInput, contentInput, submitImport, closeImport, cancelImport])
         control.disabled = value;
-    submitImport.textContent = value ? 'Importing…' : 'Import app';
+    submitImport.textContent = value ? t('Importing…') : t('Import app');
 }
 async function importDocument() {
     if (importing)
@@ -828,14 +847,14 @@ async function importDocument() {
     try {
         const file = fileInput.files?.[0];
         if (file && !/\.json$/i.test(file.name))
-            throw new Error('Choose a JSON app file, or paste the app document below.');
+            throw new Error(t('Choose a JSON app file, or paste the app document below.'));
         if (file && file.size > MAX_DOCUMENT_BYTES)
-            throw new Error('This file is too large. Choose an app document smaller than 1 MB.');
+            throw new Error(t('This file is too large. Choose an app document smaller than 1 MB.'));
         const text = file ? await file.text() : contentInput.value;
         if (!text.trim())
-            throw new Error('Choose an app file or paste an app document to continue.');
+            throw new Error(t('Choose an app file or paste an app document to continue.'));
         if (new TextEncoder().encode(text).byteLength > MAX_DOCUMENT_BYTES)
-            throw new Error('This document is too large. Use an app document smaller than 1 MB.');
+            throw new Error(t('This document is too large. Use an app document smaller than 1 MB.'));
         const result = await request('/api/apps/import', {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Blocks-Request': '1' },
@@ -843,9 +862,9 @@ async function importDocument() {
         });
         dialog.close();
         const notice = element('div', 'notice');
-        notice.append(element('p', 'notice-title', `${result.app.doc.meta.name} was added to your library.`));
+        notice.append(element('p', 'notice-title', t('{name} was added to your library.', { name: result.app.doc.meta.name })));
         if (result.warnings.length > 0) {
-            notice.append(element('p', undefined, 'The app was saved with a few things to review.'), issueDetails(result.warnings, `Review ${result.warnings.length} ${result.warnings.length === 1 ? 'note' : 'notes'}`));
+            notice.append(element('p', undefined, t('The app was saved with a few things to review.')), issueDetails(result.warnings, t('Review {count} notes', { count: result.warnings.length })));
         }
         announcements.replaceChildren(notice);
         if (window.location.pathname !== '/apps')
@@ -891,4 +910,11 @@ window.addEventListener('pagehide', () => { if (runScreen)
     disposeScreenCharts(runScreen); });
 window.addEventListener('pageshow', () => { if (runScreen)
     mountScreenCharts(runScreen); });
+mountPreferences();
+window.addEventListener('blocks:language', () => {
+    if (activeAppRuns)
+        refreshLanguageAfterRun = true;
+    else
+        void render(false);
+});
 void render();

@@ -214,12 +214,13 @@ async function main(): Promise<void> {
   try {
     const firstServer = await startServer(databasePath, evidenceDir);
     await checkCore(firstServer);
-    for (const path of ['/apps', '/apps/invented-missing']) {
+    for (const path of ['/apps', '/apps/invented-missing', '/chat', '/chat/', '/data']) {
       const response = await request(firstServer, path);
       check(response.status === 200 && (await response.text()).includes('<title>Blocks</title>'),
         'Application navigation and refresh must serve the browser shell.');
     }
-    for (const path of ['/assets/app.js', '/assets/theme.css', '/assets/platform.css']) {
+    for (const path of ['/assets/app.js', '/assets/theme.css', '/assets/platform.css',
+      '/assets/i18n.js', '/assets/preferences.js', '/assets/chat-stream.js', '/assets/chat-screen.js']) {
       const response = await request(firstServer, path);
       check(response.status === 200 && (await response.text()).trim().length > 0, 'The browser shell must have its local assets.');
     }

@@ -1,8 +1,11 @@
+import { t, locale, statusText } from "./i18n.js";
+import { mountPreferences } from "./preferences.js";
 import { renderScreen, mountScreenCharts, disposeScreenCharts } from "./screen-elements.js";
 const output = document.getElementById('screen-output');
 const feedback = document.getElementById('screen-feedback');
 const exampleEndpoint = document.body.dataset.example === 'charts' ? '/api/chart-example' : '/api/screen-example';
 let activeScreen;
+let savedExample;
 function paragraph(value, className) {
     const result = document.createElement('p');
     result.className = className;
@@ -14,27 +17,28 @@ async function openExample() {
         disposeScreenCharts(activeScreen);
     activeScreen = undefined;
     output.setAttribute('aria-busy', 'true');
-    output.replaceChildren(paragraph('Preparing the example…', 'loading-message'));
+    output.replaceChildren(paragraph(t('Preparing the example…'), 'loading-message'));
     feedback.replaceChildren();
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 75_000);
     try {
         const response = await fetch(exampleEndpoint, { signal: controller.signal, cache: 'no-store' });
         if (!response.ok)
-            throw new Error('The example could not be loaded. Please try again.');
+            throw new Error(t('The example could not be loaded. Please try again.'));
         const example = await response.json();
+        savedExample = example;
         if (example.status === 'failed')
-            throw new Error('The example could not finish running. Please try again.');
+            throw new Error(t('The example could not finish running. Please try again.'));
         document.getElementById('screen-title').textContent = example.document.meta.name;
         document.getElementById('screen-description').textContent = example.document.meta.description;
         activeScreen = renderScreen(example.document.ui, new Map(example.results));
         output.replaceChildren(activeScreen);
         mountScreenCharts(activeScreen);
         if (example.warnings.length > 0) {
-            const notice = paragraph('The example finished with notes to review.', 'notice');
+            const notice = paragraph(t('The example finished with notes to review.'), 'notice');
             const details = document.createElement('details');
             const summary = document.createElement('summary');
-            summary.textContent = 'Review notes';
+            summary.textContent = t('Review notes');
             const list = document.createElement('ul');
             for (const warning of example.warnings) {
                 const item = document.createElement('li');
@@ -47,12 +51,12 @@ async function openExample() {
     }
     catch (error) {
         const notice = paragraph(error instanceof Error && error.name !== 'AbortError'
-            ? error.message : 'The example took too long to open. Please try again.', 'notice');
+            ? error.message : t('The example took too long to open. Please try again.'), 'notice');
         notice.setAttribute('role', 'alert');
         const retry = document.createElement('button');
         retry.type = 'button';
         retry.className = 'button button-secondary';
-        retry.textContent = 'Try again';
+        retry.textContent = t('Try again');
         retry.addEventListener('click', () => { void openExample(); });
         output.replaceChildren(notice, retry);
     }
@@ -65,4 +69,14 @@ window.addEventListener('pagehide', () => { if (activeScreen)
     disposeScreenCharts(activeScreen); });
 window.addEventListener('pageshow', () => { if (activeScreen)
     mountScreenCharts(activeScreen); });
+mountPreferences();
+window.addEventListener('blocks:language', () => {
+    if (!savedExample)
+        return;
+    if (activeScreen)
+        disposeScreenCharts(activeScreen);
+    activeScreen = renderScreen(savedExample.document.ui, new Map(savedExample.results));
+    output.replaceChildren(activeScreen);
+    mountScreenCharts(activeScreen);
+});
 void openExample();

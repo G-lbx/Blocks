@@ -37,7 +37,7 @@ function main(): void {
     next();
   });
 
-  app.get(['/', '/apps', '/apps/:id', '/data', '/data/'], (_request, response) => {
+  app.get(['/', '/apps', '/apps/:id', '/data', '/data/', '/chat', '/chat/'], (_request, response) => {
     response.set('Cache-Control', 'no-store');
     response.sendFile(fileURLToPath(new URL('../web/index.html', import.meta.url)));
   });
@@ -76,7 +76,7 @@ function main(): void {
     response.sendFile(fileURLToPath(new URL('../web/src/screen-elements.css', import.meta.url)));
   });
 
-  for (const name of ['screen-elements', 'screen-example', 'charts', 'echarts.esm.min', 'compare', 'data-screen']) {
+  for (const name of ['screen-elements', 'screen-example', 'charts', 'echarts.esm.min', 'compare', 'data-screen', 'i18n', 'preferences', 'chat-stream', 'chat-screen']) {
     app.get(`/assets/${name}.js`, (_request, response) => {
       response.set('Cache-Control', 'no-cache');
       response.sendFile(fileURLToPath(new URL(`../web/assets/${name}.js`, import.meta.url)));

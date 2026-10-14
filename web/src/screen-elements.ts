@@ -1,3 +1,4 @@
+import { t, locale, statusText } from './i18n.ts';
 import type { UiSpec } from './app-types.ts';
 import type { QueryResult } from '../../src/compute/context.ts';
 import { renderChart } from './charts.ts';
@@ -27,7 +28,7 @@ function tone(target: HTMLElement, value: unknown): void {
 function scalar(value: unknown): string {
   if (value === null || value === undefined) return '—';
   if (typeof value === 'string' || typeof value === 'bigint') return String(value);
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'boolean') return value ? t('Yes') : t('No');
   if (typeof value === 'number') return Number.isFinite(value) ? String(value) : '—';
   return '—';
 }
@@ -48,7 +49,7 @@ export function formatScreenValue(value: unknown, format: Format = 'text'): stri
     }
     return scalar(value);
   }
-  const result = new Intl.NumberFormat('en', {
+  const result = new Intl.NumberFormat(locale(), {
     minimumFractionDigits: format === 'money' ? 2 : 0,
     maximumFractionDigits: format === 'integer' ? 0 : 2,
   }).format(value);
@@ -84,7 +85,7 @@ function heading(value: string, level: number): HTMLHeadingElement {
   return node(`h${Math.min(6, Math.max(2, level))}` as 'h2', 'screen-heading', value);
 }
 
-function unavailable(message = 'This information is not available yet.'): HTMLElement {
+function unavailable(message = t('This information is not available yet.')): HTMLElement {
   return node('p', 'screen-empty', message);
 }
 
@@ -99,7 +100,7 @@ function hasColumns(result: Pick<QueryResult, 'columns'>, names: string[]): bool
 
 function metric(definition: Definition, results: ScreenResults): HTMLElement {
   const target = panel(definition, 'metric', 2);
-  target.append(node('p', 'screen-metric-label', text(definition, 'label') ?? 'Value'));
+  target.append(node('p', 'screen-metric-label', text(definition, 'label') ?? t('Value')));
   const result = resultFor(definition, results);
   const valueColumn = text(definition, 'value');
   const changeColumn = text(definition, 'change');
@@ -108,7 +109,7 @@ function metric(definition: Definition, results: ScreenResults): HTMLElement {
     return target;
   }
   if (result.rows.length > 1) {
-    target.append(unavailable('A single value is needed here, but this result contains several rows.'));
+    target.append(unavailable(t('A single value is needed here, but this result contains several rows.')));
     return target;
   }
   const row = result.rows[0];
@@ -126,7 +127,7 @@ function metric(definition: Definition, results: ScreenResults): HTMLElement {
     const delta = node('p', 'screen-metric-change');
     const direction = typeof change === 'number' && Number.isFinite(change) ? Math.sign(change) : 0;
     if (direction !== 0) delta.dataset.direction = direction > 0 ? 'up' : 'down';
-    delta.append(node('span', undefined, direction > 0 ? `Change: +${changeText}` : `Change: ${changeText}`));
+    delta.append(node('span', undefined, t('Change: {value}', { value: `${direction > 0 ? '+' : ''}${changeText}` })));
     target.append(delta);
   }
   return target;
@@ -142,19 +143,19 @@ function table(definition: Definition, results: ScreenResults, headingLevel: num
     return target;
   }
   if (result.rows.length === 0) {
-    target.append(unavailable(text(definition, 'emptyHint') ?? 'There are no rows to show.'));
+    target.append(unavailable(text(definition, 'emptyHint') ?? t('There are no rows to show.')));
     return target;
   }
   const scroll = node('div', 'screen-table-scroll');
   scroll.tabIndex = 0;
   scroll.setAttribute('role', 'region');
-  scroll.setAttribute('aria-label', text(definition, 'title') ?? 'Results table');
+  scroll.setAttribute('aria-label', text(definition, 'title') ?? t('Results table'));
   const grid = node('table', 'screen-data-table');
-  const caption = node('caption', 'screen-visually-hidden', text(definition, 'title') ?? 'Results');
+  const caption = node('caption', 'screen-visually-hidden', text(definition, 'title') ?? t('Results'));
   const head = node('thead');
   const header = node('tr');
   for (const [index, column] of columns.entries()) {
-    const cell = node('th', undefined, text(column, 'label') ?? `Column ${index + 1}`);
+    const cell = node('th', undefined, text(column, 'label') ?? t('Column {number}', { number: index + 1 }));
     cell.scope = 'col';
     header.append(cell);
   }
@@ -171,11 +172,11 @@ function table(definition: Definition, results: ScreenResults, headingLevel: num
   const status = node('span', 'screen-page-status');
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
-  const previous = node('button', 'button button-secondary', 'Previous');
-  const next = node('button', 'button button-secondary', 'Next');
+  const previous = node('button', 'button button-secondary', t('Previous'));
+  const next = node('button', 'button button-secondary', t('Next'));
   previous.type = next.type = 'button';
-  previous.setAttribute('aria-label', `Previous page: ${text(definition, 'title') ?? 'results'}`);
-  next.setAttribute('aria-label', `Next page: ${text(definition, 'title') ?? 'results'}`);
+  previous.setAttribute('aria-label', t('Previous page: {title}', { title: text(definition, 'title') ?? t('Results') }));
+  next.setAttribute('aria-label', t('Next page: {title}', { title: text(definition, 'title') ?? t('Results') }));
   const draw = (): void => {
     const start = currentPage * pageSize;
     const rows = result.rows.slice(start, start + pageSize).map((row) => {
@@ -191,7 +192,7 @@ function table(definition: Definition, results: ScreenResults, headingLevel: num
     body.replaceChildren(...rows);
     previous.disabled = currentPage === 0;
     next.disabled = currentPage === totalPages - 1;
-    status.textContent = `${start + 1}–${Math.min(start + pageSize, result.rows.length)} of ${result.rows.length}`;
+    status.textContent = t('{start}–{end} of {total}', { start: start + 1, end: Math.min(start + pageSize, result.rows.length), total: result.rows.length });
   };
   previous.addEventListener('click', () => {
     currentPage -= 1;
@@ -223,7 +224,7 @@ function list(definition: Definition, results: ScreenResults, headingLevel: numb
     return target;
   }
   if (result.rows.length === 0) {
-    target.append(unavailable(text(definition, 'emptyHint') ?? 'There are no items to show.'));
+    target.append(unavailable(text(definition, 'emptyHint') ?? t('There are no items to show.')));
     return target;
   }
   const groups = new Map<string, Record<string, unknown>[]>();
@@ -248,7 +249,7 @@ function list(definition: Definition, results: ScreenResults, headingLevel: numb
         link.href = href;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
-        link.setAttribute('aria-label', `${title} (opens in a new tab)`);
+        link.setAttribute('aria-label', t('{title} (opens in a new tab)', { title }));
         titleElement.replaceChildren(link);
       }
       item.append(titleElement);
@@ -268,7 +269,7 @@ export function renderScreen(ui: UiSpec, results: ScreenResults): HTMLElement {
   let remaining = 120;
   function render(id: string, ancestors: Set<string>, headingLevel: number): HTMLElement {
     const definition = definitions[id];
-    if (!definition || ancestors.has(id) || remaining-- <= 0) return unavailable('This part of the screen could not be displayed.');
+    if (!definition || ancestors.has(id) || remaining-- <= 0) return unavailable(t('This part of the screen could not be displayed.'));
     const path = new Set(ancestors).add(id);
     let target: HTMLElement;
     switch (definition.type) {
@@ -283,7 +284,7 @@ export function renderScreen(ui: UiSpec, results: ScreenResults): HTMLElement {
         target.append(grid);
         break;
       }
-      case 'Text':
+      case t('Text'):
         target = definition.emphasis === 'heading'
           ? heading(text(definition, 'text') ?? '', headingLevel)
           : node('p', definition.emphasis === 'caption' ? 'screen-prose screen-caption' : 'screen-prose', text(definition, 'text') ?? '');
@@ -295,8 +296,8 @@ export function renderScreen(ui: UiSpec, results: ScreenResults): HTMLElement {
       case 'Metric': target = metric(definition, results); break;
       case 'Table': target = table(definition, results, headingLevel); break;
       case 'List': target = list(definition, results, headingLevel); break;
-      case 'Chart': target = renderChart(definition, resultFor(definition, results), headingLevel); break;
-      default: target = unavailable('This part of the app is not available yet.');
+      case t('Chart'): target = renderChart(definition, resultFor(definition, results), headingLevel); break;
+      default: target = unavailable(t('This part of the app is not available yet.'));
     }
     target.dataset.elementId = id;
     target.dataset.elementType = String(definition.type);

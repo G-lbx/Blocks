@@ -147,3 +147,51 @@ textarea::placeholder { color: var(--muted); }
 .run-compare caption { text-align: left; padding: var(--space-2); color: var(--muted); }
 .run-compare section { margin-top: var(--space-4); }
 @media (max-width: 40rem) { .compare-controls { display: grid; } }
+
+/* Preferences share the same controls and tokens on every product page. */
+.preferences { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.preferences label { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--muted); }
+.preferences select { font: inherit; color: var(--fg); background: var(--surface); border: thin solid var(--border); border-radius: var(--radius); padding: var(--space-2); min-height: 2.5rem; }
+.site-header { height: auto; min-height: 5rem; gap: var(--space-3); flex-wrap: wrap; padding-block: var(--space-3); }
+.sidebar { gap: var(--space-2); }
+.nav-item { background: transparent; color: var(--muted); }
+.nav-item[aria-current="page"], .nav-item:hover { background: var(--bg); color: var(--accent); }
+.heading-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chat-screen { width: 100%; max-width: 56rem; margin-inline: auto; }
+.chat-welcome { text-align: center; padding: var(--space-4) 0 calc(var(--space-4) * 2); }
+.chat-welcome h2 { font-size: calc(var(--text-xl) * 1.5); }
+.chat-welcome > p { color: var(--muted); max-width: 38rem; margin-inline: auto; }
+.chat-mark { color: var(--accent); font-size: calc(var(--text-xl) * 2); margin-bottom: var(--space-3); }
+.chat-suggestions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin-top: var(--space-4); }
+.chat-suggestions .button { text-align: left; font-weight: 400; padding: var(--space-3); }
+.chat-transcript { display: grid; gap: var(--space-4); }
+.chat-message { padding: var(--space-4); border: thin solid var(--border); border-radius: var(--radius); background: var(--surface); min-width: 0; }
+.chat-user { margin-left: 12%; background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.chat-assistant { margin-right: 8%; }
+.chat-speaker { color: var(--muted); font-size: var(--text-sm); margin-bottom: var(--space-2); font-weight: 650; }
+.chat-prose { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 0; }
+.chat-app-card { border-left: var(--space-1) solid var(--accent); padding-left: var(--space-4); overflow-wrap: anywhere; }
+.chat-app-card > p { color: var(--muted); }
+.chat-progress { color: var(--accent); margin: 0; min-height: var(--space-4); }
+.chat-progress:empty { display: none; }
+.chat-composer { background: var(--surface); border: thin solid var(--border); border-radius: calc(var(--radius) * 1.25); padding: var(--space-3); margin-top: var(--space-4); }
+.chat-composer:focus-within { border-color: var(--muted); }
+.chat-drop { border-color: var(--accent); outline: thin solid var(--accent); }
+.chat-composer textarea { background: transparent; font-family: var(--font-sans); font-size: var(--text-base); border: none; min-height: 7rem; }
+.chat-composer textarea:focus-visible { outline: none; }
+.chat-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.chat-actions .field-help { flex: 1; margin: 0; min-width: 8rem; }
+.chat-attachments { display: grid; gap: var(--space-2); }
+.chat-attachment { display: flex; align-items: start; justify-content: space-between; gap: var(--space-2); border-top: thin solid var(--border); padding-block: var(--space-2); }
+.chat-file { overflow-wrap: anywhere; min-width: 0; }
+.chat-file summary { color: var(--accent); }
+.chat-file ul { font-size: var(--text-sm); max-height: 12rem; overflow: auto; padding-left: var(--space-4); }
+@media (max-width: 40rem) {
+  .preferences { width: 100%; justify-content: space-between; gap: var(--space-2); }
+  .preferences label { flex: 1; } .preferences select { flex: 1; min-width: 0; }
+  .chat-suggestions { grid-template-columns: 1fr; }
+  .chat-user { margin-left: var(--space-3); } .chat-assistant { margin-right: var(--space-3); }
+  .chat-welcome h2 { font-size: var(--text-xl); }
+  .chat-actions .field-help { flex-basis: 100%; order: 2; }
+  .chat-actions > button:last-child { margin-left: auto; }
+}

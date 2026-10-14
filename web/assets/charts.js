@@ -6,6 +6,7 @@ var __rewriteRelativeImportExtension = (this && this.__rewriteRelativeImportExte
     }
     return path;
 };
+import { t, locale, statusText } from "./i18n.js";
 const lifecycles = new WeakMap();
 const vendorModule = './echarts.esm.min.js';
 let library;
@@ -31,14 +32,14 @@ function number(value) {
 function prepare(definition, result) {
     const kind = definition.chart;
     if (kind !== 'line' && kind !== 'bar' && kind !== 'candlestick' && kind !== 'heatmap') {
-        throw new Error('This chart type is not available yet.');
+        throw new Error(t('This chart type is not available yet.'));
     }
     const xField = typeof definition.x === 'string' ? definition.x : '';
     const series = Array.isArray(definition.y) ? definition.y.filter((field) => typeof field === 'string') : [];
     const groupField = typeof definition.series === 'string' ? definition.series : undefined;
     if (definition.series !== undefined && (!groupField || (kind !== 'line' && kind !== 'bar')
         || series.length !== 1 || groupField === xField || series.includes(groupField))) {
-        throw new Error('Grouped charts need a separate text series column and exactly one y column.');
+        throw new Error(t('Grouped charts need a separate text series column and exactly one y column.'));
     }
     const ohlc = definition.ohlc;
     const heat = definition.heat;
@@ -46,12 +47,12 @@ function prepare(definition, result) {
     const fields = kind === 'candlestick' ? [xField, ohlc?.open, ohlc?.close, ohlc?.low, ohlc?.high]
         : kind === 'heatmap' ? [xField, heat?.y, heat?.value] : [xField, ...series, ...(groupField ? [groupField] : [])];
     if (fields.length < 2 || fields.some((field) => !field || !result.columns.some((column) => column.name === field))) {
-        throw new Error('The chart needs columns that are not available in this result.');
+        throw new Error(t('The chart needs columns that are not available in this result.'));
     }
     if (result.rows.length === 0)
-        throw new Error('There are no values to chart.');
+        throw new Error(t('There are no values to chart.'));
     if (result.rows.length > 5000)
-        throw new Error('This chart has too many rows. Limit the result to 5,000 rows or fewer.');
+        throw new Error(t('This chart has too many rows. Limit the result to 5,000 rows or fewer.'));
     const data = { kind, x: [], y: [], values: [], heat: [], fields: fields, rows: result.rows, omitted: 0, hiddenGroups: [] };
     const groups = new Map();
     const xs = new Map();
@@ -61,14 +62,14 @@ function prepare(definition, result) {
     for (const row of result.rows) {
         const x = label(row[xField]);
         if (x === undefined)
-            throw new Error('Every chart row needs a category or date.');
+            throw new Error(t('Every chart row needs a category or date.'));
         if (groupField) {
             const group = row[groupField];
             if (typeof group !== 'string' || group.length === 0)
-                throw new Error('Every grouped chart row needs a non-empty text series value.');
+                throw new Error(t('Every grouped chart row needs a non-empty text series value.'));
             const key = JSON.stringify([x, group]);
             if (pairs.has(key))
-                throw new Error('Several rows share a category and series. Group the result before charting it.');
+                throw new Error(t('Several rows share a category and series. Group the result before charting it.'));
             pairs.add(key);
             if (!xs.has(x)) {
                 xs.set(x, data.x.length);
@@ -81,10 +82,10 @@ function prepare(definition, result) {
         else if (kind === 'heatmap') {
             const y = label(row[heat.y]);
             if (y === undefined)
-                throw new Error('Every heatmap row needs both categories.');
+                throw new Error(t('Every heatmap row needs both categories.'));
             const key = JSON.stringify([x, y]);
             if (pairs.has(key))
-                throw new Error('Several values share a heatmap cell. Group the result before charting it.');
+                throw new Error(t('Several values share a heatmap cell. Group the result before charting it.'));
             pairs.add(key);
             if (!xs.has(x)) {
                 xs.set(x, data.x.length);
@@ -104,7 +105,7 @@ function prepare(definition, result) {
         }
         else {
             if (xs.has(x))
-                throw new Error('Several rows share a chart category. Group the result before charting it.');
+                throw new Error(t('Several rows share a chart category. Group the result before charting it.'));
             xs.set(x, data.x.length);
             data.x.push(x);
             let values = data.fields.slice(1).map((field) => number(row[field]));
@@ -138,7 +139,7 @@ function prepare(definition, result) {
         }
     }
     if (plotted === 0)
-        throw new Error('There are no plottable numeric values. Missing and non-numeric values are not treated as zero.');
+        throw new Error(t('There are no plottable numeric values. Missing and non-numeric values are not treated as zero.'));
     return data;
 }
 function options(definition, data, host) {
@@ -177,7 +178,7 @@ function options(definition, data, host) {
         }));
     }
     else if (data.kind === 'candlestick') {
-        option.series = [{ type: 'candlestick', name: typeof definition.title === 'string' ? definition.title : 'Prices',
+        option.series = [{ type: 'candlestick', name: typeof definition.title === 'string' ? definition.title : t('Prices'),
                 data: data.values,
                 itemStyle: { color: css('--up'), color0: css('--down'), borderColor: css('--up'), borderColor0: css('--down'), borderColorDoji: muted },
             }];
@@ -208,11 +209,11 @@ function options(definition, data, host) {
 }
 function dataTable(data) {
     const details = node('details', 'screen-chart-data');
-    details.append(node('summary', undefined, 'View chart data'));
+    details.append(node('summary', undefined, t('View chart data')));
     const scroll = node('div', 'screen-table-scroll');
     scroll.tabIndex = 0;
     const table = node('table', 'screen-data-table');
-    table.append(node('caption', 'screen-visually-hidden', 'Chart source values'));
+    table.append(node('caption', 'screen-visually-hidden', t('Chart source values')));
     const header = node('tr');
     for (const field of data.fields) {
         const cell = node('th', undefined, field);
@@ -232,18 +233,18 @@ function dataTable(data) {
     scroll.append(table);
     details.append(scroll);
     if (data.rows.length > 100)
-        details.append(node('p', 'screen-caption', `Showing the first 100 of ${data.rows.length} source rows.`));
+        details.append(node('p', 'screen-caption', t('Showing the first 100 of {count} source rows.', { count: data.rows.length })));
     return details;
 }
 /** Prepare a chart while detached. Call mountScreenCharts after inserting the screen. */
 export function renderChart(definition, result, headingLevel) {
     const panel = node('section', 'screen-panel screen-chart');
-    const title = typeof definition.title === 'string' ? definition.title : 'Chart';
+    const title = typeof definition.title === 'string' ? definition.title : t('Chart');
     panel.append(node(`h${Math.min(6, Math.max(2, headingLevel))}`, 'screen-heading', title));
     let data;
     try {
         if (!result)
-            throw new Error('The result for this chart is not available yet.');
+            throw new Error(t('The result for this chart is not available yet.'));
         data = prepare(definition, result);
     }
     catch (error) {
@@ -252,14 +253,14 @@ export function renderChart(definition, result, headingLevel) {
     }
     const host = node('div', 'screen-chart-canvas');
     host.setAttribute('role', 'img');
-    host.setAttribute('aria-label', `${title}. ${data.kind} chart. Source values are available below.`);
-    const status = node('p', 'screen-caption', 'Preparing chart…');
+    host.setAttribute('aria-label', t('{title}. {kind} chart. Source values are available below.', { title, kind: statusText(data.kind) }));
+    const status = node('p', 'screen-caption', t('Preparing chart…'));
     status.setAttribute('role', 'status');
     panel.append(status, host);
     if (data.hiddenGroups.length)
-        panel.append(node('p', 'screen-caption', `Showing the first 20 series in result order. Hidden series: ${data.hiddenGroups.join(', ')}.`));
+        panel.append(node('p', 'screen-caption', t('Showing the first 20 series in result order. Hidden series: {names}.', { names: data.hiddenGroups.join(', ') })));
     if (data.omitted)
-        panel.append(node('p', 'screen-caption', 'Missing, invalid or precision-sensitive values are left blank. See source values below.'));
+        panel.append(node('p', 'screen-caption', t('Missing, invalid or precision-sensitive values are left blank. See source values below.')));
     panel.append(dataTable(data));
     panel.dataset.chart = data.kind;
     let instance;
@@ -301,7 +302,7 @@ export function renderChart(definition, result, headingLevel) {
                 catch {
                     dispose();
                     status.hidden = false;
-                    status.textContent = 'The chart could not be displayed. Source values are available below.';
+                    status.textContent = t('The chart could not be displayed. Source values are available below.');
                 }
             };
             resize = new ResizeObserver(() => {
@@ -323,7 +324,7 @@ export function renderChart(definition, result, headingLevel) {
                 return;
             dispose();
             status.hidden = false;
-            status.textContent = 'The chart could not be loaded. Refresh to try again. Source values are available below.';
+            status.textContent = t('The chart could not be loaded. Refresh to try again. Source values are available below.');
         });
     };
     lifecycles.set(panel, { mount, dispose });

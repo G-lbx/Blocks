@@ -31,6 +31,8 @@ import type { Attachment } from '../generate/agent.ts';
 import { readSkillFamily } from '../skill/build.ts';
 import { saveApp, saveDraft, updateApp } from '../platform/storage.ts';
 import { sameOrigin } from './same-origin.ts';
+import { browserProfileId, datasetProfile } from '../platform/browser-profile.ts';
+import { listUploads } from '../data/upload-store.ts';
 
 const MAX_CONVERSATIONS = 200;
 const IDLE_MS = 60 * 60 * 1000;
@@ -59,10 +61,14 @@ export function createChatRouter(options: { model?: () => LanguageModel } = {}):
       response.status(400).json({ error: { code: 'BAD_UPLOADS', message: `Attach at most ${MAX_UPLOADS} uploaded files.` } });
       return;
     }
+    const browserId = browserProfileId(request);
+    const uploadProfile = datasetProfile(request, body.profile);
+    const profile = browserId ? `browser:${browserId}` : uploadProfile;
+    const ownedUploads = browserId ? new Set(listUploads(uploadProfile).map((dataset) => dataset.id)) : undefined;
     const attachments: Attachment[] = [];
     for (const id of new Set(ids as string[])) {
       const dataset = findDataset(id);
-      if (!dataset || dataset.source !== 'upload') {
+      if (!dataset || dataset.source !== 'upload' || (ownedUploads && !ownedUploads.has(id))) {
         response.status(400).json({ error: { code: 'UNKNOWN_UPLOAD', message: 'That file is no longer available. Please upload it again.' } });
         return;
       }
@@ -78,7 +84,6 @@ export function createChatRouter(options: { model?: () => LanguageModel } = {}):
       response.status(400).json({ error: { code: 'BAD_MESSAGE', message: `Send a message of 1 to ${MAX_MESSAGE_CHARS} characters.` } });
       return;
     }
-    const profile = typeof body.profile === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(body.profile) ? body.profile : 'default';
 
     const now = Date.now();
     sweep(now);
@@ -110,7 +115,9 @@ export function createChatRouter(options: { model?: () => LanguageModel } = {}):
         return;
       }
       const deps: BuilderDeps = {
-        listDatasets: listAllDatasets,
+        listDatasets: () => browserId
+          ? listAllDatasets().filter((dataset) => dataset.source === 'tushare' || ownedUploads!.has(dataset.id))
+          : listAllDatasets(),
         readFamily: readSkillFamily,
         install: async (doc) => {
           const current = entry.conv.current;

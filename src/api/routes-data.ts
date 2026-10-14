@@ -5,6 +5,7 @@ import type { ErrorRequestHandler, RequestHandler, Response } from 'express';
 import { listDatasets, getDataset, resolveSlice } from '../data/index.ts';
 import type { SliceRequest } from '../data/types.ts';
 import { sameOrigin } from './same-origin.ts';
+import { datasetProfile } from '../platform/browser-profile.ts';
 import { listUploads } from '../data/upload-store.ts';
 
 export const STUB = false;
@@ -15,17 +16,13 @@ function fail(response: Response, status: number, code: string, message: string)
   response.status(status).json({ error: { code, message } });
 }
 
-function profileOf(value: unknown): string {
-  return typeof value === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(value) ? value : 'default';
-}
-
 router.get('/api/data/datasets', sameOrigin, async (request, response) => {
   try {
     response.set('Cache-Control', 'no-store');
     // Provider metadata is shared. Uploads must have a recorded owner; API sources
     // without an ownership record are not exposed through the browser catalogue.
     const shared = (await listDatasets()).filter((dataset) => dataset.source === 'tushare');
-    response.json({ datasets: [...shared, ...listUploads(profileOf(request.query.profile))] });
+    response.json({ datasets: [...shared, ...listUploads(datasetProfile(request, request.query.profile))] });
   } catch {
     fail(response, 503, 'DATA_UNAVAILABLE', 'Datasets could not be listed. Check the data service and try again.');
   }
@@ -37,7 +34,7 @@ router.get('/api/data/datasets/:id', sameOrigin, async (request, response) => {
     const id = request.params.id as string;
     const candidate = await getDataset(id);
     const dataset = candidate?.source === 'tushare' ? candidate
-      : listUploads(profileOf(request.query.profile)).find((upload) => upload.id === id);
+      : listUploads(datasetProfile(request, request.query.profile)).find((upload) => upload.id === id);
     if (!dataset) {
       fail(response, 404, 'DATASET_NOT_FOUND', 'The requested dataset is not available.');
       return;
