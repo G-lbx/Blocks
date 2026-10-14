@@ -1,15 +1,15 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { createRuntimeEnvironment, resolveNode24 } from './runtime.mjs';
+import { createRuntimeEnvironment, launchServer, resolveNode } from './runtime.mjs';
 
 const projectRoot = fileURLToPath(new URL('../', import.meta.url));
 let runtime;
 try {
-  runtime = resolveNode24();
+  runtime = resolveNode();
 } catch (error) {
-  console.error(error instanceof Error ? error.message : 'Unable to locate Node.js 24.');
+  console.error(error instanceof Error ? error.message : 'Unable to locate a supported Node.js runtime.');
   process.exit(1);
 }
 const runtimeEnvironment = createRuntimeEnvironment(runtime.executable);
@@ -40,19 +40,4 @@ if (dependencyProbe.status !== 0) {
   }
 }
 
-console.log(`Starting Blocks with Node.js ${runtime.version}...`);
-const server = spawn(runtime.executable, ['src/server.ts'], {
-  cwd: projectRoot,
-  env: runtimeEnvironment,
-  stdio: 'inherit',
-});
-
-process.once('SIGINT', () => server.kill('SIGINT'));
-process.once('SIGTERM', () => server.kill('SIGTERM'));
-server.once('error', (error) => {
-  console.error(`Unable to start Blocks: ${error.message}`);
-  process.exitCode = 1;
-});
-server.once('exit', (code, signal) => {
-  process.exitCode = code ?? (signal === 'SIGINT' || signal === 'SIGTERM' ? 0 : 1);
-});
+launchServer(runtime);

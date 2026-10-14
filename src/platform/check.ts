@@ -2,6 +2,7 @@ import { loadServerConfig, loadServiceCredentials } from './config.ts';
 import { checkRuntimeDependencies } from './dependencies.ts';
 import { checkGlmAccess, checkTushareAccess } from './service-checks.ts';
 import type { CheckResult } from './service-checks.ts';
+import { isSupportedNodeVersion } from '../../scripts/runtime.mjs';
 
 function checkServerConfig(): CheckResult {
   const name = 'Server configuration';
@@ -24,8 +25,7 @@ function report(result: CheckResult): void {
 async function main(): Promise<void> {
   console.log('Blocks configuration check');
   const results: CheckResult[] = [
-    { name: 'Runtime', ok: Number(process.versions.node.split('.')[0]) === 24
-      && Number(process.versions.node.split('.')[1]) >= 11, detail: `Node.js ${process.version}.` },
+    { name: 'Runtime', ok: isSupportedNodeVersion(process.version), detail: `Node.js ${process.version}.` },
     checkRuntimeDependencies(),
     checkServerConfig(),
   ];

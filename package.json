@@ -9,9 +9,9 @@
   },
   "scripts": {
     "go": "node scripts/go.mjs",
-    "start": "node scripts/go.mjs",
+    "start": "node scripts/start.mjs",
     "check": "node scripts/check.mjs",
-    "verify": "npm run typecheck && npm test",
+    "verify": "npm run typecheck && npm run check:web && npm test && npm run test:startup && npm run test:apps",
     "spec:build": "node scripts/spec-build.ts && node scripts/skill-build.ts",
     "spec:check": "node scripts/spec-check.mjs && node scripts/skill-check.mjs",
     "skill:build": "node scripts/skill-build.ts",
@@ -19,6 +19,10 @@
     "validate": "node scripts/validate.ts",
     "test": "node --test \"test/**/*.test.ts\"",
     "test:storage": "node scripts/test-storage.mjs",
+    "test:startup": "node scripts/startup-acceptance.mjs",
+    "test:apps": "node scripts/test-apps.mjs",
+    "build:web": "node scripts/build-web.mjs",
+    "check:web": "node scripts/build-web.mjs --check",
     "typecheck": "tsc --noEmit && npm run typecheck:web",
     "typecheck:web": "tsc --noEmit -p scripts/tsconfig.web.json"
   },
