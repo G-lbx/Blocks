@@ -86,9 +86,11 @@ test('30,000 unknown keys validate with a 128 MB heap', () => {
     const doc = { meta: { spec_version: '1.0', ...Object.fromEntries(Array.from({ length: 30000 }, (_, i) => ['x' + i, 0])) } };
     const report = validateApplication(JSON.stringify(doc)).report;
     if (report.errors.length !== 200 || report.errors.at(-1).code !== 'E_TOO_MANY_ERRORS') process.exit(1);
-    console.log(JSON.stringify(report).length);
-  `], { encoding: 'utf8', timeout: 10_000 });
-  assert.ok(Number(output.trim()) < 200_000);
+    console.log('REPORT_SIZE=' + JSON.stringify(report).length);
+  `], { encoding: 'utf8', timeout: 10_000, env: { ...process.env, NODE_OPTIONS: '' } });
+  // Read only our own marked line: anything else a machine prints to stdout is ignored.
+  const size = Number(/REPORT_SIZE=(\d+)/.exec(output)?.[1]);
+  assert.ok(size < 200_000, `report size ${size}; child printed: ${output.slice(0, 500)}`);
 });
 
 test('validation refuses cross-origin requests exactly like import', async () => {
