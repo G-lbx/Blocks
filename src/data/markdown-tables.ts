@@ -93,3 +93,49 @@ export function parseMarkdownTables(markdown: string): MarkdownTable[] {
 
   return tables;
 }
+
+export type MarkdownDocument = {
+  description: string;
+  tables: MarkdownTable[];
+};
+
+/** Remove code fences and pipe-table blocks, keeping the prose as a description. */
+function stripTables(markdown: string): string {
+  const lines = markdown.split(/\r?\n/);
+  const kept: string[] = [];
+  let inFence = false;
+  let index = 0;
+
+  while (index < lines.length) {
+    const line = lines[index] ?? '';
+    if (/^\s*```/.test(line)) {
+      inFence = !inFence;
+      index++;
+      continue;
+    }
+    if (inFence) {
+      index++;
+      continue;
+    }
+    if (/^\s*\|/.test(line)) {
+      const next = lines[index + 1] ?? '';
+      if (isSeparatorRow(splitRow(next))) {
+        index += 2;
+        while (index < lines.length && /^\s*\|/.test(lines[index] ?? '')) index++;
+        continue;
+      }
+    }
+    kept.push(line);
+    index++;
+  }
+
+  return kept.join('\n').replace(/\n{3,}/g, '\n\n');
+}
+
+/** Split a Markdown document into its prose description and its pipe tables. */
+export function parseMarkdownDocument(markdown: string): MarkdownDocument {
+  return {
+    description: stripTables(markdown).trim(),
+    tables: parseMarkdownTables(markdown),
+  };
+}

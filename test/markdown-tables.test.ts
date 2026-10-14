@@ -4,7 +4,7 @@ import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { parseMarkdownTables } from '../src/data/markdown-tables.ts';
+import { parseMarkdownTables, parseMarkdownDocument } from '../src/data/markdown-tables.ts';
 import { parseUploadFile } from '../src/data/file-upload.ts';
 
 /**
@@ -63,4 +63,27 @@ test('parseUploadFile reads each Markdown table as a sheet', () => {
   assert.equal(sheet.rows.length, 2);
   assert.equal(sheet.fields.find((f) => f.name === 'code')?.type, 'text');
   assert.equal(sheet.fields.find((f) => f.name === 'price')?.type, 'number');
+});
+
+test('parseMarkdownDocument separates the prose description from the tables', () => {
+  const md = [
+    '# My App',
+    '',
+    'Shows the biggest daily movers.',
+    '',
+    '| code | price |',
+    '| --- | --- |',
+    '| 000001 | 10 |',
+    '',
+    '## Notes',
+    '',
+    'Uses daily data.',
+  ].join('\n');
+
+  const document = parseMarkdownDocument(md);
+  assert.equal(document.tables.length, 1);
+  assert.match(document.description, /# My App/);
+  assert.match(document.description, /Shows the biggest daily movers/);
+  assert.match(document.description, /## Notes/);
+  assert.doesNotMatch(document.description, /\| code \|/);
 });
