@@ -135,3 +135,6 @@ textarea::placeholder { color: var(--muted); }
 .run-connection fieldset { min-width: 0; border: thin solid var(--border); border-radius: var(--radius); margin: var(--space-3) 0; }
 .run-connection pre { white-space: pre-wrap; }
 .run-connection .button { margin: var(--space-1); }
+.run-task { border-top: thin solid var(--border); padding-top: var(--space-3); margin-top: var(--space-3); overflow-wrap: anywhere; }
+.run-task .button { margin-right: var(--space-2); }
+.run-task input[type="checkbox"] { width: auto; justify-self: start; }

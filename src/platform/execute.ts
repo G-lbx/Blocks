@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { canonicalJson, IsoDate, ParamDecl, type AppDocument } from '../app-schema/index.ts';
 import { validateApplication } from '../validate/index.ts';
 import type { RunResult, RunTrace } from '../compute/result.ts';
-import { claimExecution, finishExecution, releaseDataConnectionClaim } from './execution-store.ts';
+import { claimExecution, finishExecution, releaseDataConnectionClaim, renewExecutionLease } from './execution-store.ts';
 import type { ExecutionDataAdapter, ResolvedExecutionData } from './execution-data.ts';
 import { realExecutionAdapter } from './real-execution.ts';
 import { NeedsBindingError, NeedsMappingError, UploadNotReadableError } from '../compute/slices.ts';
@@ -137,6 +137,12 @@ export async function runSavedApplication(options: RunSavedApplicationOptions): 
   const startedAt = claim.attempt.startedAt;
   const deadline = AbortSignal.timeout(60_000);
   const signal = options.signal ? AbortSignal.any([options.signal, deadline]) : deadline;
+  const heartbeat = setInterval(() => {
+    if (signal.aborted) return;
+    try { renewExecutionLease(claim); } catch { /* Recovery fences an expired claim if storage remains unavailable. */ }
+  }, 5000);
+  heartbeat.unref();
+  try {
   let params: Record<string, unknown> = {};
   let trace: RunTrace | undefined;
   let newState: Record<string, unknown> | undefined;
@@ -205,4 +211,5 @@ export async function runSavedApplication(options: RunSavedApplicationOptions): 
   };
   // A persistence failure must propagate. Leave the claim visible; never rerun the engine here.
   return { kind: 'completed', record: finishExecution(claim, record, newState), reused: false };
+  } finally { clearInterval(heartbeat); }
 }

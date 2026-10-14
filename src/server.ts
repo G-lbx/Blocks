@@ -9,6 +9,7 @@ import { chatRouter } from './api/routes-chat.ts';
 import { validateRouter } from './api/routes-validate.ts';
 import { isSupportedNodeVersion } from '../scripts/runtime.mjs';
 import { appRoutes } from './api/routes-apps.ts';
+import { createScheduler } from './platform/scheduler.ts';
 
 function main(): void {
   if (!isSupportedNodeVersion(process.version)) {
@@ -118,7 +119,9 @@ function main(): void {
   });
 
   const server = app.listen(config.port, config.host);
+  const scheduler = createScheduler({ onError: () => console.error('A scheduled execution could not be confirmed. Check task status and storage.') });
   server.once('listening', () => {
+    scheduler.start();
     const address = server.address();
     if (address && typeof address !== 'string') {
       console.log(`Blocks is running at http://${config.host}:${address.port}`);
@@ -134,14 +137,17 @@ function main(): void {
   });
 
   const shutdown = (): void => {
+    const stopped = scheduler.stop();
     server.close(() => {
-      try {
-        closeStorage();
-        process.exitCode = 0;
-      } catch {
-        console.error('Unable to close the storage database.');
-        process.exitCode = 1;
-      }
+      void stopped.then(() => {
+        try {
+          closeStorage();
+          process.exitCode = 0;
+        } catch {
+          console.error('Unable to close the storage database.');
+          process.exitCode = 1;
+        }
+      });
     });
   };
   process.once('SIGINT', shutdown);

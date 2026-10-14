@@ -1,0 +1,100 @@
+{
+  "meta": {
+    "name": "C8 Schedule Review",
+    "description": "Scheduling review application. Enable a task explicitly to request real daily data. Imports do not start tasks.",
+    "spec_version": "1.0",
+    "provenance": {
+      "created_by": "platform"
+    }
+  },
+  "params": [
+    {
+      "key": "company",
+      "label": "Company code",
+      "type": "text",
+      "default": "600000.SH"
+    }
+  ],
+  "data": [
+    {
+      "key": "prices",
+      "datasetHint": "tushare:daily",
+      "fields": [
+        {
+          "name": "ts_code",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "trade_date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "close",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "window": {
+        "field": "trade_date",
+        "lookbackDays": 3
+      },
+      "filters": [
+        {
+          "field": "ts_code",
+          "op": "eq",
+          "param": "company"
+        }
+      ]
+    }
+  ],
+  "compute": [
+    {
+      "id": "daily_rows",
+      "kind": "operation",
+      "op": "sort_limit",
+      "input": "prices",
+      "params": {
+        "by": [
+          {
+            "col": "trade_date",
+            "dir": "asc"
+          }
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "kind": "manual"
+    },
+    {
+      "kind": "schedule",
+      "cron": "*/2 * * * *",
+      "tz": "Asia/Shanghai"
+    },
+    {
+      "kind": "market",
+      "calendar": "SSE",
+      "at": "close",
+      "offsetMinutes": 15
+    }
+  ],
+  "ui": {
+    "root": "chart",
+    "elements": {
+      "chart": {
+        "type": "Chart",
+        "title": "Daily close by company",
+        "chart": "line",
+        "from": "daily_rows",
+        "x": "trade_date",
+        "y": [
+          "close"
+        ],
+        "series": "ts_code"
+      }
+    }
+  }
+}

@@ -9,6 +9,12 @@ export type ScheduledTask = {
   triggerIndex: number;
   trigger: Extract<TriggerSpec, { kind: 'schedule' | 'market' }>;
   enabled: boolean;
+  /** Explicit opt-in; old tasks configured for one invocation remain unchanged. */
+  automatic?: boolean;
+  schedulingIssue?: { code: 'needs_data' | 'invalid_schedule' | 'execution_unconfirmed' | 'calendar_unavailable' | 'interrupted' | 'version_changed'; message: string; dataIssue?: DataConnectionIssue };
+  revision?: string;
+  lastStatus?: RunRecord['status'];
+  schedulingNote?: string;
   nextRunAt: string | null;
   lastScheduledFor: string | null;
   lastRunId: string | null;
@@ -27,6 +33,10 @@ export type ExecutionAttempt = {
   status: 'running' | 'finished';
   startedAt: string;
   completedAt?: string;
+  leaseToken?: string;
+  leaseUntil?: string;
+  ownerPid?: number;
+  ownerHost?: string;
 };
 
 /** A pre-run requirement for the person to act; never a failed RunRecord. */

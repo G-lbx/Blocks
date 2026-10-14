@@ -9,6 +9,8 @@ import { listDatasets } from '../data/index.ts';
 import { getConnectionSettings, saveConnectionSettings } from '../platform/connections.ts';
 import { sameOrigin } from './same-origin.ts';
 import { validateApplication } from '../validate/index.ts';
+import { createScheduledTask, listScheduledTasks, setScheduleEnabled } from '../platform/schedules.ts';
+import { listExecutionAttempts } from '../platform/execution-store.ts';
 
 export const STUB = false;
 const router = express.Router();
@@ -100,6 +102,37 @@ router.get('/api/apps/:id/runs', async (request, response) => {
   } catch {
     fail(response, 503, 'STORAGE_UNAVAILABLE', 'Run history could not be loaded. Check storage and try again.');
   }
+});
+
+router.get('/api/apps/:id/schedules', async (request, response) => {
+  try {
+    const app = await getApp(request.params.id as string);
+    if (!app || app.profile !== response.locals.profile) { fail(response, 404, 'APP_NOT_FOUND', 'This application is not in your library.'); return; }
+    response.json({ appVersion: app.version, triggers: app.doc.triggers,
+      tasks: (await listScheduledTasks(app.profile)).filter((task) => task.appId === app.id),
+      running: (await listExecutionAttempts(app.profile)).filter((attempt) => attempt.appId === app.id && attempt.status === 'running')
+        .map(({ id, taskId, startedAt }) => ({ id, taskId, startedAt })),
+    });
+  } catch { fail(response, 503, 'SCHEDULE_UNAVAILABLE', 'Scheduled tasks could not be loaded.'); }
+});
+const scheduleRequest = z.strictObject({ triggerIndex: z.number().int().min(0), action: z.enum(['enable', 'pause', 'resume', 'confirm']), appVersion: z.string().min(1).max(128) });
+router.post('/api/apps/:id/schedules', express.json({ limit: '8kb', inflate: false }), async (request, response) => {
+  const input = scheduleRequest.safeParse(request.body);
+  if (!input.success) { fail(response, 400, 'INVALID_SCHEDULE', 'Choose a declared task and action.'); return; }
+  try {
+    const app = await getApp(request.params.id as string);
+    if (!app || app.profile !== response.locals.profile) { fail(response, 404, 'APP_NOT_FOUND', 'This application is not in your library.'); return; }
+    const { action, triggerIndex, appVersion } = input.data;
+    if (action !== 'pause' && app.version !== appVersion) { fail(response, 409, 'APP_CHANGED', 'The application changed. Refresh tasks and review its current version.'); return; }
+    let task = (await listScheduledTasks(app.profile)).find((item) => item.appId === app.id && item.triggerIndex === triggerIndex);
+    if (!task) {
+      const trigger = app.doc.triggers[triggerIndex];
+      if (action === 'pause' || !trigger || !['schedule', 'market'].includes(trigger.kind)) { fail(response, 400, 'INVALID_SCHEDULE', 'Choose a clock or market trigger declared by this application.'); return; }
+      task = await createScheduledTask(app.id, app.profile, triggerIndex);
+    }
+    if (action !== 'pause' && task.appVersion !== app.version && action !== 'confirm') { fail(response, 409, 'VERSION_CONFIRMATION_REQUIRED', 'Review and confirm the current application version before resuming.'); return; }
+    response.json({ task: await setScheduleEnabled(task.id, app.profile, action !== 'pause', action === 'confirm' ? { confirmVersion: app.version } : {}) });
+  } catch { fail(response, 409, 'SCHEDULE_CHANGED', 'The task could not be updated. Refresh tasks and check its status before trying again.'); }
 });
 
 const connectionRequest = z.strictObject({

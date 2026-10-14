@@ -2,6 +2,8 @@ import type { ConnectionSettings, ConnectionSnapshot } from '../../src/platform/
 import { renderScreen, mountScreenCharts, disposeScreenCharts } from './screen-elements.ts';
 import type { RunRecord } from './app-types.ts';
 import type { ExecutionReply } from '../../src/platform/schedule-types.ts';
+import type { ScheduledTask } from '../../src/platform/schedule-types.ts';
+import type { TriggerSpec } from './app-types.ts';
 import type { AppSummary, LibraryApp, LibraryIssue, LibraryErrorBody, ImportAppResponse } from './app-types.ts';
 
 const MAX_DOCUMENT_BYTES = 1024 * 1024;
@@ -95,6 +97,7 @@ async function request<T>(path: string, options: RequestInit = {}, timeoutMs = 3
     throw new LibraryRequestError(options.method === 'POST'
       ? path.endsWith('/run') ? 'The run could not be confirmed. Retry the same request or check run history.'
         : path.endsWith('/connection') ? 'Saving could not be confirmed. Your draft is retained. Review latest saved settings before saving again.'
+        : path.endsWith('/schedules') ? 'The task update could not be confirmed. Refresh tasks before trying again.'
         : 'The import could not be confirmed. Close this window and refresh your library before trying again.'
       : 'We could not connect to your library. Please try again.');
   } finally {
@@ -225,6 +228,72 @@ function inspectRun(run: RunRecord): HTMLElement {
     inspect.append(section);
   }
   return inspect;
+}
+
+function schedulePanel(app: LibraryApp): HTMLElement {
+  const section = element('section', 'screen-panel run-schedules');
+  const content = element('div');
+  const feedback = element('div'); feedback.setAttribute('role', 'status');
+  let busy = false;
+  const refresh = button('Refresh tasks', () => { void load(); }, 'button button-secondary');
+  section.append(element('h2', undefined, 'Scheduled tasks'), element('p', 'field-help',
+    'Runs while the server is on, even with this page closed. Resume after saving data connections. At most one pending run within 24 hours is caught up using current data; older occurrences are skipped. Interrupted runs are not replayed.'), refresh, feedback, content);
+  const describe = (trigger: TriggerSpec) => trigger.kind === 'schedule' ? `${trigger.cron} · ${trigger.tz}`
+    : trigger.kind === 'market' ? `${trigger.calendar} ${trigger.at} ${trigger.offsetMinutes >= 0 ? '+' : ''}${trigger.offsetMinutes} min · Asia/Shanghai` : trigger.kind;
+  async function load(): Promise<void> {
+    if (busy) return;
+    busy = true; refresh.disabled = true;
+    try {
+      const data = await request<{ appVersion: string; triggers: TriggerSpec[]; tasks: ScheduledTask[]; running: { id: string; taskId?: string; startedAt: string }[] }>(`/api/apps/${encodeURIComponent(app.id)}/schedules`);
+      if (!section.isConnected) return;
+      content.replaceChildren();
+      const indices = new Set(data.triggers.flatMap((trigger, index) => trigger.kind === 'schedule' || trigger.kind === 'market' ? [index] : []));
+      for (const task of data.tasks) indices.add(task.triggerIndex);
+      if (!indices.size) content.append(element('p', 'field-help', 'This application has no clock or market triggers.'));
+      for (const index of indices) {
+        const task = data.tasks.find((item) => item.triggerIndex === index);
+        const trigger = data.triggers[index];
+        const mismatch = task !== undefined && task.appVersion !== data.appVersion;
+        const card = element('div', 'run-task');
+        card.append(element('h3', undefined, `Task ${index + 1}: ${trigger ? describe(trigger) : 'Trigger removed'}`));
+        const running = task && data.running.find((attempt) => attempt.taskId === task.id);
+        const state = mismatch ? 'Version confirmation required' : running ? 'Running' : task?.schedulingIssue?.code === 'needs_data' ? 'Waiting for data'
+          : task?.schedulingIssue?.code === 'interrupted' ? 'Interrupted' : task?.enabled ? 'Enabled' : task ? 'Paused' : 'Not enabled';
+        card.append(element('p', undefined, state), element('p', 'field-help', `Next run (UTC): ${task?.nextRunAt ?? 'Not scheduled'}`));
+        if (task?.lastRunId) card.append(element('p', 'field-help', `Last result: ${task.lastStatus ?? 'See run history'} · ${task.lastRunId}`));
+        if (task?.schedulingIssue) card.append(element('p', 'notice', task.schedulingIssue.message));
+        if (task?.schedulingNote) card.append(element('p', 'field-help', task.schedulingNote));
+        let confirmed: HTMLInputElement | undefined;
+        if (mismatch) {
+          const label = element('label', 'run-setting'); confirmed = element('input'); confirmed.type = 'checkbox';
+          label.append(confirmed, document.createTextNode(`I reviewed the current application and trigger (version ${data.appVersion.slice(0, 12)}).`)); card.append(label);
+        }
+        const act = async (action: 'enable' | 'pause' | 'resume' | 'confirm') => {
+          if (busy) return;
+          if (action === 'confirm' && !confirmed?.checked) { feedback.replaceChildren(element('p', 'notice', 'Review the current application and check the confirmation box first.')); return; }
+          busy = true;
+          for (const control of Array.from(section.querySelectorAll('button'))) control.disabled = true;
+          try {
+            const response = await request<{ task: ScheduledTask }>(`/api/apps/${encodeURIComponent(app.id)}/schedules`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Blocks-Request': '1' },
+              body: JSON.stringify({ triggerIndex: index, action, appVersion: data.appVersion }),
+            });
+            feedback.replaceChildren(element('p', undefined, response.task.schedulingIssue?.message ?? (response.task.enabled ? 'Task enabled.' : 'Task paused. An already running execution may finish.')));
+          } catch (error) { showFailure(feedback, error); }
+          finally { busy = false; await load(); }
+        };
+        if (task?.enabled) card.append(button('Pause', () => { void act('pause'); }, 'button button-secondary'));
+        if (trigger && (trigger.kind === 'schedule' || trigger.kind === 'market') && (!task?.enabled || mismatch)) {
+          card.append(button(mismatch ? 'Confirm version and resume' : task ? 'Resume' : 'Enable', () => { void act(mismatch ? 'confirm' : task ? 'resume' : 'enable'); }));
+        }
+        content.append(card);
+      }
+    } catch (error) { if (section.isConnected) showFailure(feedback, error); }
+    finally { busy = false; refresh.disabled = false; }
+  }
+  // The panel is attached by the caller before the response is rendered.
+  void load();
+  return section;
 }
 
 function showRunWorkspace(app: LibraryApp): void {
@@ -455,7 +524,7 @@ function showRunWorkspace(app: LibraryApp): void {
   }
   controls.append(runButton, retryButton, reloadButton);
   controls.addEventListener('submit', (event) => { event.preventDefault(); void submit(false); });
-  workspace.append(controls, status, connection, history, output); view.append(workspace);
+  workspace.append(controls, status, connection, schedulePanel(app), history, output); view.append(workspace);
   void loadHistory(true);
 }
 
