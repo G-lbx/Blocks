@@ -32,8 +32,7 @@ export type ExecutionAttempt = {
 /** A pre-run requirement for the person to act; never a failed RunRecord. */
 export type DataConnectionIssue =
   | { code: 'NeedsBindingError'; message: string; problems: { key: string; datasetId?: string }[] }
-  | { code: 'NeedsMappingError'; message: string; problems: { key: string; field: string; suggestions: string[] }[] }
-  | { code: 'UploadNotReadableError'; message: string };
+  | { code: 'NeedsMappingError'; message: string; problems: { key: string; field: string; suggestions: string[] }[] };
 
 export type ExecutionReply =
   | { kind: 'needs_data'; appId: string; runId: string; issue: DataConnectionIssue }

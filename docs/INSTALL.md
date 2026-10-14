@@ -569,7 +569,7 @@ three shared errors:
 
 ```ts
 { kind: 'needs_data', appId, runId, issue }
-// issue.code: 'NeedsBindingError' | 'NeedsMappingError' | 'UploadNotReadableError'
+// issue.code: 'NeedsBindingError' | 'NeedsMappingError'
 ```
 
 Binding issues retain `problems` (requirement keys and optional unknown dataset
@@ -628,7 +628,7 @@ new app; existing records are retained. Expected output, not recorded passes:
 5. reconnected: kind completed, status ok, savedRuns 3, using the same runId
    after restoring bindings. It must not remain busy or reuse a failed record.
 
-Also verify NeedsMappingError and UploadNotReadableError, scheduled connection
+Also verify NeedsMappingError, scheduled connection
 handling, source persistence after restarting, compute failure with retained
 sources, and concurrent execution separately when checks are authorized.
 This helper does not establish those outcomes or successful carry advancement.
@@ -746,9 +746,7 @@ values while retaining the draft; a subsequent explicit save applies the draft.
 If browser storage is unavailable, inputs remain in the current page only.
 
 NeedsBindingError asks for a dataset; NeedsMappingError lists the required fields
-and available columns; UploadNotReadableError explains that upload row reading
-is unsupported and offers switching to an available dataset or retaining the
-draft. Save and run retries a released connection attempt using the same runId
+and available columns. Save and run retries a released connection attempt using the same runId
 while the page remains open. These attempts create neither failed history nor a
 permanent running claim. Scheduled occurrences remain due for explicit retry;
 an automatic timer and upload reading are outside this change.

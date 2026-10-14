@@ -5,7 +5,7 @@ import type { RunResult, RunTrace } from '../compute/result.ts';
 import { claimExecution, finishExecution, releaseDataConnectionClaim } from './execution-store.ts';
 import type { ExecutionDataAdapter, ResolvedExecutionData } from './execution-data.ts';
 import { realExecutionAdapter } from './real-execution.ts';
-import { NeedsBindingError, NeedsMappingError, UploadNotReadableError } from '../compute/slices.ts';
+import { NeedsBindingError, NeedsMappingError } from '../compute/slices.ts';
 import { decodeStoredValue, encodeStoredValue } from './json.ts';
 import { executionTime, type ExecutionReply, type DataConnectionIssue } from './schedule-types.ts';
 import type { RunRecord, StoredApp } from './types.ts';
@@ -180,7 +180,6 @@ export async function runSavedApplication(options: RunSavedApplicationOptions): 
     let issue: DataConnectionIssue | undefined;
     if (error instanceof NeedsBindingError) issue = { code: 'NeedsBindingError', message: error.message, problems: error.problems };
     else if (error instanceof NeedsMappingError) issue = { code: 'NeedsMappingError', message: error.message, problems: error.problems };
-    else if (error instanceof UploadNotReadableError) issue = { code: 'UploadNotReadableError', message: error.message };
     if (issue && failure.code === 'E_DATA_RESOLUTION' && !signal.aborted) {
       const safeIssue = decodeStoredValue<DataConnectionIssue>(encodeStoredValue(issue));
       releaseDataConnectionClaim(claim);

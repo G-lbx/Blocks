@@ -557,7 +557,7 @@ function showRunWorkspace(app) {
                 connectionRequired = true;
                 rememberDraft();
                 connection.open = true;
-                status.replaceChildren(element('h3', undefined, 'Connect your data'), element('p', undefined, reply.issue.message), element('p', 'field-help', reply.issue.code === 'NeedsBindingError' ? 'Choose an available dataset below, then save and run. No failed run was saved.' : reply.issue.code === 'NeedsMappingError' ? 'Match the required columns below, then save and run. Your other entries are retained.' : 'Uploaded rows cannot be read yet. Choose an available dataset below, or keep this draft until upload reading is supported.'));
+                status.replaceChildren(element('h3', undefined, 'Connect your data'), element('p', undefined, reply.issue.message), element('p', 'field-help', reply.issue.code === 'NeedsBindingError' ? 'Choose an available dataset below, then save and run. No failed run was saved.' : 'Match the required columns below, then save and run. Your other entries are retained.'));
                 if ('problems' in reply.issue) {
                     const list = element('ul');
                     for (const problem of reply.issue.problems)
