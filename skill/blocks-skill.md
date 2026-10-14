@@ -4260,7 +4260,7 @@ Choose a CSV or XLSX spreadsheet in the data connection screen and upload it. Re
 
 Name: Adjustment Factor.
 
-Coverage: 2024-01-01 to 2026-10-10.
+Coverage: 1990-12-19 to 2026-10-10.
 
 | Name | Type |
 | --- | --- |
@@ -4424,7 +4424,7 @@ Coverage: 2015-01-01 to 2026-10-10.
 
 Name: Daily Stock Prices.
 
-Coverage: 2024-01-01 to 2026-10-10.
+Coverage: 1990-12-19 to 2026-10-13.
 
 | Name | Type |
 | --- | --- |
@@ -4443,7 +4443,7 @@ Coverage: 2024-01-01 to 2026-10-10.
 
 Name: Daily Basic Indicators.
 
-Coverage: 2024-01-01 to 2026-10-10.
+Coverage: 2004-01-01 to 2026-10-10.
 
 | Name | Type |
 | --- | --- |
@@ -4672,7 +4672,7 @@ Coverage: 2020-01-01 to 2026-06-30.
 
 Name: Index Daily Data.
 
-Coverage: 2024-01-01 to 2026-10-10.
+Coverage: 1990-12-19 to 2026-10-10.
 
 | Name | Type |
 | --- | --- |
@@ -6207,11 +6207,11 @@ Example:
 ```json
 {
   "files": {
-    "SKILL.md": "123777dc90457300ff4023dd2aa55c3986451292871354be16da0d42585fd466",
+    "SKILL.md": "2fa497f29071597a7575a7c7d1369ce2f06166a4941363c586e329c1d79bc0ce",
     "application.schema.json": "5b1a0fb3acc57eff667a07b91ca56184b492dfdfd45be0fdc4afd6210f056f37",
-    "examples/ex-01-daily-movers.json": "555ab54c1c19b5ad9344c589eb3ebe5b9eb152e6b378f9019394cd0d7e960233",
+    "examples/ex-01-daily-movers.json": "c883e09f0bc5325c9ea2a5b252eae084063965242dde9170d6479d4738600bf3",
     "references/blocks.md": "69398d89184ae2585dbdf9a47fb1a23409ff6c5c1666f30ad3f9b7143811709e",
-    "references/data.md": "cb5a7ef9fb5e0c6c6f33f374d7fc6ae794f8a8dd97ca38c5d62b1bb98457481b",
+    "references/data.md": "539c4ffbcfeb1c76ee7a5678ad7c19ce724cc19114925d5804958a98d506422b",
     "references/errors.md": "270c5b9b7adeac635b4add4c6eda9a8933d28829106a645854a1917c65c9f0ca",
     "references/ops-finance.md": "923055c9ca76c0696d46b471dde00c78b3ea7c898fe41c9040f4535c170c35ef",
     "references/ops-shaping.md": "e632080919cd973339c13dc1d6ff7e39ab2ca76c3d5c113c1ce8463f6fb1f15c",
