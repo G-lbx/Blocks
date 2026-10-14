@@ -9,6 +9,9 @@ export type StoredApp = {
   createdAt: string;
   updatedAt: string;
   profile: string;
+  /** Raised by one on every update; an app never updated is revision 1. */
+  rev?: number;
+  history?: { version: string; doc: AppDocument; updatedAt: string }[];
 };
 
 export type RunRecord = {
@@ -45,4 +48,14 @@ export type RunRecord = {
   dataSource?: { kind: 'invented' | 'real' | 'unavailable'; id: string; label: string };
   datasetVersions?: Record<string, string>;
   sources?: SourceRecord[];
+};
+
+export type StoredDraft = {
+  id: string;
+  profile: string;
+  name: string;
+  reason: string;
+  doc: unknown;
+  errors: unknown[];
+  createdAt: string;
 };

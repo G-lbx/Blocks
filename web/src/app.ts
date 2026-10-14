@@ -4,6 +4,8 @@ import type { RunRecord } from './app-types.ts';
 import type { ExecutionReply } from '../../src/platform/schedule-types.ts';
 import type { AppSummary, LibraryApp, LibraryIssue, LibraryErrorBody, ImportAppResponse } from './app-types.ts';
 
+type DraftSummary = { id: string; name: string; reason: string; createdAt: string };
+
 const MAX_DOCUMENT_BYTES = 1024 * 1024;
 const view = requiredElement<HTMLDivElement>('view');
 const announcements = requiredElement<HTMLDivElement>('announcements');
@@ -156,9 +158,9 @@ function focusPage(preferredId?: string): void {
   }
 }
 
-function showLibrary(apps: AppSummary[]): void {
+function showLibrary(apps: AppSummary[], drafts: DraftSummary[]): void {
   view.replaceChildren(listHeading());
-  if (apps.length === 0) {
+  if (apps.length === 0 && drafts.length === 0) {
     const empty = element('section', 'empty-state');
     const illustration = element('div', 'empty-art');
     illustration.setAttribute('aria-hidden', 'true');
@@ -184,6 +186,47 @@ function showLibrary(apps: AppSummary[]): void {
     grid.append(item);
   }
   view.append(grid);
+  if (drafts.length > 0) {
+    view.append(element('h2', undefined, 'Drafts'));
+    const draftGrid = element('ul', 'app-grid');
+    for (const draft of drafts) {
+      const item = element('li');
+      const card = element('article', 'app-card');
+      const feedback = element('div');
+      card.append(element('span', 'saved-badge', 'Needs attention'), element('h2', undefined, draft.name),
+        element('p', undefined, draft.reason), element('p', 'library-caption', `Saved ${dateLabel(draft.createdAt)}`));
+      const actions = element('div', 'app-card-footer');
+      const download = button('Download details', () => {
+        download.disabled = true;
+        void (async () => {
+          try {
+            const { draft: details } = await request<{ draft: { doc: unknown; errors: unknown[] } }>(`/api/drafts/${encodeURIComponent(draft.id)}`);
+            const url = URL.createObjectURL(new Blob([JSON.stringify({ doc: details.doc, errors: details.errors }, null, 2)], { type: 'application/json' }));
+            const link = element('a');
+            link.href = url;
+            link.download = `draft-${draft.id}.json`;
+            link.click();
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+          } catch (error) { showFailure(feedback, error); }
+          finally { download.disabled = false; }
+        })();
+      }, 'button button-secondary');
+      const remove = button('Delete', () => {
+        remove.disabled = true;
+        void (async () => {
+          try {
+            await request(`/api/drafts/${encodeURIComponent(draft.id)}`, { method: 'DELETE', headers: { 'X-Blocks-Request': '1' } });
+            await render(false);
+          } catch (error) { showFailure(feedback, error); remove.disabled = false; }
+        })();
+      }, 'button button-secondary');
+      actions.append(download, remove);
+      card.append(actions, feedback);
+      item.append(card);
+      draftGrid.append(item);
+    }
+    view.append(draftGrid);
+  }
 }
 
 function showApp(app: LibraryApp): void {
@@ -476,8 +519,9 @@ async function render(moveFocus = false, importedId?: string): Promise<void> {
       showApp(app);
     } else {
       const { apps } = await request<{ apps: AppSummary[] }>('/api/apps');
+      const { drafts } = await request<{ drafts: DraftSummary[] }>('/api/drafts');
       if (sequence !== renderSequence) return;
-      showLibrary(apps);
+      showLibrary(apps, drafts);
     }
     if (moveFocus) focusPage(match ? undefined : importedId ?? returnAppId);
   } catch (error) {

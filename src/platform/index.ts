@@ -1,6 +1,11 @@
 export {
   STUB,
   saveApp,
+  updateApp,
+  saveDraft,
+  listDrafts,
+  getDraft,
+  deleteDraft,
   listApps,
   getApp,
   deleteApp,
@@ -9,7 +14,7 @@ export {
   getState,
   setState,
 } from './storage.ts';
-export type { StoredApp, RunRecord } from './types.ts';
+export type { StoredApp, StoredDraft, RunRecord } from './types.ts';
 export { createScheduledTask, getScheduledTask, listScheduledTasks, configureScheduledTask } from './schedules.ts';
 export { runSavedApplication } from './execute.ts';
 export { listExecutionAttempts } from './execution-store.ts';
