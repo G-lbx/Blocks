@@ -423,6 +423,29 @@ export async function setState(appId: string, profile: string, v: Record<string,
 
 ---
 
+### Browser workspace integration — added 2026-10-14 by Cilian
+
+- `src/platform/browser-profile.ts` exports `browserProfileId(request)` and
+  `datasetProfile(request, fallback)`. A valid `blocks_profile` cookie takes
+  precedence over a body/query profile in chat, uploads and the data catalogue.
+  Apps built in chat use the same `browser:<uuid>` storage profile as My Apps;
+  uploads use the cookie UUID. Without a valid cookie, the existing non-browser
+  profile validation and `default` fallback remain unchanged.
+- Browser chat only exposes shared Tushare metadata and that browser's upload
+  metadata to the builder, and rejects attachments owned by another profile.
+  App connection choices include that browser's persisted uploads. This is local
+  profile separation, not account authentication. Chat's SSE shapes are unchanged.
+- `/chat` is the browser application-building page. It uses the existing chat and
+  upload APIs; it establishes the library cookie through `GET /api/apps` first.
+  Conversation UI state is per tab; server conversation expiry still applies.
+- At the user's request, the browser interface now supports English and Chinese,
+  superseding the earlier English-only interface requirement below. API keys,
+  identifiers and diagnostic payloads retain their original language. App content,
+  dataset values and model replies are not automatically translated.
+- `web/src/i18n.ts` and `web/src/preferences.ts` provide shared UI translation and
+  preference controls. Theme and language persist in browser local storage.
+  The four existing theme names and shared CSS variables are unchanged.
+
 ## 5. Adding a route without touching anyone else's file
 
 `src/api/index.ts` imports one file per area. You edit only your own.
