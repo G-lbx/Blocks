@@ -114,6 +114,23 @@ try {
     assert.deepEqual((await getState(saved.id, profile)).carry, { n: 9 });
   }
   console.log('PASS connection HTTP: saved settings, carry-safe atomic update, conflicts, upload privacy, both correction/retry flows');
+  const schedule = { triggerIndex: 1, action: 'enable', appVersion: saved.version };
+  assert.equal((await request(`${path}/schedules`, 'GET', other)).status, 404);
+  assert.equal((await request(`${path}/schedules`, 'POST', cookie, schedule)).status, 403);
+  assert.equal((await request(`${path}/schedules`, 'POST', other, schedule, headers)).status, 404);
+  assert.equal((await request(`${path}/schedules`, 'POST', cookie, { ...schedule, profile: 'other' }, headers)).status, 400);
+  assert.equal((await request(`${path}/schedules`, 'POST', cookie, { ...schedule, triggerIndex: 0 }, headers)).status, 400);
+  assert.equal((await request(`${path}/schedules`, 'POST', cookie, { ...schedule, appVersion: 'old' }, headers)).status, 409);
+  const enabled = await request(`${path}/schedules`, 'POST', cookie, schedule, headers);
+  assert.equal(enabled.status, 200); assert.equal(enabled.body.task.enabled, true);
+  assert.ok(enabled.body.task.nextRunAt > new Date().toISOString());
+  assert.equal((await request(`${path}/schedules`, 'GET', cookie)).body.tasks.length, 1);
+  const paused = await request(`${path}/schedules`, 'POST', cookie, { ...schedule, action: 'pause' }, headers);
+  assert.equal(paused.body.task.enabled, false);
+  const resumedTask = await request(`${path}/schedules`, 'POST', cookie, { ...schedule, action: 'resume' }, headers);
+  assert.equal(resumedTask.body.task.enabled, true);
+  assert.equal((await request(`${path}/schedules`, 'GET', cookie)).body.tasks.length, 1);
+  console.log('PASS task HTTP: enable/pause/resume, owner isolation, strict actions, stale version rejection');
   assert.equal(externalCalls, 0);
   console.log('PASS run/history HTTP: owner isolation, same-origin/header checks, strict request shape, parameter overrides, retry, sources and needs_data');
   console.log('PASS external requests: 0; loopback HTTP and invented rows only');

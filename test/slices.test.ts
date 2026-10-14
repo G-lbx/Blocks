@@ -158,7 +158,7 @@ for (const bad of ['600000.SH,000001.SZ', '600000 SH']) {
   });
 }
 
-test('uploads resolve with date bounds and apply every filter locally without provider parameters', async () => {
+test('uploads and external APIs resolve with date bounds and apply every filter locally without provider parameters', async () => {
   const uploadedRows = [
     ['Invented A', '2026-02-11', '12'],
     ['Invented A', '2026-02-12', '12'],
@@ -168,9 +168,9 @@ test('uploads resolve with date bounds and apply every filter locally without pr
     ['Invented A', '2026-02-14', '16'],
     ['Invented A', '2026-02-15', '18'],
   ];
-  for (const op of ['eq', 'in'] as const) {
+  for (const source of ['upload', 'api'] as const) for (const op of ['eq', 'in'] as const) {
     const { deps, requests } = fixture();
-    deps.getDataset = async () => ({ ...dataset, source: 'upload' });
+    deps.getDataset = async () => ({ ...dataset, source });
     deps.resolve = async (request) => {
       requests.push(request);
       return {
@@ -207,7 +207,7 @@ test('uploads resolve with date bounds and apply every filter locally without pr
     assert.deepEqual(sources[0]!.filtersAppliedAfter, [
       op === 'in' ? 'code in ["Invented A"]' : 'code = Invented A', 'close > 10',
     ]);
-    assert.equal(sources[0]!.datasetSource, 'upload');
+    assert.equal(sources[0]!.datasetSource, source);
     assert.equal(sources[0]!.dateFrom, '2026-02-12');
     assert.equal(sources[0]!.dateTo, '2026-02-14');
   }

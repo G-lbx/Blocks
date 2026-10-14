@@ -4,6 +4,12 @@ import { decodeStoredValue, encodeStoredValue } from './json.ts';
 import { ownedApp, ownedTask, writeTask } from './schedules.ts';
 import type { ExecutionAttempt, ExecutionReply } from './schedule-types.ts';
 import type { RunRecord, StoredApp } from './types.ts';
+import { nextCronTime } from './cron.ts';
+import { randomUUID } from 'node:crypto';
+import { hostname } from 'node:os';
+
+const LEASE_MS = 90_000;
+const processToken = randomUUID();
 
 export type ClaimedExecution = { attempt: ExecutionAttempt; app: StoredApp; state: Record<string, unknown> };
 export type ExecutionRequest = {
@@ -63,6 +69,7 @@ export function claimExecution(request: ExecutionRequest): ClaimedExecution | Ex
     const attempt: ExecutionAttempt = {
       id: request.id, appId: app.id, profile: request.profile, appVersion: app.version,
       requestKey: request.requestKey, status: 'running', startedAt: new Date().toISOString(),
+      leaseToken: processToken, leaseUntil: new Date(Date.now() + LEASE_MS).toISOString(), ownerPid: process.pid, ownerHost: hostname(),
       ...(request.scheduled ? { taskId: request.scheduled.taskId, scheduledFor: request.scheduled.scheduledFor } : {}),
     };
     const state = stateFor(database, app.id, request.profile);
@@ -108,7 +115,7 @@ export function finishExecution(claim: ClaimedExecution, record: RunRecord, newS
     ownedApp(database, attempt.appId, attempt.profile);
     const row = database.prepare('SELECT record FROM executions WHERE id = ?').get(encodeStoredValue(attempt.id));
     const current = row ? decodeStoredValue<ExecutionAttempt>(row.record) : undefined;
-    if (!current || current.status !== 'running' || current.requestKey !== attempt.requestKey
+    if (!current || current.status !== 'running' || current.requestKey !== attempt.requestKey || current.leaseToken !== attempt.leaseToken
       || saved.id !== attempt.id || saved.appId !== attempt.appId || saved.appVersion !== attempt.appVersion) {
       throw new Error('The execution record is no longer running.');
     }
@@ -135,13 +142,68 @@ export function finishExecution(claim: ClaimedExecution, record: RunRecord, newS
       .run(encodeStoredValue(finished), encodeStoredValue(attempt.id));
     if (attempt.taskId !== undefined) {
       const task = ownedTask(database, attempt.taskId, attempt.profile);
+      let nextRunAt = task.nextRunAt;
+      if (nextRunAt === attempt.scheduledFor) {
+        nextRunAt = null;
+        if (task.automatic && task.enabled && task.trigger.kind === 'schedule') {
+          try { nextRunAt = nextCronTime(task.trigger.cron, task.trigger.tz, completedAt > attempt.scheduledFor! ? completedAt : attempt.scheduledFor!); }
+          catch {
+            task.enabled = false;
+            task.schedulingIssue = { code: 'invalid_schedule', message: 'The next execution time could not be calculated. Review the schedule before enabling it again.' };
+          }
+        }
+      }
       writeTask(database, {
-        ...task, lastRunId: attempt.id, lastScheduledFor: attempt.scheduledFor!, updatedAt: completedAt,
-        // Leave a newer externally configured occurrence alone. No next-time calculation yet.
-        nextRunAt: task.nextRunAt === attempt.scheduledFor ? null : task.nextRunAt,
+        ...task, lastRunId: attempt.id, lastStatus: saved.status, lastScheduledFor: attempt.scheduledFor!, updatedAt: completedAt,
+        // Preserve a pause or newer occurrence configured while this run was active.
+        nextRunAt,
       });
     }
     return saved;
+  }));
+}
+
+/** Renew only this process's still-running claim. A recovered worker cannot write back. */
+export function renewExecutionLease(claim: ClaimedExecution): void {
+  storageOperation((database) => {
+    const row = database.prepare('SELECT record FROM executions WHERE id = ? AND status = ?').get(encodeStoredValue(claim.attempt.id), 'running');
+    if (!row) return;
+    const attempt = decodeStoredValue<ExecutionAttempt>(row.record);
+    if (attempt.leaseToken !== claim.attempt.leaseToken) return;
+    const updated = { ...attempt, leaseUntil: new Date(Date.now() + LEASE_MS).toISOString() };
+    database.prepare("UPDATE executions SET record = ? WHERE id = ? AND status = 'running'").run(encodeStoredValue(updated), encodeStoredValue(attempt.id));
+  });
+}
+
+/** Recover abandoned work as an interrupted result, never by replaying its carry update. */
+export function recoverInterruptedExecutions(): void {
+  storageOperation((database) => storageTransaction(database, () => {
+    for (const row of database.prepare("SELECT record FROM executions WHERE status = 'running'").all()) {
+      const attempt = decodeStoredValue<ExecutionAttempt>(row.record);
+      let abandoned = Date.parse(attempt.leaseUntil ?? new Date(Date.parse(attempt.startedAt) + LEASE_MS).toISOString()) <= Date.now();
+      if (attempt.ownerHost === hostname() && attempt.ownerPid !== undefined) {
+        if (attempt.ownerPid === process.pid && attempt.leaseToken !== processToken) abandoned = true;
+        else {
+          try { process.kill(attempt.ownerPid, 0); }
+          catch (error) { if ((error as NodeJS.ErrnoException).code === 'ESRCH') abandoned = true; }
+        }
+      }
+      if (!abandoned) continue;
+      const completedAt = new Date().toISOString();
+      const failure = { code: 'E_RUN_INTERRUPTED', message: 'The execution stopped before its result was saved. Its carried state was not updated. This occurrence will not be replayed automatically.' };
+      const record: RunRecord = { id: attempt.id, appId: attempt.appId, appVersion: attempt.appVersion,
+        startedAt: attempt.startedAt, completedAt, status: 'failed', params: {}, failure,
+        ...(attempt.taskId ? { taskId: attempt.taskId, scheduledFor: attempt.scheduledFor! } : {}) };
+      database.prepare('INSERT INTO runs (id, app_id, started_at, record) VALUES (?, ?, ?, ?)').run(
+        encodeStoredValue(record.id), encodeStoredValue(record.appId), record.startedAt, encodeStoredValue(record));
+      database.prepare("UPDATE executions SET status = 'finished', record = ? WHERE id = ?").run(
+        encodeStoredValue({ ...attempt, status: 'finished', completedAt }), encodeStoredValue(attempt.id));
+      if (attempt.taskId) {
+        const task = ownedTask(database, attempt.taskId, attempt.profile);
+        writeTask(database, { ...task, revision: randomUUID(), enabled: false, lastRunId: attempt.id, lastStatus: 'failed',
+          lastScheduledFor: attempt.scheduledFor!, schedulingIssue: { code: 'interrupted', message: failure.message }, updatedAt: completedAt });
+      }
+    }
   }));
 }
 

@@ -6,6 +6,7 @@ import { listDatasets, getDataset, resolveSlice } from '../data/index.ts';
 import { registerUploadedFile } from '../data/upload-file.ts';
 import type { SliceRequest } from '../data/types.ts';
 import { sameOrigin } from './same-origin.ts';
+import { listUploads } from '../data/upload-store.ts';
 
 export const STUB = false;
 
@@ -15,17 +16,29 @@ function fail(response: Response, status: number, code: string, message: string)
   response.status(status).json({ error: { code, message } });
 }
 
-router.get('/api/data/datasets', async (_request, response) => {
+function profileOf(value: unknown): string {
+  return typeof value === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(value) ? value : 'default';
+}
+
+router.get('/api/data/datasets', sameOrigin, async (request, response) => {
   try {
-    response.json({ datasets: await listDatasets() });
+    response.set('Cache-Control', 'no-store');
+    // Provider metadata is shared. Uploads must have a recorded owner; API sources
+    // without an ownership record are not exposed through the browser catalogue.
+    const shared = (await listDatasets()).filter((dataset) => dataset.source === 'tushare');
+    response.json({ datasets: [...shared, ...listUploads(profileOf(request.query.profile))] });
   } catch {
     fail(response, 503, 'DATA_UNAVAILABLE', 'Datasets could not be listed. Check the data service and try again.');
   }
 });
 
-router.get('/api/data/datasets/:id', async (request, response) => {
+router.get('/api/data/datasets/:id', sameOrigin, async (request, response) => {
   try {
-    const dataset = await getDataset(request.params.id as string);
+    response.set('Cache-Control', 'no-store');
+    const id = request.params.id as string;
+    const candidate = await getDataset(id);
+    const dataset = candidate?.source === 'tushare' ? candidate
+      : listUploads(profileOf(request.query.profile)).find((upload) => upload.id === id);
     if (!dataset) {
       fail(response, 404, 'DATASET_NOT_FOUND', 'The requested dataset is not available.');
       return;
@@ -90,6 +103,6 @@ const handleError: ErrorRequestHandler = (error, _request, response, next) => {
     fail(response, 400, 'INVALID_REQUEST', 'The request body could not be read.');
   }
 };
-router.use(handleError);
+router.use('/api/data', handleError);
 
 export const dataRoutes: RequestHandler[] = [router];

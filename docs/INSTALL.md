@@ -89,9 +89,9 @@ library; clearing the cookie disconnects the browser from its previous library
 without deleting its saved records. These local profiles are not account login
 or organisation authentication. Use the same hostname when returning to a library.
 
-Opening an app currently shows its saved details. Data binding, execution,
-result screens for saved apps, export and scheduling are not integrated yet. Import success
-confirms document validation and saving; it does not mean the app can run.
+Opening an app shows its saved details, connection settings, run results and task
+controls. Export remains separate. Import success confirms document validation
+and saving; it does not enable tasks or establish that data is available.
 If storage is unavailable, My Apps reports the failure instead of displaying
 an empty library. The home page and `/health` remain available.
 
@@ -283,14 +283,14 @@ message. Different companies sharing Day must render normally. An invalid series
 configuration (multiple y columns or a missing/non-text company value) must show
 an explanation. Do not alter real stored applications for these checks.
 
-## Scheduled execution foundation — implementation awaiting verification
+## Scheduled execution foundation
 
-The platform now has storage and an explicitly invoked, single-run entry point
-for the first three scheduler integration steps. This code has not yet been
-type-checked, built or tested. It does not start a scheduling loop, expose new
-HTTP endpoints, run applications on import, or connect the My Apps Run button.
-Cron calculation, trading-calendar triggers, restart recovery, catch-up policy
-and alert delivery remain separate work.
+The platform has persistent tasks and a unified single-run entry point. Saved-app
+runs and connection handling have separate verification records below. The clock
+loop now starts with the server; see Automatic clock scheduling for explicit
+enablement and its automated checks. Import does not enable tasks. Market triggers,
+interrupted-run recovery and bounded catch-up are described below. Historical
+data replay and alert delivery remain separate work.
 
 On the first storage operation, a transaction upgrades a recognized version 1
 Blocks database to version 2, adding `scheduled_tasks` and `executions`. Existing
@@ -339,7 +339,7 @@ Repeat calls return `in_progress` or the previous `completed` record with
 Reusing an id with different inputs is rejected.
 
 Data resolution, validation and engine failures become failed run records, except
-for the three connection-required errors described below.
+for the two connection-required errors described below.
 The engine trace's undefined optional step fields are omitted at the platform
 boundary; all remaining stored values still pass the strict JSON encoder.
 Results, trace, effective parameters, data-source labels and dataset versions
@@ -351,14 +351,15 @@ preserving the latest settings, mappings, bindings and other state fields.
 Failed runs never update carry. If another writer changes carry during a run,
 the run is recorded as failed with `E_STATE_CHANGED` instead of overwriting it.
 The run record, carry update, execution completion and task's last-run markers
-are saved in one transaction. Completing the configured occurrence clears its
-`nextRunAt`; the future scheduler must calculate and configure the next one.
+are saved in one transaction. Completing an explicitly configured single
+occurrence clears nextRunAt. An enabled automatic clock task calculates and saves
+its next occurrence in that same transaction.
 A newer occurrence or pause configured while the run was active is preserved.
 
 Storage failures propagate instead of reporting success. The unfinished claim
-remains visible and prevents an automatic rerun. A process crash likewise leaves
-a `running` attempt; there is no automatic unlock, retry, or recovery policy yet.
-Do not describe this foundation as restart recovery or exactly-once execution.
+remains visible until recovery can safely record it as interrupted. The scanner
+recovers abandoned/expired claims without replaying their carry updates. This
+guarantees one saved outcome per occurrence, not exactly-once external computation.
 
 ### Explicit invented data adapter
 
@@ -533,8 +534,22 @@ Failures return `{ error: { code, message, issues? } }`: invalid documents use
 422, oversized files 413 and unavailable storage 503. Import does not call the
 data resolver, execute calculations or activate triggers.
 
-The shared route aggregator and ownership of `src/api/index.ts` still require
-team agreement. No other team's routes are mounted by this change.
+`src/server.ts` mounts the application routes and the data routes directly,
+alongside the chat, validation, specification and skill routers.
+
+### Data HTTP routes
+
+- `GET /api/data/datasets` returns `{ datasets }` from the data catalogue.
+- `GET /api/data/datasets/:id` returns `{ dataset }`, or 404 with
+  `DATASET_NOT_FOUND` when the dataset is missing.
+- `POST /api/data/slice` accepts a JSON `SliceRequest`, subject to the existing
+  same-origin guard and a 1 MiB request-body limit, and returns `{ slice }`.
+  This operation may request real data from the selected provider.
+
+Data-route failures use `{ error: { code, message } }`. Invalid slice requests
+return 400, oversized bodies return 413, and foreign origins return 403.
+Catalogue lookup failures return 503. Saved application runs continue to call
+the shared data layer through `fetchSlicesFor`; they do not call these HTTP routes.
 
 `web/src/app-types.ts` re-exports the real document and element types for the
 frontend. The shared `web/src/theme.css` provides every agreed visual variable
@@ -557,7 +572,7 @@ State uses `{ params, bindings: { requirementKey: datasetId }, mappings: {
 requirementKey: { applicationColumn: datasetColumn } }, carry? }`.
 The shared resolver falls back to datasetHint, matches same-name fields without
 case sensitivity and supports semantic tags. It owns window calculation, filters,
-row conversion and warnings. Upload row reading remains unsupported. No custom
+row conversion and warnings. Upload row reading is delegated to the shared data layer. No custom
 four-dataset allowlist, previous-day policy, cache clearing or extra truncation
 policy is applied by the platform wrapper. Daily vol remains lots and amount
 remains thousand CNY; the platform does not rescale them.
@@ -565,7 +580,7 @@ remains thousand CNY; the platform does not rescale them.
 ### Connecting data before a run
 
 The entry returns a JSON-compatible reply instead of a failed run for these
-three shared errors:
+two shared errors:
 
 ```ts
 { kind: 'needs_data', appId, runId, issue }
@@ -573,8 +588,7 @@ three shared errors:
 ```
 
 Binding issues retain `problems` (requirement keys and optional unknown dataset
-IDs); mapping issues retain `problems` with fields and column suggestions. Upload
-issues retain their message; the shared error has no structured problem fields.
+IDs); mapping issues retain `problems` with fields and column suggestions.
 The saved-app interface renders these as a Connect your data step, with dataset
 and column choices. See the connection editor acceptance steps below.
 
@@ -584,8 +598,8 @@ last-run markers and nextRunAt remain unchanged. After updating bindings or
 mappings, the caller can retry with the same runId or scheduled occurrence.
 A release/storage failure propagates; it must not be reported as successful
 connection handling. Genuine fetch, validation or compute errors remain failed
-runs. A future timer must avoid continuously retrying a needs_data task while
-waiting for the person to act. Process-crash recovery remains separate work.
+runs. The scanner pauses a needs_data task with its structured reason until the
+person corrects the settings and explicitly resumes it. Recovery is described below.
 
 ### Saved sources
 
@@ -748,10 +762,11 @@ If browser storage is unavailable, inputs remain in the current page only.
 NeedsBindingError asks for a dataset; NeedsMappingError lists the required fields
 and available columns. Save and run retries a released connection attempt using the same runId
 while the page remains open. These attempts create neither failed history nor a
-permanent running claim. Scheduled occurrences remain due for explicit retry;
-an automatic timer and upload reading are outside this change.
+permanent running claim. Explicit single occurrences remain due for retry. An
+automatic clock task instead pauses with a schedulingIssue until explicitly
+enabled again. Upload reading is outside this change.
 
-Manual browser acceptance (pending; not implied by automated results):
+Manual browser acceptance (user reported passed; separate from automated results):
 
 1. Restart the local server, then import scripts/c8-connect-review.fin.json as a
    separate application. Change Company code to another valid stock if desired.
@@ -781,3 +796,116 @@ no extra run records, carry-safe saves, settings conflicts, ownership, origin,
 write headers, input validation and upload catalogue privacy. Global external
 requests: zero; only loopback HTTP and invented data were used. Browser rendering
 and live service availability still require the manual steps above.
+
+## Automatic scheduling, recovery and task controls
+
+The server starts one non-overlapping scan every second after listening. It runs
+only tasks explicitly opted into automatic clock or market scheduling; existing
+one-shot tasks and imports are not automatically activated. Alert triggers are
+outside this scheduler.
+
+Platform integration (existing ownership checks apply):
+
+```ts
+const task = await createScheduledTask(appId, profile, triggerIndex);
+await setScheduleEnabled(task.id, profile, true);  // calculate and persist next occurrence
+await setScheduleEnabled(task.id, profile, false); // pause future starts
+```
+
+These functions are exported from src/platform/index.ts. My Apps exposes enable,
+pause, resume, refresh, and explicit version confirmation. configureScheduledTask retains its
+explicit single-occurrence behavior and sets automatic to false. Re-enabling an
+automatic task clears its schedulingIssue and schedules a fresh future occurrence.
+It does not replay the previously blocked occurrence.
+
+Supported cron syntax matches the existing five-field validator: numbers, lists,
+ranges and steps, including 0 or 7 for Sunday. Time zones use the runtime's Intl
+time-zone database. Two restricted day fields use day-of-month OR weekday; a
+wildcard day field restricts the other. Nonexistent local minutes during a DST
+advance are skipped; repeated local minutes have two distinct UTC occurrences.
+An invalid time zone or no occurrence within eight years leaves the task paused
+with a visible invalid_schedule reason.
+
+The scanner calls runSavedApplication with the saved task profile and occurrence.
+Database claims prevent concurrent duplicate execution. Successful and ordinary
+failed runs both calculate the next regular occurrence strictly after completion
+(and after the original occurrence if the clock moved backwards). That time is
+saved atomically with the run and carry for clock tasks. A market task's completed
+record leaves nextRunAt null; the following scan calculates its next occurrence
+through the shared calendar, or pauses with calendar_unavailable. This also works
+if the process exits between saving the result and calculating the next time.
+There is no immediate failure retry or backlog replay: a late scan executes at
+most one persisted pending occurrence within 24 hours, then skips elapsed slots.
+Older pending occurrences are skipped with a persisted explanation. This is not
+a historical-data replay policy; the shared
+adapter still uses the current Shanghai date unless explicitly configured otherwise.
+
+Pausing prevents a new claim; an already claimed run may finish and save its result
+but cannot re-enable the task. A newer configured occurrence is preserved. On
+needs_data, the task is paused with a persisted reason, without a failed RunRecord
+or a running claim. Correct the connection and explicitly enable the task to resume.
+An unconfirmed execution also pauses for review, without silently releasing a claim.
+Busy/in-progress replies leave the occurrence pending.
+
+Every claim has a 90-second lease renewed every five seconds while its execution
+deadline remains active. The scanner detects a departed local process immediately,
+or recovers after lease expiry when process ownership cannot be established.
+Legacy claims without leases use startedAt plus 90 seconds. Recovery atomically
+writes one E_RUN_INTERRUPTED result, finishes the claim, pauses its task and keeps
+carry unchanged. A late worker cannot finish a recovered claim. The same run ID
+and planned occurrence cannot produce a second result. Resuming an interrupted
+task schedules a new future occurrence; the interrupted occurrence is not replayed.
+Recovery and task reload run when the server starts and on subsequent scans.
+
+Market triggers use the team's marketTimes interface (including its trading-day
+check), SSE and Asia/Shanghai. Both open/close and signed minute offsets are
+supported. The next occurrence search is bounded to 31 days and ten seconds;
+calendar errors, missing coverage and invalid clock times pause with a visible
+calendar_unavailable reason. Due market occurrences are checked against the
+calendar again before execution. No calendar data is fabricated on failures.
+
+GET /api/apps/:id/schedules returns only the owning profile's tasks, current
+document triggers/version and running summaries. POST accepts exactly
+{ triggerIndex, action, appVersion }, with action enable/pause/resume/confirm.
+It uses the existing cookie, same-origin and write-header protections. A changed
+app version requires explicit review and confirmation before enable/resume;
+pausing remains possible. Removed/non-schedulable triggers cannot be enabled.
+The panel shows next execution in UTC, latest result, waiting/interrupted reasons
+and catch-up skips. Refresh tasks retrieves the latest server state. Save corrected
+data bindings/mappings first, then Resume; saving data alone does not enable tasks.
+
+Shutdown stops new scans and awaits the current scheduled run before closing storage.
+No extra dependency or schema migration is required. Existing JSON records accept
+the added optional fields; the updated app.js is generated from the task controls.
+
+Targeted automated checks (combined browser acceptance deferred):
+
+```sh
+node scripts/c8-scheduler-acceptance.ts
+node scripts/c8-lifecycle-acceptance.ts
+node --experimental-test-module-mocks scripts/c8-http-acceptance.ts
+node --experimental-test-module-mocks scripts/c8-offline-acceptance.ts
+npm run typecheck
+npm run build:web
+npm run check:web
+```
+
+The clock-loop check uses an isolated temporary database, fictional rows, blocked
+external fetch, fixed cron expectations and a short real timer. It covers future
+versus due tasks, overlapping scans, next occurrence, pause before/during a run,
+connection-required pauses and re-enable, ordinary failure, timer start/stop,
+time zones, leap dates, DST gaps/folds and invalid schedules. The regression check
+covers the existing manual/single-occurrence connection, sources and carry behavior.
+The lifecycle check additionally uses real child-process exit/reload to verify
+bounded catch-up and abandoned claims; it checks leases, stale-write rejection,
+both persisted connection errors, calendar failures/offsets, and changed
+application versions. HTTP checks cover task actions and profile isolation.
+All fixtures are fictional, databases are temporary, and external fetch is blocked.
+
+For the final combined manual review, import scripts/c8-schedule-review.fin.json.
+It declares a two-minute clock trigger and SSE close +15 minutes, initially off.
+Enabling them requests real data when due, requiring credentials in the server's
+environment. Review the five areas together: automatic timing/pause; connection
+waiting/resume; restart/interrupted/bounded catch-up; market calendar/offsets;
+and task controls/version confirmation. Automated checks are not a claim that
+this final browser/live-service review has already passed.

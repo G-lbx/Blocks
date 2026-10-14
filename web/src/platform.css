@@ -124,7 +124,7 @@ textarea::placeholder { color: var(--muted); }
 
 .run-workspace { display: grid; gap: var(--space-4); }
 .run-setting { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
-.run-setting input, .run-setting textarea, .run-setting select { width: 100%; font: inherit; }
+.run-setting input, .run-setting textarea, .run-setting select { width: 100%; font: inherit; padding: var(--space-2) var(--space-3); color: var(--fg); background: var(--surface); border: thin solid var(--border); border-radius: var(--radius); }
 .run-inspect { overflow-wrap: anywhere; }
 .run-inspect summary { cursor: pointer; color: var(--accent); }
 .run-inspect pre { white-space: pre-wrap; }
@@ -135,3 +135,15 @@ textarea::placeholder { color: var(--muted); }
 .run-connection fieldset { min-width: 0; border: thin solid var(--border); border-radius: var(--radius); margin: var(--space-3) 0; }
 .run-connection pre { white-space: pre-wrap; }
 .run-connection .button { margin: var(--space-1); }
+.run-task { border-top: thin solid var(--border); padding-top: var(--space-3); margin-top: var(--space-3); overflow-wrap: anywhere; }
+.run-task .button { margin-right: var(--space-2); }
+.run-task input[type="checkbox"] { width: auto; justify-self: start; }
+
+.run-compare { margin-top: var(--space-4); overflow-wrap: anywhere; }
+.compare-controls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
+.compare-controls .run-setting { flex: 1; min-width: 0; }
+.run-compare table { width: 100%; }
+.run-compare th, .run-compare td { white-space: normal; overflow-wrap: anywhere; }
+.run-compare caption { text-align: left; padding: var(--space-2); color: var(--muted); }
+.run-compare section { margin-top: var(--space-4); }
+@media (max-width: 40rem) { .compare-controls { display: grid; } }

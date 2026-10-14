@@ -6,9 +6,12 @@ import { closeStorage } from './platform/database.ts';
 import { specRouter } from './api/routes-spec.ts';
 import { skillRouter } from './api/routes-skill.ts';
 import { chatRouter } from './api/routes-chat.ts';
+import { uploadRouter } from './api/routes-uploads.ts';
+import { dataRoutes } from './api/routes-data.ts';
 import { validateRouter } from './api/routes-validate.ts';
 import { isSupportedNodeVersion } from '../scripts/runtime.mjs';
 import { appRoutes } from './api/routes-apps.ts';
+import { createScheduler } from './platform/scheduler.ts';
 
 function main(): void {
   if (!isSupportedNodeVersion(process.version)) {
@@ -34,13 +37,17 @@ function main(): void {
     next();
   });
 
-  app.get(['/', '/apps', '/apps/:id'], (_request, response) => {
+  app.get(['/', '/apps', '/apps/:id', '/data', '/data/'], (_request, response) => {
     response.set('Cache-Control', 'no-store');
     response.sendFile(fileURLToPath(new URL('../web/index.html', import.meta.url)));
   });
 
   app.get('/assets/theme.css', (_request, response) => {
     response.sendFile(fileURLToPath(new URL('../web/src/theme.css', import.meta.url)));
+  });
+
+  app.get('/assets/data-screen.css', (_request, response) => {
+    response.sendFile(fileURLToPath(new URL('../web/src/data-screen.css', import.meta.url)));
   });
 
   app.get('/assets/platform.css', (_request, response) => {
@@ -69,7 +76,7 @@ function main(): void {
     response.sendFile(fileURLToPath(new URL('../web/src/screen-elements.css', import.meta.url)));
   });
 
-  for (const name of ['screen-elements', 'screen-example', 'charts', 'echarts.esm.min']) {
+  for (const name of ['screen-elements', 'screen-example', 'charts', 'echarts.esm.min', 'compare', 'data-screen']) {
     app.get(`/assets/${name}.js`, (_request, response) => {
       response.set('Cache-Control', 'no-cache');
       response.sendFile(fileURLToPath(new URL(`../web/assets/${name}.js`, import.meta.url)));
@@ -109,6 +116,8 @@ function main(): void {
   app.use(skillRouter);
   app.use(chatRouter);
   app.use(validateRouter);
+  app.use(uploadRouter);
+  app.use(...dataRoutes);
   app.use(...appRoutes);
 
   app.use((_request, response) => {
@@ -118,7 +127,9 @@ function main(): void {
   });
 
   const server = app.listen(config.port, config.host);
+  const scheduler = createScheduler({ onError: () => console.error('A scheduled execution could not be confirmed. Check task status and storage.') });
   server.once('listening', () => {
+    scheduler.start();
     const address = server.address();
     if (address && typeof address !== 'string') {
       console.log(`Blocks is running at http://${config.host}:${address.port}`);
@@ -134,14 +145,17 @@ function main(): void {
   });
 
   const shutdown = (): void => {
+    const stopped = scheduler.stop();
     server.close(() => {
-      try {
-        closeStorage();
-        process.exitCode = 0;
-      } catch {
-        console.error('Unable to close the storage database.');
-        process.exitCode = 1;
-      }
+      void stopped.then(() => {
+        try {
+          closeStorage();
+          process.exitCode = 0;
+        } catch {
+          console.error('Unable to close the storage database.');
+          process.exitCode = 1;
+        }
+      });
     });
   };
   process.once('SIGINT', shutdown);

@@ -1,3 +1,5 @@
+import { createComparePanel } from "./compare.js";
+import { showDataScreen } from "./data-screen.js";
 import { renderScreen, mountScreenCharts, disposeScreenCharts } from "./screen-elements.js";
 const MAX_DOCUMENT_BYTES = 1024 * 1024;
 const view = requiredElement('view');
@@ -88,7 +90,8 @@ async function request(path, options = {}, timeoutMs = 30_000) {
         throw new LibraryRequestError(options.method === 'POST'
             ? path.endsWith('/run') ? 'The run could not be confirmed. Retry the same request or check run history.'
                 : path.endsWith('/connection') ? 'Saving could not be confirmed. Your draft is retained. Review latest saved settings before saving again.'
-                    : 'The import could not be confirmed. Close this window and refresh your library before trying again.'
+                    : path.endsWith('/schedules') ? 'The task update could not be confirmed. Refresh tasks before trying again.'
+                        : 'The import could not be confirmed. Close this window and refresh your library before trying again.'
             : 'We could not connect to your library. Please try again.');
     }
     finally {
@@ -144,9 +147,9 @@ function focusPage(preferredId) {
         heading.focus();
     }
 }
-function showLibrary(apps) {
+function showLibrary(apps, drafts) {
     view.replaceChildren(listHeading());
-    if (apps.length === 0) {
+    if (apps.length === 0 && drafts.length === 0) {
         const empty = element('section', 'empty-state');
         const illustration = element('div', 'empty-art');
         illustration.setAttribute('aria-hidden', 'true');
@@ -172,11 +175,63 @@ function showLibrary(apps) {
         grid.append(item);
     }
     view.append(grid);
+    if (drafts.length > 0) {
+        view.append(element('h2', undefined, 'Drafts'));
+        const draftGrid = element('ul', 'app-grid');
+        for (const draft of drafts) {
+            const item = element('li');
+            const card = element('article', 'app-card');
+            const feedback = element('div');
+            card.append(element('span', 'saved-badge', 'Needs attention'), element('h2', undefined, draft.name), element('p', undefined, draft.reason), element('p', 'library-caption', `Saved ${dateLabel(draft.createdAt)}`));
+            const actions = element('div', 'app-card-footer');
+            const download = button('Download details', () => {
+                download.disabled = true;
+                void (async () => {
+                    try {
+                        const { draft: details } = await request(`/api/drafts/${encodeURIComponent(draft.id)}`);
+                        const url = URL.createObjectURL(new Blob([JSON.stringify({ doc: details.doc, errors: details.errors }, null, 2)], { type: 'application/json' }));
+                        const link = element('a');
+                        link.href = url;
+                        link.download = `draft-${draft.id}.json`;
+                        link.click();
+                        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    }
+                    catch (error) {
+                        showFailure(feedback, error);
+                    }
+                    finally {
+                        download.disabled = false;
+                    }
+                })();
+            }, 'button button-secondary');
+            const remove = button('Delete', () => {
+                remove.disabled = true;
+                void (async () => {
+                    try {
+                        await request(`/api/drafts/${encodeURIComponent(draft.id)}`, { method: 'DELETE', headers: { 'X-Blocks-Request': '1' } });
+                        await render(false);
+                    }
+                    catch (error) {
+                        showFailure(feedback, error);
+                        remove.disabled = false;
+                    }
+                })();
+            }, 'button button-secondary');
+            actions.append(download, remove);
+            card.append(actions, feedback);
+            item.append(card);
+            draftGrid.append(item);
+        }
+        view.append(draftGrid);
+    }
 }
 function showApp(app) {
     const back = routeLink('← Back to My Apps', '/apps', 'text-button detail-back');
     const header = element('header', 'detail-header');
     header.append(appIcon(app.doc.meta.name), element('span', 'saved-badge', 'Saved to your library'), element('h1', undefined, app.doc.meta.name), element('p', undefined, app.doc.meta.description));
+    const exportLink = element('a', 'button button-secondary', 'Export app');
+    exportLink.href = `/api/apps/${encodeURIComponent(app.id)}/export`;
+    header.append(exportLink);
     const dates = element('dl', 'app-dates');
     for (const [label, value] of [['Added to your library', app.createdAt], ['Last updated', app.updatedAt]]) {
         const group = element('div');
@@ -185,6 +240,13 @@ function showApp(app) {
     }
     view.replaceChildren(back, header, dates);
     showRunWorkspace(app);
+    const compare = element('div');
+    view.append(button('Compare two runs', () => {
+        compare.replaceChildren(createComparePanel(app.id, request, {
+            settingsLabels: Object.fromEntries(app.doc.params.map((param) => [param.key, param.label])),
+            outputLabels: Object.fromEntries(Object.values(app.doc.ui.elements).flatMap((item) => 'from' in item && typeof item.from === 'string' && 'label' in item && typeof item.label === 'string' ? [[item.from, item.label]] : [])),
+        }));
+    }, 'button button-secondary'), compare);
 }
 function inspectRun(run) {
     const inspect = element('details', 'screen-panel run-inspect');
@@ -214,6 +276,101 @@ function inspectRun(run) {
         inspect.append(section);
     }
     return inspect;
+}
+function schedulePanel(app) {
+    const section = element('section', 'screen-panel run-schedules');
+    const content = element('div');
+    const feedback = element('div');
+    feedback.setAttribute('role', 'status');
+    let busy = false;
+    const refresh = button('Refresh tasks', () => { void load(); }, 'button button-secondary');
+    section.append(element('h2', undefined, 'Scheduled tasks'), element('p', 'field-help', 'Runs while the server is on, even with this page closed. Resume after saving data connections. At most one pending run within 24 hours is caught up using current data; older occurrences are skipped. Interrupted runs are not replayed.'), refresh, feedback, content);
+    const describe = (trigger) => trigger.kind === 'schedule' ? `${trigger.cron} · ${trigger.tz}`
+        : trigger.kind === 'market' ? `${trigger.calendar} ${trigger.at} ${trigger.offsetMinutes >= 0 ? '+' : ''}${trigger.offsetMinutes} min · Asia/Shanghai` : trigger.kind;
+    async function load() {
+        if (busy)
+            return;
+        busy = true;
+        refresh.disabled = true;
+        try {
+            const data = await request(`/api/apps/${encodeURIComponent(app.id)}/schedules`);
+            if (!section.isConnected)
+                return;
+            content.replaceChildren();
+            const indices = new Set(data.triggers.flatMap((trigger, index) => trigger.kind === 'schedule' || trigger.kind === 'market' ? [index] : []));
+            for (const task of data.tasks)
+                indices.add(task.triggerIndex);
+            if (!indices.size)
+                content.append(element('p', 'field-help', 'This application has no clock or market triggers.'));
+            for (const index of indices) {
+                const task = data.tasks.find((item) => item.triggerIndex === index);
+                const trigger = data.triggers[index];
+                const mismatch = task !== undefined && task.appVersion !== data.appVersion;
+                const card = element('div', 'run-task');
+                card.append(element('h3', undefined, `Task ${index + 1}: ${trigger ? describe(trigger) : 'Trigger removed'}`));
+                const running = task && data.running.find((attempt) => attempt.taskId === task.id);
+                const state = mismatch ? 'Version confirmation required' : running ? 'Running' : task?.schedulingIssue?.code === 'needs_data' ? 'Waiting for data'
+                    : task?.schedulingIssue?.code === 'interrupted' ? 'Interrupted' : task?.enabled ? 'Enabled' : task ? 'Paused' : 'Not enabled';
+                card.append(element('p', undefined, state), element('p', 'field-help', `Next run (UTC): ${task?.nextRunAt ?? 'Not scheduled'}`));
+                if (task?.lastRunId)
+                    card.append(element('p', 'field-help', `Last result: ${task.lastStatus ?? 'See run history'} · ${task.lastRunId}`));
+                if (task?.schedulingIssue)
+                    card.append(element('p', 'notice', task.schedulingIssue.message));
+                if (task?.schedulingNote)
+                    card.append(element('p', 'field-help', task.schedulingNote));
+                let confirmed;
+                if (mismatch) {
+                    const label = element('label', 'run-setting');
+                    confirmed = element('input');
+                    confirmed.type = 'checkbox';
+                    label.append(confirmed, document.createTextNode(`I reviewed the current application and trigger (version ${data.appVersion.slice(0, 12)}).`));
+                    card.append(label);
+                }
+                const act = async (action) => {
+                    if (busy)
+                        return;
+                    if (action === 'confirm' && !confirmed?.checked) {
+                        feedback.replaceChildren(element('p', 'notice', 'Review the current application and check the confirmation box first.'));
+                        return;
+                    }
+                    busy = true;
+                    for (const control of Array.from(section.querySelectorAll('button')))
+                        control.disabled = true;
+                    try {
+                        const response = await request(`/api/apps/${encodeURIComponent(app.id)}/schedules`, {
+                            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Blocks-Request': '1' },
+                            body: JSON.stringify({ triggerIndex: index, action, appVersion: data.appVersion }),
+                        });
+                        feedback.replaceChildren(element('p', undefined, response.task.schedulingIssue?.message ?? (response.task.enabled ? 'Task enabled.' : 'Task paused. An already running execution may finish.')));
+                    }
+                    catch (error) {
+                        showFailure(feedback, error);
+                    }
+                    finally {
+                        busy = false;
+                        await load();
+                    }
+                };
+                if (task?.enabled)
+                    card.append(button('Pause', () => { void act('pause'); }, 'button button-secondary'));
+                if (trigger && (trigger.kind === 'schedule' || trigger.kind === 'market') && (!task?.enabled || mismatch)) {
+                    card.append(button(mismatch ? 'Confirm version and resume' : task ? 'Resume' : 'Enable', () => { void act(mismatch ? 'confirm' : task ? 'resume' : 'enable'); }));
+                }
+                content.append(card);
+            }
+        }
+        catch (error) {
+            if (section.isConnected)
+                showFailure(feedback, error);
+        }
+        finally {
+            busy = false;
+            refresh.disabled = false;
+        }
+    }
+    // The panel is attached by the caller before the response is rendered.
+    void load();
+    return section;
 }
 function showRunWorkspace(app) {
     const workspace = element('section', 'run-workspace');
@@ -472,6 +629,21 @@ function showRunWorkspace(app) {
                         input = area;
                         label.append(element('span', 'field-help', 'One value per line.'));
                     }
+                    else if (param.options) {
+                        const select = element('select');
+                        select.required = true;
+                        const empty = element('option', undefined, 'Choose an option');
+                        empty.value = '';
+                        select.append(empty);
+                        for (const choice of param.options) {
+                            const option = element('option', undefined, choice.label);
+                            option.value = choice.value;
+                            select.append(option);
+                        }
+                        select.value = value === undefined ? '' : String(value);
+                        readers.set(param.key, () => select.value);
+                        input = select;
+                    }
                     else if (param.type === 'boolean') {
                         const select = element('select');
                         for (const choice of ['true', 'false']) {
@@ -489,7 +661,7 @@ function showRunWorkspace(app) {
                         field.value = value === undefined ? '' : String(value);
                         field.required = true;
                         if (param.type === 'number') {
-                            field.step = 'any';
+                            field.step = param.step === undefined ? 'any' : String(param.step);
                             if (param.min !== undefined)
                                 field.min = String(param.min);
                             if (param.max !== undefined)
@@ -579,7 +751,7 @@ function showRunWorkspace(app) {
     }
     controls.append(runButton, retryButton, reloadButton);
     controls.addEventListener('submit', (event) => { event.preventDefault(); void submit(false); });
-    workspace.append(controls, status, connection, history, output);
+    workspace.append(controls, status, connection, schedulePanel(app), history, output);
     view.append(workspace);
     void loadHistory(true);
 }
@@ -588,6 +760,16 @@ async function render(moveFocus = false, importedId) {
     if (runScreen)
         disposeScreenCharts(runScreen);
     runScreen = undefined;
+    for (const link of Array.from(document.querySelectorAll('.nav-item, .data-nav-link'))) {
+        if (link.pathname === window.location.pathname)
+            link.setAttribute('aria-current', 'page');
+        else
+            link.removeAttribute('aria-current');
+    }
+    if (/^\/data\/?$/.test(window.location.pathname)) {
+        await showDataScreen(view, { moveFocus });
+        return;
+    }
     const match = /^\/apps\/([^/]+)\/?$/.exec(window.location.pathname);
     const loading = element('p', 'loading-message', match ? 'Opening your app…' : 'Loading your apps…');
     loading.setAttribute('role', 'status');
@@ -603,9 +785,10 @@ async function render(moveFocus = false, importedId) {
         }
         else {
             const { apps } = await request('/api/apps');
+            const { drafts } = await request('/api/drafts');
             if (sequence !== renderSequence)
                 return;
-            showLibrary(apps);
+            showLibrary(apps, drafts);
         }
         if (moveFocus)
             focusPage(match ? undefined : importedId ?? returnAppId);
@@ -696,12 +879,12 @@ window.addEventListener('popstate', () => {
     announcements.replaceChildren();
     void render(true);
 });
-for (const link of Array.from(document.querySelectorAll('.brand, .nav-item'))) {
+for (const link of Array.from(document.querySelectorAll('.brand, .nav-item, .data-nav-link'))) {
     link.addEventListener('click', (event) => {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
             return;
         event.preventDefault();
-        navigate('/apps');
+        navigate(link.pathname);
     });
 }
 window.addEventListener('pagehide', () => { if (runScreen)
