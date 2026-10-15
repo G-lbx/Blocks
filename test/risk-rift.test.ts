@@ -69,7 +69,7 @@ test('as-of eligibility, ambiguous revisions and scope are fail closed', async (
   const scope = await execute(d => { d.requirements.financials!.rows[1]!.nonfinancial = false; });
   assert.equal(find(scope.rows, 'DEMO_A', 'R7').status, 'not_evaluable');
   const missing = await execute(undefined, { companies: ['UNKNOWN'] });
-  assert.equal(missing.rows.length, 3);
+  assert.equal(missing.rows.length, 5);
   assert.ok(missing.rows.every(r => r.status === 'not_evaluable'));
 });
 
@@ -208,4 +208,118 @@ test('monitor identity survives changed evidence and local review never resolves
  assert.equal(missing.events.find(r=>r.event_id===event.event_id)!.status,'unknown');
  assert.equal(original.counts.reduce((n,r)=>n+Number(r.count),0),original.rows.length+original.disclosures.length+original.documents.length);
  for(const r of original.events)for(const k of ['event_id','title','status','value','detail','source_url'])assert.equal(typeof r[k],'string');
+});
+
+test('annual revenue decline uses a strict configurable percent and permits zero current revenue', async () => {
+  for (const [current, prior, threshold, status, observed] of [
+    [75, 100, 25, 'not_triggered', 25],
+    [70, 100, 30, 'not_triggered', 30],
+    [69.9999999999, 100, 30, 'not_triggered', 30.0000000001],
+    [69.99999999, 100, 30, 'triggered', 30.00000001],
+    [74, 100, 25, 'triggered', 26],
+    [100, 100, 10, 'not_triggered', 0],
+    [125, 100, 10, 'not_triggered', -25],
+    [0, 100, 10, 'triggered', 100],
+    [-1, 100, 10, 'not_evaluable', null],
+    [null, 100, 10, 'not_evaluable', null],
+    [50, 0, 10, 'not_evaluable', null],
+    [50, -100, 10, 'not_evaluable', null],
+    [50, null, 10, 'not_evaluable', null],
+  ] as const) {
+    const r = await execute(d => {
+      d.requirements.financials!.rows[0]!.revenue = prior;
+      d.requirements.financials!.rows[1]!.revenue = current;
+      d.requirements.financials!.rows[1]!.cfo = null;
+    }, { revenue_decline_pct: threshold });
+    const f = find(r.rows, 'DEMO_A', 'Annual revenue decline');
+    assert.equal(f.status, status);
+    if (observed === null) assert.equal(f.observed, null);
+    else assert.ok(Math.abs(Number(f.observed) - observed) < 1e-10);
+    assert.equal(f.threshold, threshold);
+  }
+});
+
+test('annual net loss is independent of CFO and prior income, with zero a clear result', async () => {
+  for (const [income, status] of [[-1, 'triggered'], [0, 'not_triggered'], [1, 'not_triggered'], [null, 'not_evaluable']] as const) {
+    const r = await execute(d => {
+      d.requirements.financials!.rows[0]!.net_income = null;
+      Object.assign(d.requirements.financials!.rows[1]!, { net_income: income, cfo: null, cfo_period_end: null, cfo_published_at: null });
+    });
+    const f = find(r.rows, 'DEMO_A', 'Annual net loss');
+    assert.equal(f.status, status);
+    assert.equal(f.observed, income);
+    assert.equal(f.threshold, 0);
+    assert.equal(f.period, '2025-12-31');
+    assert.equal(find(r.rows, 'DEMO_A', 'R1').status, 'not_evaluable');
+  }
+});
+
+test('extra annual checks require comparable, eligible, unambiguous supplied evidence', async () => {
+  const rules = ['Annual revenue decline', 'Annual net loss'];
+  for (const patch of [
+    { nonfinancial: false }, { nonfinancial: null }, { report_basis: 'quarterly consolidated' },
+    { currency: null }, { unit: null }, { period_end: '2025-06-30' },
+    { period_end: '2027-12-31' }, { published_at: '2027-01-01' },
+  ]) {
+    const r = await execute(d => {
+      const row = { ...d.requirements.financials!.rows[1]!, net_income: -1 };
+      Object.assign(row, patch);
+      d.requirements.financials!.rows = [row];
+    });
+    for (const rule of rules) assert.equal(find(r.rows, 'DEMO_A', rule).status, 'not_evaluable', JSON.stringify(patch));
+  }
+  for (const patch of [{ currency: 'USD' }, { unit: 'millions' }, { period_end: '2023-12-31' }, { report_basis: 'parent only' }]) {
+    const r = await execute(d => { Object.assign(d.requirements.financials!.rows[0]!, patch); });
+    assert.equal(find(r.rows, 'DEMO_A', rules[0]!).status, 'not_evaluable');
+    assert.equal(find(r.rows, 'DEMO_A', rules[1]!).status, 'not_triggered');
+  }
+  const duplicate = await execute(d => { d.requirements.financials!.rows.push({ ...d.requirements.financials!.rows[1]! }); });
+  for (const rule of rules) assert.equal(find(duplicate.rows, 'DEMO_A', rule).status, 'not_evaluable');
+  const priorDuplicate = await execute(d => { d.requirements.financials!.rows.push({ ...d.requirements.financials!.rows[0]! }); });
+  assert.equal(find(priorDuplicate.rows, 'DEMO_A', rules[0]!).status, 'not_evaluable');
+  assert.equal(find(priorDuplicate.rows, 'DEMO_A', rules[1]!).status, 'not_triggered');
+  const missing = await execute(undefined, { companies: ['UNKNOWN'] });
+  for (const rule of rules) assert.equal(find(missing.rows, 'UNKNOWN', rule).status, 'not_evaluable');
+});
+
+test('extra checks expose formula, evidence, review priorities and stable monitoring through changes', async () => {
+  const decline = (d: typeof fixture) => {
+    d.requirements.financials!.rows[0]!.revenue = 100;
+    Object.assign(d.requirements.financials!.rows[1]!, { revenue: 50, net_income: -5, cfo: null });
+  };
+  const initial = await execute(decline, { financial_priority: 4 });
+  for (const rule of ['Annual revenue decline', 'Annual net loss']) {
+    const f = find(initial.rows, 'DEMO_A', rule);
+    assert.equal(f.status, 'triggered');
+    assert.equal(f.priority_rank, 4);
+    assert.equal(f.priority_category, 'review_indicator');
+    assert.match(String(f.explanation), /strictly|strict/);
+    assert.match(String(f.explanation), /not a regulatory rule or fraud score/);
+    assert.match(String(f.evidence_values), /Report period: 2025-12-31/);
+    assert.match(String(f.evidence_values), /Published at:/);
+    const id = String(f.finding_id);
+    const reviewed = await execute(decline, { reviewed_finding_ids: [id], selected_finding_id: id });
+    assert.equal(reviewed.detail[0]!.finding_id, id);
+    assert.equal(reviewed.detail[0]!.review_status, 'reviewed_by_user');
+    assert.ok(!reviewed.digest.some(r => r.finding_id === id));
+    assert.equal(reviewed.events.find(r => r.event_id === f.event_id)!.status, 'active');
+    const clear = await execute(d => { decline(d); Object.assign(d.requirements.financials!.rows[1]!, { revenue: 100, net_income: 0 }); }, { reviewed_finding_ids: [id] });
+    const next = find(clear.rows, 'DEMO_A', rule);
+    assert.equal(next.event_id, f.event_id);
+    assert.notEqual(next.finding_id, id);
+    assert.equal(next.review_status, 'pending_review');
+    assert.equal(clear.events.find(r => r.event_id === f.event_id)!.status, 'clear');
+    const unknown = await execute(d => { decline(d); Object.assign(d.requirements.financials!.rows[1]!, { revenue: null, net_income: null }); });
+    assert.equal(unknown.events.find(r => r.event_id === f.event_id)!.status, 'unknown');
+  }
+  const old = find(initial.rows, 'DEMO_A', 'Annual revenue decline');
+  const changed = await execute(decline, { revenue_decline_pct: 60, reviewed_finding_ids: [String(old.finding_id)] });
+  const next = find(changed.rows, 'DEMO_A', 'Annual revenue decline');
+  assert.equal(next.event_id, old.event_id);
+  assert.notEqual(next.finding_id, old.finding_id);
+  assert.equal(next.review_status, 'pending_review');
+  assert.equal(next.status, 'not_triggered');
+  assert.match(String(old.explanation), /\(1 - current revenue \/ prior revenue\) \* 100/);
+  assert.match(String(old.evidence_values), /Revenue: 50/);
+  assert.equal(new Set(initial.events.map(r => r.event_id)).size, initial.events.length);
 });

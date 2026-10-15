@@ -220,3 +220,92 @@ test('monitor overdue task identity persists through completion and missing date
  for(const r of events)for(const k of ['event_id','title','status','value','detail','source_url'])assert.equal(typeof r[k],'string');
  assert.equal(rows(original,'ordered_work').length,fixture.requirements.activities!.rows.length);
 });
+
+test('descriptive segments and lifecycle counts scope to client selection and preserve false flags', async () => {
+ const all = await run();
+ const segments = rows(all,'client_segments');
+ assert.deepEqual(segments.map(r => r.segment_label),['income | Risk grade 3','capital_preservation | Risk grades 1-2']);
+ assert.equal(segments[0]!.record_flags,'Required records recorded');
+ assert.equal(segments[0]!.qualified_status,'recorded_false');
+ assert.equal(segments[1]!.record_flags,'Missing required records');
+ assert.equal(rows(all,'segment_summary').reduce((n,r)=>n+Number(r.records),0),2);
+ const life = rows(all,'client_lifecycle');
+ assert.equal(life.find(r=>r.client_id==='FAKE-C1'&&r.lifecycle_kind==='assessment_expiry')!.lifecycle_status,'due_within');
+ assert.equal(life.find(r=>r.client_id==='FAKE-C1'&&r.lifecycle_kind==='review_refresh')!.lifecycle_status,'overdue');
+ assert.ok(life.filter(r=>r.client_id==='FAKE-C2').every(r=>r.lifecycle_status==='unknown'&&r.supplied_date==='Unknown'));
+ const selected = await run({selected_client:'FAKE-C2',selected_product:'FAKE-P1'});
+ assert.equal(rows(selected,'client_segments').length,1); assert.equal(rows(selected,'client_lifecycle').length,2);
+ assert.equal(rows(selected,'segment_summary').reduce((n,r)=>n+Number(r.records),0),1);
+ const unknown = await run({selected_client:'UNKNOWN'});
+ assert.equal(rows(unknown,'client_lifecycle').length,0);
+ assert.ok(rows(unknown,'lifecycle_summary').every(r=>r.records===0));
+});
+
+test('lifecycle strict calendar dates, leap days and inclusive reminder boundaries use selected As of', async () => {
+ const value = structuredClone(fixture); const c=value.requirements.clients!.rows[0]!;
+ for(const [expiry,expected] of [['2024-02-28','overdue'],['2024-02-29','due_within'],['2024-03-30','due_within'],['2024-03-31','up_to_date'],['2023-02-29','unknown'],['2024-02-30','unknown'],['2024-2-29','unknown']] as const){
+  c.assessment_expires_on=expiry;
+  const result=await run({selected_client:'FAKE-C1',as_of:'2024-02-29'},value);
+  assert.equal(rows(result,'client_lifecycle').find(r=>r.lifecycle_kind==='assessment_expiry')!.lifecycle_status,expected,expiry);
+ }
+ c.assessment_expires_on='2024-02-29'; c.last_reviewed_on='2024-02-28';
+ const zero=await run({selected_client:'FAKE-C1',as_of:'2024-02-29',reminder_days:0,stale_after_days:1},value);
+ assert.ok(rows(zero,'client_lifecycle').every(r=>r.lifecycle_status==='due_within'&&r.days_remaining===0));
+ const later=await run({selected_client:'FAKE-C1',as_of:'2024-03-01',reminder_days:0,stale_after_days:1},value);
+ assert.ok(rows(later,'client_lifecycle').every(r=>r.lifecycle_status==='overdue'));
+ c.last_reviewed_on='2024-03-01';
+ assert.equal(rows(await run({selected_client:'FAKE-C1',as_of:'2024-02-29'},value),'client_lifecycle').find(r=>r.lifecycle_kind==='review_refresh')!.lifecycle_status,'unknown');
+ assert.ok(rows(await run({selected_client:'FAKE-C1',as_of:'2024-02-30'},value),'client_lifecycle').every(r=>r.lifecycle_status==='unknown'));
+});
+
+test('optional missing lifecycle fields keep legacy flag eligibility with explicit Unknown; expired or invalid supplied expiry blocks', async () => {
+ const value=structuredClone(fixture); const c=value.requirements.clients!.rows[0]!;
+ value.requirements.clients!.fields=value.requirements.clients!.fields.filter(f=>!['assessment_expires_on','last_reviewed_on'].includes(f.name));
+ for(const client of value.requirements.clients!.rows){delete client.assessment_expires_on;delete client.last_reviewed_on;}
+ const legacy=await run({selected_client:'FAKE-C1',selected_product:'FAKE-P1'},value);
+ assert.equal(rows(legacy,'ranked_products').length,1);
+ assert.match(String(rows(legacy,'suitability').find(r=>r.rule_id==='S01')!.reason),/Unknown.*freshness not established/);
+ assert.ok(rows(legacy,'client_lifecycle').every(r=>r.lifecycle_status==='unknown'));
+ value.requirements.clients!.fields.push({name:'assessment_expires_on',type:'text',nullable:true});
+ for(const [date,status] of [['2026-10-14','block'],['2026-02-30','unknown'],['bad','unknown']] as const){
+  c.assessment_expires_on=date;
+  const result=await run({selected_client:'FAKE-C1',selected_product:'FAKE-P1',completed_task_ids:['FAKE-T1'],reviewed_case_ids:['FAKE-C1:FAKE-P1']},value);
+  assert.equal(rows(result,'suitability').find(r=>r.rule_id==='S01')!.rule_status,status);
+  assert.equal(rows(result,'ranked_products').length,0);
+ }
+ c.assessment_expires_on='2026-11-14';c.assessment_valid=false;
+ assert.equal(rows(await run({selected_client:'FAKE-C1',selected_product:'FAKE-P1'},value),'suitability').find(r=>r.rule_id==='S01')!.rule_status,'block');
+});
+
+test('lifecycle monitors have stable identity and exactly six text columns; completion cannot clear expiry', async () => {
+ const value=structuredClone(fixture);value.requirements.clients!.rows[0]!.assessment_expires_on='2026-10-14';
+ const original=await run({selected_client:'FAKE-C1'},value);
+ assert.deepEqual(original.outputs.monitor_events!.schema.map(c=>[c.name,c.type]),['event_id','title','status','value','detail','source_url'].map(n=>[n,'text']));
+ const expiry=rows(original,'monitor_events').find(r=>r.event_id===JSON.stringify(['client_lifecycle','FAKE-C1','assessment_expiry']))!;
+ assert.equal(expiry.status,'active');
+ const completed=rows(await run({selected_client:'FAKE-C1',completed_task_ids:['FAKE-T1','FAKE-T2','FAKE-T3']},value),'monitor_events');
+ assert.equal(completed.find(r=>r.event_id===expiry.event_id)!.status,'active');
+ assert.equal(completed.find(r=>r.event_id===JSON.stringify(['client_evidence','FAKE-C1','assessment_valid']))!.status,'active');
+ value.requirements.clients!.rows[0]!.assessment_expires_on=null;
+ assert.equal(rows(await run({selected_client:'FAKE-C1'},value),'monitor_events').find(r=>r.event_id===expiry.event_id)!.status,'unknown');
+ value.requirements.clients!.rows[0]!.assessment_expires_on='2026-12-01';
+ assert.equal(rows(await run({selected_client:'FAKE-C1'},value),'monitor_events').find(r=>r.event_id===expiry.event_id)!.status,'clear');
+});
+
+test('invalid lifecycle settings and review dates stay Unknown without a fabricated deadline', async () => {
+ const value=structuredClone(fixture);const c=value.requirements.clients!.rows[0]!;
+ for(const date of [null,'','bad','2026-02-30','2026-10-16']){
+  c.last_reviewed_on=date;
+  const row=rows(await run({selected_client:'FAKE-C1'},value),'client_lifecycle').find(r=>r.lifecycle_kind==='review_refresh')!;
+  assert.equal(row.lifecycle_status,'unknown',String(date));assert.equal(row.days_remaining,null);
+ }
+ for(const setting of [-1,366,1.5]){
+  const result=await run({selected_client:'FAKE-C1',reminder_days:setting},value);
+  assert.ok(rows(result,'client_lifecycle').every(r=>r.lifecycle_status==='unknown'));
+ }
+ c.last_reviewed_on='2026-10-15';
+ const max=rows(await run({selected_client:'FAKE-C1',reminder_days:365,stale_after_days:365},value),'client_lifecycle').find(r=>r.lifecycle_kind==='review_refresh')!;
+ assert.equal(max.days_remaining,365);assert.equal(max.lifecycle_status,'due_within');
+ const fractional=rows(await run({selected_client:'FAKE-C1',stale_after_days:0.5},value),'client_lifecycle').find(r=>r.lifecycle_kind==='review_refresh')!;
+ assert.equal(fractional.lifecycle_status,'unknown');
+});

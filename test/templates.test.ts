@@ -1,3 +1,4 @@
+import { getMonitorSnapshot, setMonitorAcknowledged } from '../src/platform/monitor.ts';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -39,6 +40,21 @@ test('bundled apps import, bind separate invented inputs, execute and export wit
         assert.equal(reply.record.status, 'ok', JSON.stringify(reply.record.failure));
         assert.ok(Object.keys(reply.record.result!.outputs).length > 0);
       }
+      const monitor = await getMonitorSnapshot(app.id, profile);
+      assert.equal(monitor.enabled, true);
+      assert.equal(monitor.lastRunId, reply.kind === 'completed' ? reply.record.id : undefined);
+      assert.match(monitor.notice, /Baseline established/);
+      assert.equal(monitor.changes.length, 0);
+      const alert = monitor.alerts.find((item) => item.status !== 'cleared');
+      assert.ok(alert, `${template.id} invented inputs should exercise monitoring`);
+      assert.equal((await setMonitorAcknowledged(app.id, profile, { alertId: alert.id, acknowledged: true })).kind, 'saved');
+      const repeated = await runSavedApplication({ appId: app.id, profile });
+      assert.equal(repeated.kind, 'completed');
+      if (repeated.kind === 'completed') assert.equal(repeated.record.status, 'ok');
+      const nextMonitor = await getMonitorSnapshot(app.id, profile);
+      assert.equal(nextMonitor.changes.length, 0);
+      assert.equal(nextMonitor.alerts.length, monitor.alerts.length);
+      assert.ok(nextMonitor.alerts.find((item) => item.id === alert.id)?.acknowledgedAt);
       const exported = JSON.parse(exportApplication(app.doc));
       assert.equal(validateApplication(exported).ok, true);
       for (const id of Object.values(bindings)) assert.equal(JSON.stringify(exported).includes(id), false);
