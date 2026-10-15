@@ -1,4 +1,4 @@
-import { t, locale, statusText } from './i18n.ts';
+import { t, formatNumber, statusText } from './i18n.ts';
 import { renderScreenControl } from './screen-controls.ts';
 import type { ScreenControls } from './screen-controls.ts';
 import type { UiSpec } from './app-types.ts';
@@ -44,17 +44,12 @@ export function formatScreenValue(value: unknown, format: Format = 'text'): stri
     return match?.[1] ?? date;
   }
   if (format === 'text') return scalar(value);
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    // Keep exact integer strings from the runtime; never round them through Number.
-    if (typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value)) {
-      return `${value}${format === 'percent' ? '%' : ''}`;
-    }
+  const numeric = typeof value === 'number' && Number.isFinite(value) || typeof value === 'bigint'
+    || typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value);
+  if (!numeric) {
     return scalar(value);
   }
-  const result = new Intl.NumberFormat(locale(), {
-    minimumFractionDigits: format === 'money' ? 2 : 0,
-    maximumFractionDigits: format === 'integer' ? 0 : 2,
-  }).format(value);
+  const result = formatNumber(value as number | bigint | string, format === 'integer' ? 0 : 2);
   return format === 'percent' ? `${result}%` : result;
 }
 

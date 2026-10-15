@@ -1,4 +1,4 @@
-import { t, locale, statusText } from './i18n.ts';
+import { t, locale, formatNumber, statusText } from './i18n.ts';
 import type { ECharts, EChartsOption } from 'echarts';
 import type { QueryResult } from '../../src/compute/context.ts';
 
@@ -11,6 +11,7 @@ type ChartData = {
   values: (number | '-')[][];
   heat: number[][];
   fields: string[];
+  valueFields: string[];
   rows: Record<string, unknown>[];
   omitted: number;
   groupNames?: string[];
@@ -61,7 +62,8 @@ function prepare(definition: Definition, result: Result): ChartData {
   }
   if (result.rows.length === 0) throw new Error(t('There are no values to chart.'));
   if (result.rows.length > 5000) throw new Error(t('This chart has too many rows. Limit the result to 5,000 rows or fewer.'));
-  const data: ChartData = { kind, x: [], y: [], values: [], heat: [], fields: fields as string[], rows: result.rows, omitted: 0, hiddenGroups: [] };
+  const valueFields = kind === 'candlestick' ? fields.slice(1) as string[] : kind === 'heatmap' ? [heat!.value!] : series;
+  const data: ChartData = { kind, x: [], y: [], values: [], heat: [], fields: fields as string[], valueFields, rows: result.rows, omitted: 0, hiddenGroups: [] };
   const groups = new Map<string, Map<string, number | '-'>>();
   const xs = new Map<string, number>();
   const ys = new Map<string, number>();
@@ -144,10 +146,11 @@ function options(definition: Definition, data: ChartData, host: HTMLElement): EC
     aria: { enabled: true, decal: { show: true } },
     grid: { left: size, right: size * 2, top: size * 4, bottom: size * 4, containLabel: true },
     tooltip: { trigger: data.kind === 'heatmap' ? 'item' : 'axis', renderMode: 'richText', confine: true,
+      valueFormatter: (value) => (Array.isArray(value) ? value : [value]).map((item) => typeof item === 'number' ? formatNumber(item) : String(item ?? '—')).join(', '),
       backgroundColor: css('--surface'), borderColor: border, textStyle: { color: fg, fontFamily: style.fontFamily } },
     legend: { type: 'scroll', top: 0, textStyle: { color: fg, fontFamily: style.fontFamily, fontSize: size } },
     xAxis: { ...axis, type: 'category', data: data.x, boundaryGap: data.kind !== 'line' },
-    yAxis: { ...axis, type: 'value', scale: data.kind === 'candlestick' },
+    yAxis: { ...axis, type: 'value', scale: data.kind === 'candlestick', axisLabel: { ...axis.axisLabel, formatter: (value: number) => formatNumber(value) } },
   };
   if (data.kind === 'line' || data.kind === 'bar') {
     const kind = data.kind;
@@ -170,6 +173,7 @@ function options(definition: Definition, data: ChartData, host: HTMLElement): EC
     const minimum = Math.min(...values) < 0 ? -extent : 0;
     const maximum = Math.max(...values) > 0 ? extent : minimum < 0 ? 0 : 1;
     option.visualMap = { type: 'continuous', min: minimum, max: maximum, dimension: 2,
+      formatter: (value) => typeof value === 'number' ? formatNumber(value) : String(value ?? '—'),
       orient: 'horizontal', left: 'center', bottom: 0, calculable: false,
       textStyle: { color: fg },
       inRange: { color: minimum < 0 && maximum > 0 ? [css('--down'), css('--surface'), css('--up')]
@@ -177,7 +181,7 @@ function options(definition: Definition, data: ChartData, host: HTMLElement): EC
     };
     option.series = [{ type: 'heatmap', name: data.fields[2], data: data.heat,
       itemStyle: { borderColor: border, borderWidth: 1 },
-      label: { show: data.heat.length <= 100, color: fg, formatter: (item) => String((item.value as number[])[2]) },
+      label: { show: data.heat.length <= 100, color: fg, formatter: (item) => formatNumber((item.value as number[])[2]!) },
     }];
   }
   if (data.kind !== 'heatmap' && data.x.length > 20) {
@@ -202,7 +206,11 @@ function dataTable(data: ChartData): HTMLElement {
   const body = node('tbody');
   for (const row of data.rows.slice(0, 100)) {
     const line = node('tr');
-    for (const field of data.fields) line.append(node('td', undefined, label(row[field]) ?? '—'));
+    for (const field of data.fields) {
+      const value = row[field];
+      const numeric = typeof value === 'number' || typeof value === 'bigint' || typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value);
+      line.append(node('td', undefined, data.valueFields.includes(field) && numeric ? formatNumber(value as number | bigint | string) : label(value) ?? '—'));
+    }
     body.append(line);
   }
   table.append(head, body); scroll.append(table); details.append(scroll);
