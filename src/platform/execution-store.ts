@@ -1,3 +1,4 @@
+import { applyMonitorRun } from './monitor.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { storageOperation, storageTransaction } from './database.ts';
 import { decodeStoredValue, encodeStoredValue } from './json.ts';
@@ -134,6 +135,7 @@ export function finishExecution(claim: ClaimedExecution, record: RunRecord, newS
           .run(encodeStoredValue(attempt.appId), encodeStoredValue(attempt.profile), encodeStoredValue({ ...latest, carry }));
       }
     }
+    applyMonitorRun(database, claim.app, saved, claim.state);
     database.prepare('INSERT INTO runs (id, app_id, started_at, record) VALUES (?, ?, ?, ?)')
       .run(encodeStoredValue(saved.id), encodeStoredValue(saved.appId), saved.startedAt, encodeStoredValue(saved));
     const completedAt = saved.completedAt ?? new Date().toISOString();

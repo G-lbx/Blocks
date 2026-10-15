@@ -4,6 +4,111 @@ import { getLanguage, type Language } from './i18n.ts';
 
 // Presentation only: keys, expressions, stored applications and source records stay unchanged.
 const presentation: Record<string, string> = {
+  "Company to research": "选择研究公司",
+  "Moving average window (observed sessions)": "移动平均窗口（已观测交易日）",
+  "Historical momentum lookback (observed sessions)": "历史动量回看期（已观测交易日）",
+  "Latest simple moving average": "最新简单移动平均值",
+  "Latest price relative to average": "最新价格相对均线的位置",
+  "Historical observed-session momentum": "历史交易日动量",
+  "Latest historical trend | Check observation coverage": "最新历史趋势｜核对观测覆盖范围",
+  "Latest observation": "最新观测日期",
+  "Price / average comparison": "价格与均线比较",
+  "Historical momentum": "历史动量",
+  "Observation settings": "观测设置",
+  "Ordered pending review queue": "按顺序排列的待复核队列",
+  "Category": "类别",
+  "Illustrative rank": "示例排序",
+  "Why this priority": "排序原因",
+  "No pending findings.": "没有待复核发现。",
+  "Triggered financial checks illustrative review rank": "已触发财务检查的示例复核排序",
+  "Verified disclosure indicators illustrative review rank": "已核验披露指标的示例复核排序",
+  "Supplied version changes illustrative review rank": "所提供版本变更的示例复核排序",
+  "Pending illustrative review priorities": "待复核事项的示例优先级",
+  "Configured rank (1 first)": "配置排序（1 优先）",
+  "Pending count": "待处理数量",
+  "Inspect one finding": "检查单条发现",
+  "Finding to inspect": "待检查的发现",
+  "Show finding detail": "显示发现详情",
+  "Selected finding details": "所选发现详情",
+  "Priority reason": "优先级原因",
+  "Observed value (see calculation units)": "观测值（参见计算单位）",
+  "Threshold (see calculation units)": "阈值（参见计算单位）",
+  "Missing or invalid inputs": "缺失或无效输入",
+  "Latest eligible publication": "最新合格发布日期",
+  "Reporting periods / versions": "报告期／版本",
+  "Unknown finding ID: choose an available finding or clear the selection to inspect the first pending finding.": "未知发现 ID：请选择可用发现，或清空选择以检查首条待复核发现。",
+  "Selected supplied evidence and source links": "所选证据及来源链接",
+  "Supplied source URL": "所提供的来源链接",
+  "Supplied values, publication and effective dates": "所提供数值、发布及生效日期",
+  "Choose a finding to inspect its supplied evidence.": "请选择发现以检查其所提供的证据。",
+  "Annual revenue decline above (%)": "年度收入降幅超过（%）",
+  "Revenue decline above (illustrative percent)": "收入降幅阈值（示例百分比）",
+  "As of date (YYYY-MM-DD)": "截至日期（YYYY-MM-DD）",
+  "Client overview and required records": "客户概况及必需记录",
+  "Client profile and recorded flags": "客户资料及已记录标记",
+  "Record status": "记录状态",
+  "Objective": "目标",
+  "Risk grade": "风险等级",
+  "Horizon (months)": "期限（月）",
+  "Liquidity need": "流动性需求",
+  "Assessment": "评估",
+  "Consent": "同意记录",
+  "Qualification": "资格",
+  "Supplied client amounts (source currency)": "所提供客户金额（来源币种）",
+  "Investable amount": "可投资金额",
+  "Portfolio value": "组合价值",
+  "Exposure issuer": "敞口发行人",
+  "Issuer exposure value": "发行人敞口金额",
+  "Required client fields missing or invalid": "缺失或无效的必需客户字段",
+  "Missing or invalid fields": "缺失或无效字段",
+  "Fields needing a supplied record": "需要补充记录的字段",
+  "Follow-up due summary": "跟进到期摘要",
+  "Outstanding tasks by due group": "按到期分组的未完成任务",
+  "Outstanding task counts": "未完成任务数量",
+  "Due group": "到期分组",
+  "Tasks": "任务",
+  "As of date": "截至日期",
+  "Outstanding follow-ups in urgency order": "按紧急程度排列的未完成跟进",
+  "Task ID": "任务 ID",
+  "Follow-up": "跟进",
+  "Supplied due date": "所提供到期日",
+  "Priority": "优先级",
+  "Opportunity pipeline snapshot": "商机流程快照",
+  "Current opportunities by effective stage": "按有效阶段划分的当前商机",
+  "Effective stage counts": "有效阶段数量",
+  "Opportunities": "商机",
+  "Reminder days (integer 0–365)": "提醒天数（整数 0–365）",
+  "Stale after days (integer 0–365)": "复核过期天数（整数 0–365）",
+  "Descriptive client groups": "描述性客户分组",
+  "Client id": "客户 ID",
+  "Segment label": "分组标签",
+  "Record flags": "记录标记",
+  "Assessment status": "评估状态",
+  "Consent status": "同意记录状态",
+  "Qualified status": "资格状态",
+  "Detail": "详情",
+  "Scoped client group counts": "当前范围的客户分组数量",
+  "Client lifecycle evidence and reminders": "客户生命周期证据及提醒",
+  "Lifecycle kind": "生命周期类别",
+  "Lifecycle status": "生命周期状态",
+  "Supplied date": "所提供日期",
+  "Days remaining": "剩余天数",
+  "Scoped lifecycle counts": "当前范围的生命周期数量",
+  "Completed follow-ups": "已完成跟进",
+  "Reviewed product cases": "已复核产品事项",
+  "Reminder days": "提醒天数",
+  "Stale after days": "复核过期天数",
+  "Supplied client snapshot. Empty Client ID shows all clients. Missing or invalid required fields are listed explicitly; false flags and zero amounts remain known. Assessment and consent flags are recorded evidence, not proof of freshness. Optional expiry and review dates are evaluated against the selected As of date; missing or invalid dates remain Unknown.": "所提供客户资料的快照。客户 ID 留空显示全部客户。缺失或无效的必需字段会明确列出；false 标记和零金额仍属于已知值。评估及同意标记是已记录证据，不代表时效已核验。可选到期日和复核日期相对于所选截至日期判断；缺失或无效日期保持未知。",
+  "Outstanding tasks only, scoped to Client ID. Due groups compare supplied due dates with As of date. Missing or invalid dates are unknown; an invalid As of date makes all outstanding due groups unknown. Queue order: urgency, earliest date, highest priority. Completed tasks remain in saved work history.": "仅显示客户 ID 范围内未完成的任务。按所提供到期日相对于截至日期分组。缺失或无效日期为未知；截至日期无效时，全部未完成任务的到期分组均为未知。队列依次按紧急程度、最早日期、最高优先级排序。已完成任务保留在工作历史中。",
+  "Counts of currently supplied opportunities by effective local stage, scoped to Client ID. Saved requests apply the existing evidence guards. These are current snapshot counts; historical conversion rates cannot be inferred.": "统计客户 ID 范围内当前所提供商机的有效本地阶段。已保存请求仍受现有证据条件约束。这些数量是当前快照，不能推断历史转化率。",
+  "Descriptive groups use supplied objective and risk grades: 1–2, 3, 4–5. Counts follow the Client selection. Recorded includes explicit false flags. These groups are not investment advice or product recommendations.": "描述性分组使用所提供的目标及风险等级：1–2、3、4–5。数量随客户选择变化。已记录也包括明确的 false 标记。这些分组不构成投资建议或产品推荐。",
+  "Dates use strict YYYY-MM-DD and UTC calendar days against the selected As of date, not the current clock. Overdue means before As of; due within includes today and the configured window boundary. Review refresh is last reviewed plus stale days. Missing/invalid dates and future last reviews stay Unknown. Absent optional expiry preserves the flag gate but establishes no freshness; supplied expired or invalid expiry blocks S01. Local task completion cannot clear expired evidence.": "日期必须严格采用 YYYY-MM-DD 格式，以 UTC 日历日相对于所选截至日期计算，不使用当前时钟。逾期表示早于截至日期；区间内到期包括当天及配置窗口边界。复核刷新日等于上次复核日加过期天数。缺失、无效日期及未来的上次复核日保持未知。未提供可选到期日时保留原标记检查，但不能证明时效；已提供的到期日已过期或无效时，S01 不通过。本地完成任务不能消除证据过期。",
+  "Choose records above; use action buttons to complete or reopen tasks and note or reopen local reviews. Saved list actions also accept task IDs, case IDs and opportunity IDs. Saved actions survive restart; rerun to refresh derived results. They do not edit imported source files. Reviewed means locally noted, never institutionally approved. Requested stages advance at most one step from supplied source stage when evidence gates hold; no automatic approval or sale. Action history is bounded, not tamper-proof. Empty selections display all bound records.": "请在上方选择记录；使用操作按钮完成或重新打开任务，记录或重新打开本地复核。已保存列表操作也接受任务、事项及商机 ID。已保存操作在重启后保留；重新运行以刷新派生结果。它们不会修改导入源文件。已复核表示本地记录，不代表机构审批。证据条件满足时，请求阶段最多从所提供源阶段前进一步；不会自动审批或成交。操作历史有数量上限，并非防篡改日志。选择留空时显示全部已连接记录。",
+  "Mark the selected finding reviewed after checking its evidence, or reopen it for another review. This records your local review only, not institutional approval. Reviewed findings remain available to inspect. IDs expire when supplied evidence or check thresholds change. The reviewed ID list is also editable below.": "检查证据后，可将所选发现标为已复核，或重新打开以再次复核。这仅记录本地复核，不代表机构审批。已复核发现仍可检查。所提供证据或检查阈值变化时，ID 会失效。下方也可编辑已复核 ID 列表。",
+  "Ratios and keyword indicators prioritize review. They are not fraud probabilities or legal conclusions. Financial checks require comparable nonfinancial annual records. Supplied document snapshots are not a current-law feed. Missing inputs remain not_evaluable. Scheduled runs refresh the pending digest when bound inputs change. Review ranks are configurable illustrative workflow ordering, not financial severity, misconduct evidence, fraud probability or legal judgment. Evidence gaps have no risk rank and appear after evaluable indicators. Revenue decline compares consecutive annual revenue using (1 - current / prior) * 100, strictly above the configured positive percentage; prior revenue must be positive. Annual net loss checks latest net income strictly below zero, independently of cash flow. Thresholds are illustrative, not regulatory rules or fraud scores.": "比率及关键词指标用于安排复核，不代表舞弊概率或法律结论。财务检查需要可比的非金融企业年度记录。所提供文档快照不是现行法规数据流。缺失输入保持不可评估。绑定输入变化时，定时任务刷新待处理摘要。复核排序是可配置的示例工作顺序，不代表财务严重程度、违规证据、舞弊概率或法律判断。证据缺口没有风险排序，排在可评估指标之后。收入降幅采用连续年度收入计算 (1 - current / prior) * 100，须严格超过配置的正百分比，且上期收入必须为正。年度净亏损独立于现金流，检查最新净利润是否严格低于零。阈值仅作示例，不代表监管规则或舞弊评分。",
+  "Connect Tushare market and financial data, your own holding weights and dated research evidence. Change settings and rerun without rebuilding. Scheduled runs refresh this workspace; observation tables do not send automatic notifications. Company choices follow the selected Tushare codes and research window.": "连接 Tushare 行情和财务数据、您自己的持仓权重及带日期投研证据。无需重建即可调整设置并运行。定时任务刷新工作台；观察表不会自动发送通知。公司选项随所选 Tushare 代码及研究区间变化。",
+  "Research guide: an adjusted price removes specified corporate-action effects; confirm the upstream adjustment basis. Volatility measures past return variation and uses the chosen annualisation assumption. Drawdown is the largest observed fall from prior capital or a later peak. Holding concentration sums squared weights; it is not a probability. P/E compares price with earnings; P/B compares price with book value. Compare annual consolidated statements in CNY, with the same fiscal period and source publication cutoff. Negative or missing denominators are not ranked or replaced with zero. P/E and P/B have a separate dated valuation source; do not confuse its date with the financial publication date. Risk annualisation assumes regular consecutive trading-session observations: review missing sessions before interpreting it. Small selected groups are descriptive comparisons, not whole-industry percentiles. This is a daily rebalanced historical model, excluding cash, taxes, transaction costs and slippage; it does not represent realised investment performance. Supplied curated excerpts are not independent full-document review, and events do not establish why prices moved. No forecasts, trade execution or automatic notification delivery. Tushare prices are multiplied by same-day adjustment factors. Supply your own holdings and curated evidence through authorised bindings. A simple moving average is the mean of the chosen number of observed adjusted closes; it appears only after a full window. Historical momentum is the percentage change from the close the chosen number of observations earlier and needs one additional close. Above or below average describes past prices and gives no entry or exit recommendation.": "投研指南：复权价格会剔除特定公司行为的影响，请核实上游复权口径。波动率衡量历史收益变化，按所选假设年化。回撤是相对于初始资金或后续峰值的最大观测跌幅。持仓集中度为权重平方之和，并非概率。市盈率比较价格与盈利，市净率比较价格与账面价值。请使用同一财年和来源发布截止日的人民币合并年度报表；负值或缺失的分母不参与排名，也不会补为零。市盈率、市净率使用另行注明日期的估值来源，请勿与财报发布日期混淆。风险年化假设观测来自连续、规律的交易日，解读前请核对缺失交易日。小范围所选公司仅用于描述性比较，不代表全行业分位数。本模型按日再平衡，不含现金、税费、交易成本或滑点，不代表实际投资业绩。整理摘录不等于独立审阅全文，事件也不能证明价格变动的原因。本应用不预测、不执行交易，也不自动发送通知。Tushare 行情乘以同日复权因子；请连接您自己的持仓和经整理的证据。 简单移动平均值是指定数量的已观测复权收盘价的均值，仅在窗口完整时显示。历史动量是相对于指定观测次数之前收盘价的百分比变化，需要额外一个收盘价。高于或低于均线仅描述历史价格，不构成买入或卖出建议。",
+  "A client-to-product review workspace. Connect your own clients, approved products and activities. Eligibility is deterministic. Review rules and ranking weights are configurable research assumptions, not regulatory requirements. Missing mandatory evidence blocks eligibility. Choose records above; use action buttons to save local task completions or review notes, then rerun to refresh results.": "客户与产品复核工作台。请连接您自己的客户、已审批产品和活动记录。适当性检查采用确定性计算。复核规则和排名权重为可配置研究假设，不代表监管要求。缺少必需证据时不予通过。请在上方选择记录，使用操作按钮保存本地任务完成或复核备注，重新运行以刷新结果。",
   "Connect Tushare market and financial data, your own holding weights and dated research evidence. Change settings and rerun without rebuilding. Scheduled runs refresh this workspace; observation tables do not send automatic notifications.": "连接 Tushare 行情及财务数据、您自己的持仓权重和带日期的投研证据。无需重建即可调整设置并重新运行。定时任务刷新工作台；观察表不会自动发送通知。",
   "Your authorised clients records; connect your own data before running.": "您获授权的客户记录；运行前请连接您自己的数据。",
   "Your authorised products records; connect your own data before running.": "您获授权的已审批产品记录；运行前请连接您自己的数据。",
@@ -208,6 +313,53 @@ const presentation: Record<string, string> = {
 };
 
 const values: Record<string, string> = {
+  "review_indicator": "复核提示",
+  "evidence_gap": "证据缺口",
+  "recorded_true": "已记录为真",
+  "recorded_false": "已记录为假",
+  "assessment_expiry": "评估到期",
+  "review_refresh": "复核刷新",
+  "due_within": "区间内到期",
+  "overdue": "已逾期",
+  "up_to_date": "在有效期内",
+  "due_today": "今日到期",
+  "upcoming": "即将到期",
+  "undated": "日期未知",
+  "All clients": "全部客户",
+  "All products": "全部产品",
+  "Mark reviewed": "标为已复核",
+  "Note review": "记录复核备注",
+  "Complete task": "完成任务",
+  "Reopen review": "重新打开复核",
+  "Reopen task": "重新打开任务",
+  "None": "无",
+  "Historical comparison only.": "仅作历史比较。",
+  "clear": "未触发",
+  "active": "已触发",
+  "First company in watchlist": "自选列表中的首家公司",
+  "Selected holding concentration": "所选持仓集中度",
+  "Monitoring coverage": "监控覆盖范围",
+  "Records your local review only, not institutional approval. Reopen to return this finding to your review workflow.": "仅记录本地复核，不代表机构审批。重新打开可将该发现放回复核流程。",
+  "Revenue decline overflow; finite results required.": "收入降幅溢出；结果必须为有限值。",
+  "Requires consecutive comparable nonfinancial annual reports, positive finite prior revenue, nonnegative finite current revenue and a positive percentage threshold. Cash flow is not required.": "需要连续可比的非金融企业年报、为正且有限的上期收入、非负且有限的本期收入，以及正百分比阈值。不要求现金流数据。",
+  "Requires an unambiguous eligible nonfinancial annual consolidated record, currency, unit and finite net income. Cash flow is not required.": "需要无歧义且合格的非金融企业合并年度记录、币种、单位及有限净利润。不要求现金流数据。",
+  "Evidence gap: not evaluable; no financial severity assigned.": "证据缺口：不可评估；不指定财务严重程度。",
+  "Configured check did not trigger; no review priority assigned.": "配置检查未触发；不指定复核优先级。",
+  "None required by this configured check.": "此配置检查不要求补充输入。",
+  "First pending finding": "首条待复核发现",
+  "Assessment expiry date Unknown; flag-based gate only, freshness not established": "评估到期日未知；仅按标记检查，未确定时效。",
+  "Assessment expiry date or As of date invalid; Unknown": "评估到期日或截至日期无效；状态未知。",
+  "Local review note only; not institutional approval": "仅为本地复核备注，不代表机构审批。",
+  "Due date unknown": "到期日未知",
+  "No supplied client record": "未提供客户记录",
+  "Unknown risk band": "风险分组未知",
+  "Unknown objective": "目标未知",
+  "Missing required records": "缺少必需记录",
+  "Required records recorded": "必需记录已提供",
+  "Descriptive grouping of supplied objective and risk grade only; not product advice. Recorded flags include explicit false values; no freshness inferred.": "仅依据所提供目标及风险等级描述性分组，不构成产品建议。已记录标记包括明确的 false 值；不推断时效。",
+  "Client follow-up": "客户跟进",
+  "Ambiguous task identity": "任务标识存在歧义",
+  "Supplied client evidence; missing values cannot clear this condition.": "所提供客户证据；缺失数值不能消除此条件。",
   "AlphaVista input limit exceeded: narrow the connected datasets.": "AlphaVista 输入超出上限，请缩小连接的数据集范围。",
   "Choose a valid date range and integer observation settings.": "请选择有效日期范围，并将观测数量设为整数。",
   "Choose at most 20 companies.": "最多选择 20 家公司。",
@@ -380,6 +532,34 @@ const values: Record<string, string> = {
 };
 
 const fields: Record<string, string> = {
+  "priority_class": "优先级类别",
+  "priority_reason": "优先级原因",
+  "evidence_values": "所提供数值、发布及生效日期",
+  "missing_inputs": "缺失或无效输入",
+  "assessment_expires_on": "评估到期日",
+  "last_reviewed_on": "上次复核日",
+  "add_label": "添加操作",
+  "remove_label": "移除操作",
+  "label": "显示名称",
+  "trend_status": "价格与均线比较",
+  "momentum_pct": "历史动量",
+  "priority_category": "类别",
+  "priority_rank": "配置排序（1 优先）",
+  "client_record_status": "记录状态",
+  "assessment_status": "评估状态",
+  "consent_status": "同意记录状态",
+  "qualified_status": "资格状态",
+  "missing_field_count": "缺失或无效字段",
+  "missing_fields": "需要补充记录的字段",
+  "summary_label": "当前本地阶段",
+  "as_of_date": "截至日期",
+  "due_status": "到期分组",
+  "segment_label": "分组标签",
+  "record_flags": "记录标记",
+  "lifecycle_kind": "生命周期类别",
+  "lifecycle_status": "生命周期状态",
+  "supplied_date": "所提供日期",
+  "days_remaining": "剩余天数",
   "raw_prices": "原始行情",
   "adjustments": "复权因子",
   "companies": "公司资料",
@@ -593,6 +773,26 @@ export function flagshipText(text: string, language: Language = getLanguage()): 
     return `已提供版本 ${match[1]} → ${match[2]}。${match[3] === 'Text unchanged' ? '文本未变' : '文本已变'}；元数据变更：${match[4] === 'none' ? '无' : match[4]!.split(', ').map((field) => flagshipFieldLabel(field, language)).join('、')}。前一生效日期 ${match[5]}；当前 ${match[6]}。${source ? `前一文本：${translate(source[1]!)}｜当前文本：${translate(source[2]!)}。` : match[7]}请复核所提供的变更；不据此认定现行法律效力或废止。`;
   }
   if ((match = text.match(/^Draft for human review only\. ([\s\S]+) Source: ([\s\S]+)\. Suitability: (\w+)\. No institutional approval is created by this draft\.$/))) return `仅供人工复核的草稿。${translate(match[1]!)} 来源：${translate(match[2]!)}。适当性：${translate(match[3]!)}。本草稿不构成机构审批。`;
+  if ((match = text.match(/^Moving average needs (\d+) observed closes\. (.*)$/))) return `移动平均需要 ${match[1]} 个收盘价。${translate(match[2]!)}`;
+  if ((match = text.match(/^Momentum needs (\d+) observed closes\. (.*)$/))) return `动量需要 ${match[1]} 个收盘价。${translate(match[2]!)}`;
+  if ((match = text.match(/^Historical observed sessions, not calendar days; simple average of (\d+) closes; momentum compares with (\d+) observations earlier\. No forecast\.$/))) return `采用历史已观测交易日，而非日历日；简单平均使用 ${match[1]} 个收盘价；动量与 ${match[2]} 次观测前的价格比较。不作预测。`;
+  if ((match = text.match(/^(Observed price change|Largest selected holding); threshold ([-\d.]+)%\.$/))) return `${match[1] === 'Observed price change' ? '已观测价格变化' : '最大所选持仓'}；阈值 ${match[2]}%。`;
+  if ((match = text.match(/^(\d+) selected companies; (\d+) condition gaps\. Supplied dated disclosures only\.$/))) return `已选 ${match[1]} 家公司；${match[2]} 个条件缺口。仅使用所提供的带日期披露。`;
+  if ((match = text.match(/^(\d+) findings; (\d+) evidence gaps\. Local review does not resolve findings\.$/))) return `${match[1]} 条发现；${match[2]} 个证据缺口。本地复核不会消除发现。`;
+  if ((match = text.match(/^(\d+) supplied clients; (\d+) condition gaps\.$/))) return `已提供 ${match[1]} 位客户；${match[2]} 个条件缺口。`;
+  if ((match = text.match(/^Revenue decline = \(1 - current revenue \/ prior revenue\) \* 100 = ([-\d.]+)%\. Trigger strictly above ([-\d.]+)%\. A tolerance of 0\.000000001 percentage points avoids floating-point boundary noise\. Requires consecutive comparable annual periods and positive prior revenue; current revenue may be zero\. Illustrative research threshold, not a regulatory rule or fraud score\.$/))) return `收入降幅 = (1 - 本期收入 / 上期收入) * 100 = ${match[1]}%。须严格高于 ${match[2]}% 才触发。使用 0.000000001 个百分点的容差避免浮点边界误差。要求连续可比年报及正的上期收入；本期收入可为零。示例研究阈值，不代表监管规则或舞弊评分。`;
+  if ((match = text.match(/^Latest eligible annual net income = (.+?) (.+?) \((.*?)\)\. Trigger strictly below zero\. A net loss means annual expenses exceed income\. Cash flow and prior-year net income are not required\. Illustrative research check, not a regulatory rule or fraud score\.$/))) return `最新合格年度净利润 = ${match[1]} ${match[2]}（${match[3]}）。严格低于零时触发。净亏损表示年度支出超过收入。不要求现金流或上年度净利润。示例研究检查，不代表监管规则或舞弊评分。`;
+  if ((match = text.match(/^Evidence (\d+): ([\s\S]+)$/))) {
+    const labels: Record<string, string> = { 'Source reference':'来源引用','Report period':'报告期','Published at':'发布日期','Cash flow published at':'现金流发布日期','Cash flow period':'现金流报告期','Report basis':'报表口径','Currency':'币种','Unit':'单位','Revenue':'收入','Net income':'净利润','Operating cash flow':'经营现金流','Receivables':'应收款','Current assets':'流动资产','Current liabilities':'流动负债' };
+    return `证据 ${match[1]}：${match[2]!.replace(/(^|; )([^:;]+): /g, (_all, separator: string, key: string) => separator + (labels[key] ?? key) + '：')}`;
+  }
+  if ((match = text.match(/^Supplied assessment expiry; date (.+?); as of (.+?); reminder window (\d+) days; recorded assessment flag (.+?)\. Missing\/invalid dates, future last review, or invalid settings remain Unknown\. Local completion does not change supplied evidence\. A date alone does not establish assessment validity\.$/))) return `所提供评估到期日：${translate(match[1]!)}；截至 ${match[2]}；提醒窗口 ${match[3]} 天；已记录评估标记 ${translate(match[4]!)}。缺失或无效日期、未来的上次复核日及无效设置均保持未知。本地完成操作不改变所提供证据。单独日期不能证明评估有效。`;
+  if ((match = text.match(/^Supplied last review plus stale_after_days; date (.+?); as of (.+?); reminder window (\d+) days; stale threshold (\d+) days\. Missing\/invalid dates, future last review, or invalid settings remain Unknown\. Local completion does not change supplied evidence\. A date alone does not establish assessment validity\.$/))) return `上次复核日加复核过期天数：${translate(match[1]!)}；截至 ${match[2]}；提醒窗口 ${match[3]} 天；过期阈值 ${match[4]} 天。缺失或无效日期、未来的上次复核日及无效设置均保持未知。本地完成操作不改变所提供证据。单独日期不能证明评估有效。`;
+  if ((match = text.match(/^Due (\d{4}-\d{2}-\d{2})(?:; as of (\d{4}-\d{2}-\d{2})\. Completion is local\.)?$/))) return `到期日 ${match[1]}${match[2] ? '；截至 '+match[2]+'。完成状态仅为本地记录。' : ''}`;
+  if ((match = text.match(/^Supplied assessment expiry (\d{4}-\d{2}-\d{2}); as of (\d{4}-\d{2}-\d{2})$/))) return `所提供评估到期日 ${match[1]}；截至 ${match[2]}`;
+  if ((match = text.match(/^Illustrative configured (financial|disclosure|document) review rank (\d+) \(1 first\)\. Trigger: ([\s\S]+)$/))) return `配置的${{financial:'财务',disclosure:'披露',document:'文档'}[match[1]!]}示例复核排序 ${match[2]}（1 优先）。触发原因：${translate(match[3]!)}`;
+  if ((match = text.match(/^Risk grades? (\d+)(?:-(\d+))?$/))) return `风险等级 ${match[1]}${match[2] ? '–'+match[2] : ''}`;
+  if ((match = text.match(/^(.+) \(([^()]*)\)$/))) return `${translate(match[1]!)} (${match[2]})`;
   // These separators are emitted by the built-in evidence summaries. IDs and URLs stay intact.
   if (text.includes('; ') && text.split('; ').every((part) => lookup(values, part) !== undefined || /^Unavailable fields: /.test(part) || /^(Volatility unavailable: needs|Portfolio needs) \d+ (return observations|common return observations)$/.test(part))) return text.split('; ').map(translate).join('；');
   if (text.includes(' | ') && !text.includes('://')) return text.split(' | ').map(translate).join(' | ');
@@ -625,7 +825,7 @@ export function localizeFlagshipDocument(doc: AppDocument, language: Language = 
   return copy;
 }
 
-const displayFields = new Set(['company', 'peer_company', 'client_name', 'product_name', 'sector', 'title', 'detail', 'status', 'basis', 'peer_status', 'concentration', 'lane', 'explanation', 'evidence_basis', 'source_ref', 'review_status', 'rule', 'rule_status', 'reason', 'source', 'service_note', 'local_review_note', 'kind', 'source_stage', 'effective_stage', 'task_status', 'request_status', 'suitability_status', 'institutional_approval', 'priority', 'record_type']);
+const displayFields = new Set(["priority_class", "trend_status", "momentum_pct", "priority_category", "priority_rank", "priority_reason", "missing_inputs", "client_record_status", "assessment_status", "consent_status", "qualified_status", "missing_field_count", "missing_fields", "summary_label", "due_status", "segment_label", "record_flags", "lifecycle_kind", "lifecycle_status", "days_remaining", 'priority_reason', 'category', 'missing_inputs', 'comparison', 'due_group', 'assessment_status', 'consent_status', 'qualified_status', 'segment_label', 'lifecycle_kind', 'lifecycle_status', 'record_flags', 'record_status', 'missing_fields', 'label', 'add_label', 'remove_label', 'company', 'peer_company', 'client_name', 'product_name', 'sector', 'title', 'detail', 'status', 'basis', 'peer_status', 'concentration', 'lane', 'explanation', 'evidence_basis', 'source_ref', 'review_status', 'rule', 'rule_status', 'reason', 'source', 'service_note', 'local_review_note', 'kind', 'source_stage', 'effective_stage', 'task_status', 'request_status', 'suitability_status', 'institutional_approval', 'priority', 'record_type']);
 export function flagshipValue(field: string, value: unknown, language: Language = getLanguage()): unknown {
   return typeof value === 'string' && displayFields.has(field) ? flagshipText(value, language) : value;
 }

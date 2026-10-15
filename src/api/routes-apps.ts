@@ -1,3 +1,4 @@
+import { monitorRouter } from './routes-monitor.ts';
 import { randomUUID } from 'node:crypto';
 import express from 'express';
 import { z } from 'zod';
@@ -65,6 +66,7 @@ router.use(['/api/apps', '/api/drafts'], (_request, response, next) => {
 });
 
 router.use('/api/apps/:id/list-actions', listActionRouter);
+router.use('/api/apps/:id/monitor', monitorRouter);
 
 router.get('/api/drafts', async (_request, response) => {
   try {

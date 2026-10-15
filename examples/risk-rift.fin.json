@@ -52,11 +52,53 @@
       "step": 0.1
     },
     {
+      "key": "revenue_decline_pct",
+      "label": "Revenue decline above (illustrative percent)",
+      "type": "number",
+      "default": 10,
+      "min": 0.01,
+      "max": 100,
+      "step": 0.01
+    },
+    {
       "key": "reviewed_finding_ids",
       "label": "Findings reviewed by you",
       "type": "text",
       "list": true,
       "default": []
+    },
+    {
+      "key": "selected_finding_id",
+      "label": "Finding to inspect",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "key": "financial_priority",
+      "label": "Triggered financial checks illustrative review rank",
+      "type": "number",
+      "default": 1,
+      "min": 1,
+      "max": 9,
+      "step": 1
+    },
+    {
+      "key": "disclosure_priority",
+      "label": "Verified disclosure indicators illustrative review rank",
+      "type": "number",
+      "default": 2,
+      "min": 1,
+      "max": 9,
+      "step": 1
+    },
+    {
+      "key": "document_priority",
+      "label": "Supplied version changes illustrative review rank",
+      "type": "number",
+      "default": 3,
+      "min": 1,
+      "max": 9,
+      "step": 1
     }
   ],
   "data": [
@@ -390,7 +432,7 @@
       "sql": "WITH i AS (SELECT ts_code, end_date, max(greatest(ann_date, f_ann_date)) AS published_at, count(*) AS versions, CASE WHEN count(*) = 1 THEN max(revenue) ELSE NULL END AS revenue, CASE WHEN count(*) = 1 THEN max(n_income) ELSE NULL END AS n_income, CASE WHEN count(*) = 1 THEN max(comp_type) ELSE NULL END AS comp_type FROM (SELECT DISTINCT * FROM income WHERE report_type IN (1, 4)) GROUP BY ts_code, end_date), c AS (SELECT ts_code, end_date, max(greatest(ann_date, f_ann_date)) AS published_at, count(*) AS versions, CASE WHEN count(*) = 1 THEN max(n_cashflow_act) ELSE NULL END AS n_cashflow_act FROM (SELECT DISTINCT * FROM cashflow WHERE report_type IN (1, 4)) GROUP BY ts_code, end_date), b AS (SELECT ts_code, end_date, max(greatest(ann_date, f_ann_date)) AS published_at, count(*) AS versions, CASE WHEN count(*) = 1 THEN max(accounts_receiv) ELSE NULL END AS accounts_receiv, CASE WHEN count(*) = 1 THEN max(total_cur_assets) ELSE NULL END AS total_cur_assets, CASE WHEN count(*) = 1 THEN max(total_cur_liab) ELSE NULL END AS total_cur_liab FROM (SELECT DISTINCT * FROM balance WHERE report_type IN (1, 4)) GROUP BY ts_code, end_date) SELECT i.ts_code AS company_id, i.end_date AS period_end, greatest(i.published_at,b.published_at) AS published_at, 'annual consolidated' AS report_basis, 'CNY' AS currency, 'yuan' AS unit, CASE WHEN i.comp_type = 1 THEN true ELSE false END AS nonfinancial, i.n_income AS net_income, c.n_cashflow_act AS cfo, c.end_date AS cfo_period_end, c.published_at AS cfo_published_at, i.revenue, b.accounts_receiv AS receivables, b.total_cur_assets AS current_assets, b.total_cur_liab AS current_liabilities, 'Tushare: income / cashflow / balancesheet; conflicting versions are unavailable' AS source_ref, 'https://tushare.pro/document/2?doc_id=33' AS source_url FROM i LEFT JOIN c ON i.ts_code = c.ts_code AND i.end_date = c.end_date LEFT JOIN b ON i.ts_code = b.ts_code AND i.end_date = b.end_date WHERE substr(CAST(i.end_date AS VARCHAR),6,5) = '12-31'"
     },
     {
-      "id": "findings",
+      "id": "finding_records",
       "kind": "code",
       "input": [
         "financials",
@@ -456,11 +498,85 @@
           {
             "name": "period",
             "type": "text"
+          },
+          {
+            "name": "priority_category",
+            "type": "text"
+          },
+          {
+            "name": "priority_rank",
+            "type": "number"
+          },
+          {
+            "name": "priority_reason",
+            "type": "text"
+          },
+          {
+            "name": "missing_inputs",
+            "type": "text"
+          },
+          {
+            "name": "evidence_values",
+            "type": "text"
+          },
+          {
+            "name": "selected_detail",
+            "type": "boolean"
+          },
+          {
+            "name": "value",
+            "type": "text"
+          },
+          {
+            "name": "label",
+            "type": "text"
+          },
+          {
+            "name": "record_id",
+            "type": "text"
+          },
+          {
+            "name": "add_label",
+            "type": "text"
+          },
+          {
+            "name": "remove_label",
+            "type": "text"
+          },
+          {
+            "name": "detail",
+            "type": "text"
+          },
+          {
+            "name": "event_id",
+            "type": "text"
+          },
+          {
+            "name": "title",
+            "type": "text"
           }
         ]
       },
       "carry_state": false,
-      "body": "\nconst out=[];\nconst finite=v=>typeof v==='number'&&Number.isFinite(v);\nconst positive=v=>finite(v)&&v>0;\nconst date=v=>typeof v==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;\nconst asof=params.as_of;\nconst eligible=r=>date(r.published_at)&&r.published_at<=asof;\nconst selected=c=>!params.companies.length||params.companies.includes(c);\nconst reviewed=new Set(params.reviewed_finding_ids);\nfunction fingerprint(value){const text=JSON.stringify(value);let h=2166136261;for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619)>>>0;return h.toString(16);}\nfunction emit(lane,company,rule,id,status,explanation,evidence,observed=null,threshold=null){\n const refs=evidence.filter(Boolean);\n id=id+':'+fingerprint({refs,threshold});\n out.push({lane,company,rule,finding_id:id,status,review_status:reviewed.has(id)?'reviewed_by_user':'pending_review',observed,threshold,explanation,evidence_basis:refs.length?refs.map(r=>r.basis||'supplied financial record').join(' | '):'missing eligible evidence',source_ref:refs.map(r=>r.source_ref||r.document_id||'unidentified').join(' | '),source_url:refs.map(r=>r.source_url||'').filter(Boolean).join(' | '),available_at:refs.map(r=>r.published_at).filter(date).sort().pop()||null,period:refs.map(r=>r.period_end||r.version_id||'').filter(Boolean).join(' | ')});\n}\nconst fs=input.financials.filter(r=>selected(r.company_id));\nconst companies=[...new Set([...fs.map(r=>r.company_id),...params.companies])].sort();\nfunction annual(r){return date(r.period_end)&&r.period_end.endsWith('-12-31')&&r.period_end<=asof&&r.report_basis==='annual consolidated'&&r.currency&&r.unit;}\nfunction comparable(a,b){return annual(a)&&annual(b)&&Number(a.period_end.slice(0,4))-Number(b.period_end.slice(0,4))===1&&a.currency===b.currency&&a.unit===b.unit&&a.nonfinancial===true&&b.nonfinancial===true;}\nfor(const c of companies){\n const rows=fs.filter(r=>r.company_id===c&&eligible(r)&&annual(r));\n const periods=[...new Set(rows.map(r=>r.period_end))].sort().reverse();\n function latest(p){const rs=rows.filter(r=>r.period_end===p).sort((a,b)=>b.published_at.localeCompare(a.published_at));if(!rs.length)return null;return rs.filter(r=>r.published_at===rs[0].published_at).length===1?rs[0]:null;}\n const a=latest(periods[0]),b=latest(periods[1]);\n const stamp=periods[0]||'missing';\n const evidence=[a,b].filter(Boolean);\n const pair=a&&b&&comparable(a,b);\n let ratio=null,reason='Requires two consecutive comparable nonfinancial annual reports, eligible publication dates, aligned cash flow periods and positive net income.';\n const cash=r=>r&&finite(r.cfo)&&positive(r.net_income)&&r.cfo_period_end===r.period_end&&date(r.cfo_published_at)&&r.cfo_published_at<=asof;\n const cashRefs=evidence.map(r=>({...r,published_at:[r.published_at,r.cfo_published_at].filter(date).sort().pop()}));\n if(pair&&cash(a)&&cash(b)){\n   const x=a.cfo/a.net_income,y=b.cfo/b.net_income;\n   if(finite(x)&&finite(y)){ratio=x;reason='CFO / net income: current '+x.toFixed(3)+', prior '+y.toFixed(3)+'. Both must be below '+params.cash_ratio.toFixed(3)+'; research flag, not a fraud probability.';emit('financial',c,'R1',c+':R1:'+stamp,x<params.cash_ratio&&y<params.cash_ratio?'triggered':'not_triggered',reason,cashRefs,x,params.cash_ratio);}else emit('financial',c,'R1',c+':R1:'+stamp,'not_evaluable','Ratio overflow; finite results required.',cashRefs);\n }else emit('financial',c,'R1',c+':R1:'+stamp,'not_evaluable',reason,evidence);\n let gap=null;\n if(pair&&positive(a.revenue)&&positive(b.revenue)&&positive(b.receivables)&&finite(a.receivables)&&a.receivables>=0){\n   const ar=a.receivables/b.receivables-1,rev=a.revenue/b.revenue-1,now=a.receivables/a.revenue,prior=b.receivables/b.revenue;gap=ar-rev;\n   if([ar,rev,now,prior,gap].every(finite))emit('financial',c,'R2',c+':R2:'+stamp,gap>params.growth_gap&&now>prior?'triggered':'not_triggered','AR growth '+ar.toFixed(3)+' minus revenue growth '+rev.toFixed(3)+' = '+gap.toFixed(3)+'. AR / revenue: '+prior.toFixed(3)+' → '+now.toFixed(3)+'. Requires gap above '+params.growth_gap.toFixed(3)+' and rising ratio.',evidence,gap,params.growth_gap);\n   else emit('financial',c,'R2',c+':R2:'+stamp,'not_evaluable','Growth or ratio overflow; finite results required.',evidence);\n }else emit('financial',c,'R2',c+':R2:'+stamp,'not_evaluable','Requires consecutive comparable annual reports, positive current/prior revenue and prior receivables, and nonnegative current receivables. Cash flow is not required.',evidence);\n if(a&&a.nonfinancial===true&&finite(a.current_assets)&&a.current_assets>=0&&positive(a.current_liabilities)&&finite(a.current_assets/a.current_liabilities)){\n  ratio=a.current_assets/a.current_liabilities;\n  emit('financial',c,'R7',c+':R7:'+stamp,ratio<params.current_ratio?'triggered':'not_triggered','Current assets / current liabilities = '+ratio.toFixed(3)+'. Research threshold '+params.current_ratio.toFixed(3)+'; positive liabilities required. Cash flow is not required.',[a],ratio,params.current_ratio);\n }else emit('financial',c,'R7',c+':R7:'+stamp,'not_evaluable','Requires an eligible nonfinancial annual record, nonnegative finite current assets and positive finite current liabilities. Duplicate latest publications are ambiguous.',a?[a]:[]);\n}\nfor(const r of input.disclosures.filter(r=>selected(r.company_id))){\n const id=r.company_id+':DISC:'+r.document_id;\n if(!eligible(r)){emit('disclosure',r.company_id,'Disclosure screen',id,'not_evaluable','Missing or future publication date; excluded from the as-of evidence set.',[]);continue;}\n const verified=r.human_verified===true&&typeof r.excerpt==='string'&&r.excerpt.trim()&&r.page_ref&&r.document_id;\n const text=verified?r.excerpt:r.title;\n const hit=typeof text==='string'&&/auditor change|restatement|nonstandard|非标准|会计差错|更换.*审计|更换.*会计师/i.test(text);\n const e={...r,basis:verified?'supplied human-verified excerpt, page '+r.page_ref:'supplied title only'};\n emit('disclosure',r.company_id,'Disclosure screen',id,verified?(hit?'triggered':'not_triggered'):'not_evaluable',verified?(hit?'Review indicator in supplied excerpt: '+r.excerpt:'No configured indicator in this supplied excerpt; other document content was not assessed.'):(hit?'Title screening candidate: '+r.title+'. Full-document verification required.':'Title only: '+r.title+'. Full-document assessment unavailable.'),[e]);\n}\nconst docs=input.documents;\nfor(const id of [...new Set(docs.map(r=>r.document_id))].sort()){\n const all=docs.filter(r=>r.document_id===id),rs=all.filter(eligible);\n const old=rs.filter(r=>r.snapshot==='previous'),now=rs.filter(r=>r.snapshot==='current');\n const fid='DOC:'+id;\n if(old.length!==1||now.length!==1){emit('document','Supplied rulebook','Version comparison',fid,'not_evaluable',old.length>1||now.length>1?'Ambiguous supplied snapshots; exactly one previous and current version required.':!now.length?'Current eligible snapshot missing: collection gap, not evidence of repeal.':'Previous eligible snapshot missing: comparison unavailable.',rs.map(r=>({...r,basis:'supplied document snapshot'})));continue;}\n const a=old[0],b=now[0];\n if(a.approved!==true||b.approved!==true||!a.text||!b.text||!a.version_id||!b.version_id||!a.title||!b.title||!a.authority||!b.authority||!a.jurisdiction||!b.jurisdiction||!date(a.effective_at)||!date(b.effective_at)||a.published_at>b.published_at){emit('document','Supplied rulebook','Version comparison',fid,'not_evaluable','Requires approved supplied text, version identifiers, title, authority, jurisdiction, valid effective dates and ordered publications.',[a,b].map(r=>({...r,basis:'supplied snapshot, incomplete validation'})));continue;}\n const textChanged=a.text!==b.text;\n const changes=['title','authority','jurisdiction','effective_at'].filter(k=>a[k]!==b[k]);\n emit('document','Supplied rulebook','Version comparison',fid,textChanged||changes.length?'triggered':'not_triggered','Supplied versions '+a.version_id+' → '+b.version_id+'. Text '+(textChanged?'changed':'unchanged')+'; metadata changes: '+(changes.join(', ')||'none')+'. Previous effective date '+a.effective_at+'; current '+b.effective_at+'. '+(textChanged?'Previous text: '+a.text+' | Current text: '+b.text+'. ':'')+'Review supplied changes; no current-law or repeal determination.',[a,b].map(r=>({...r,basis:'approved supplied snapshot'})));\n}\nreturn {rows:out};\n"
+      "body": "\nconst out=[];\nconst finite=v=>typeof v==='number'&&Number.isFinite(v);\nconst positive=v=>finite(v)&&v>0;\nconst date=v=>typeof v==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;\nconst asof=params.as_of;\nconst eligible=r=>date(r.published_at)&&r.published_at<=asof;\nconst selected=c=>!params.companies.length||params.companies.includes(c);\nconst reviewed=new Set(params.reviewed_finding_ids);\nfunction fingerprint(value){const text=JSON.stringify(value);let h=2166136261;for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619)>>>0;return h.toString(16);}\nfunction emit(lane,company,rule,id,status,explanation,evidence,observed=null,threshold=null){\n const refs=evidence.filter(Boolean);\n const event_id=JSON.stringify([lane,id]);\n id=id+':'+fingerprint({refs,threshold});\n const labels={source_ref:'Source reference',document_id:'Document',period_end:'Report period',published_at:'Published at',cfo_published_at:'Cash flow published at',cfo_period_end:'Cash flow period',report_basis:'Report basis',currency:'Currency',unit:'Unit',revenue:'Revenue',net_income:'Net income',cfo:'Operating cash flow',receivables:'Receivables',current_assets:'Current assets',current_liabilities:'Current liabilities',title:'Title',excerpt:'Supplied excerpt',page_ref:'Page',version_id:'Version',snapshot:'Snapshot',effective_at:'Effective date',authority:'Authority',jurisdiction:'Jurisdiction',text:'Supplied text',basis:'Evidence basis'};\n const evidence_values=refs.map((r,i)=>'Evidence '+(i+1)+': '+Object.keys(labels).filter(k=>r[k]!==undefined).map(k=>labels[k]+': '+(r[k]===null?'missing':String(r[k]))).join('; ')).join(' | ');\n out.push({event_id,evidence_values,lane,company,rule,finding_id:id,status,review_status:reviewed.has(id)?'reviewed_by_user':'pending_review',observed,threshold,explanation,evidence_basis:refs.length?refs.map(r=>r.basis||'supplied financial record').join(' | '):'missing eligible evidence',source_ref:refs.map(r=>r.source_ref||r.document_id||'unidentified').join(' | '),source_url:refs.map(r=>r.source_url||'').filter(Boolean).join(' | '),available_at:refs.map(r=>r.published_at).filter(date).sort().pop()||null,period:refs.map(r=>r.period_end||r.version_id||'').filter(Boolean).join(' | ')});\n}\nconst fs=input.financials.filter(r=>selected(r.company_id));\nconst companies=[...new Set([...fs.map(r=>r.company_id),...params.companies])].sort();\nfunction annual(r){return date(r.period_end)&&r.period_end.endsWith('-12-31')&&r.period_end<=asof&&r.report_basis==='annual consolidated'&&r.currency&&r.unit;}\nfunction comparable(a,b){return annual(a)&&annual(b)&&Number(a.period_end.slice(0,4))-Number(b.period_end.slice(0,4))===1&&a.currency===b.currency&&a.unit===b.unit&&a.nonfinancial===true&&b.nonfinancial===true;}\nfor(const c of companies){\n const rows=fs.filter(r=>r.company_id===c&&eligible(r)&&annual(r));\n const periods=[...new Set(rows.map(r=>r.period_end))].sort().reverse();\n function latest(p){const rs=rows.filter(r=>r.period_end===p).sort((a,b)=>b.published_at.localeCompare(a.published_at));if(!rs.length)return null;return rs.filter(r=>r.published_at===rs[0].published_at).length===1?rs[0]:null;}\n const a=latest(periods[0]),b=latest(periods[1]);\n const stamp=periods[0]||'missing';\n const evidence=[a,b].filter(Boolean);\n const pair=a&&b&&comparable(a,b);\n let ratio=null,reason='Requires two consecutive comparable nonfinancial annual reports, eligible publication dates, aligned cash flow periods and positive net income.';\n const cash=r=>r&&finite(r.cfo)&&positive(r.net_income)&&r.cfo_period_end===r.period_end&&date(r.cfo_published_at)&&r.cfo_published_at<=asof;\n const cashRefs=evidence.map(r=>({...r,published_at:[r.published_at,r.cfo_published_at].filter(date).sort().pop()}));\n if(pair&&cash(a)&&cash(b)){\n   const x=a.cfo/a.net_income,y=b.cfo/b.net_income;\n   if(finite(x)&&finite(y)){ratio=x;reason='CFO / net income: current '+x.toFixed(3)+', prior '+y.toFixed(3)+'. Both must be below '+params.cash_ratio.toFixed(3)+'; research flag, not a fraud probability.';emit('financial',c,'R1',c+':R1:'+stamp,x<params.cash_ratio&&y<params.cash_ratio?'triggered':'not_triggered',reason,cashRefs,x,params.cash_ratio);}else emit('financial',c,'R1',c+':R1:'+stamp,'not_evaluable','Ratio overflow; finite results required.',cashRefs);\n }else emit('financial',c,'R1',c+':R1:'+stamp,'not_evaluable',reason,evidence);\n let gap=null;\n if(pair&&positive(a.revenue)&&positive(b.revenue)&&positive(b.receivables)&&finite(a.receivables)&&a.receivables>=0){\n   const ar=a.receivables/b.receivables-1,rev=a.revenue/b.revenue-1,now=a.receivables/a.revenue,prior=b.receivables/b.revenue;gap=ar-rev;\n   if([ar,rev,now,prior,gap].every(finite))emit('financial',c,'R2',c+':R2:'+stamp,gap>params.growth_gap&&now>prior?'triggered':'not_triggered','AR growth '+ar.toFixed(3)+' minus revenue growth '+rev.toFixed(3)+' = '+gap.toFixed(3)+'. AR / revenue: '+prior.toFixed(3)+' → '+now.toFixed(3)+'. Requires gap above '+params.growth_gap.toFixed(3)+' and rising ratio.',evidence,gap,params.growth_gap);\n   else emit('financial',c,'R2',c+':R2:'+stamp,'not_evaluable','Growth or ratio overflow; finite results required.',evidence);\n }else emit('financial',c,'R2',c+':R2:'+stamp,'not_evaluable','Requires consecutive comparable annual reports, positive current/prior revenue and prior receivables, and nonnegative current receivables. Cash flow is not required.',evidence);\n if(a&&a.nonfinancial===true&&finite(a.current_assets)&&a.current_assets>=0&&positive(a.current_liabilities)&&finite(a.current_assets/a.current_liabilities)){\n  ratio=a.current_assets/a.current_liabilities;\n  emit('financial',c,'R7',c+':R7:'+stamp,ratio<params.current_ratio?'triggered':'not_triggered','Current assets / current liabilities = '+ratio.toFixed(3)+'. Research threshold '+params.current_ratio.toFixed(3)+'; positive liabilities required. Cash flow is not required.',[a],ratio,params.current_ratio);\n }else emit('financial',c,'R7',c+':R7:'+stamp,'not_evaluable','Requires an eligible nonfinancial annual record, nonnegative finite current assets and positive finite current liabilities. Duplicate latest publications are ambiguous.',a?[a]:[]);\n const declineThreshold=params.revenue_decline_pct;\n if(pair&&positive(b.revenue)&&finite(a.revenue)&&a.revenue>=0&&positive(declineThreshold)){\n  const decline=(1-a.revenue/b.revenue)*100;\n  if(finite(decline))emit('financial',c,'Annual revenue decline',c+':revenue-decline:'+stamp,decline-declineThreshold>1e-9?'triggered':'not_triggered','Revenue decline = (1 - current revenue / prior revenue) * 100 = '+decline.toFixed(3)+'%. Trigger strictly above '+declineThreshold+'%. A tolerance of 0.000000001 percentage points avoids floating-point boundary noise. Requires consecutive comparable annual periods and positive prior revenue; current revenue may be zero. Illustrative research threshold, not a regulatory rule or fraud score.',evidence,decline,declineThreshold);\n  else emit('financial',c,'Annual revenue decline',c+':revenue-decline:'+stamp,'not_evaluable','Revenue decline overflow; finite results required.',evidence);\n }else emit('financial',c,'Annual revenue decline',c+':revenue-decline:'+stamp,'not_evaluable','Requires consecutive comparable nonfinancial annual reports, positive finite prior revenue, nonnegative finite current revenue and a positive percentage threshold. Cash flow is not required.',evidence,null,finite(declineThreshold)?declineThreshold:null);\n if(a&&a.nonfinancial===true&&finite(a.net_income)){\n  emit('financial',c,'Annual net loss',c+':net-loss:'+stamp,a.net_income<0?'triggered':'not_triggered','Latest eligible annual net income = '+a.net_income+' '+a.currency+' ('+a.unit+'). Trigger strictly below zero. A net loss means annual expenses exceed income. Cash flow and prior-year net income are not required. Illustrative research check, not a regulatory rule or fraud score.',[a],a.net_income,0);\n }else emit('financial',c,'Annual net loss',c+':net-loss:'+stamp,'not_evaluable','Requires an unambiguous eligible nonfinancial annual consolidated record, currency, unit and finite net income. Cash flow is not required.',a?[a]:[],null,0);\n\n}\nfor(const r of input.disclosures.filter(r=>selected(r.company_id))){\n const id=r.company_id+':DISC:'+r.document_id;\n if(!eligible(r)){emit('disclosure',r.company_id,'Disclosure screen',id,'not_evaluable','Missing or future publication date; excluded from the as-of evidence set.',[]);continue;}\n const verified=r.human_verified===true&&typeof r.excerpt==='string'&&r.excerpt.trim()&&r.page_ref&&r.document_id;\n const text=verified?r.excerpt:r.title;\n const hit=typeof text==='string'&&/auditor change|restatement|nonstandard|非标准|会计差错|更换.*审计|更换.*会计师/i.test(text);\n const e={...r,basis:verified?'supplied human-verified excerpt, page '+r.page_ref:'supplied title only'};\n emit('disclosure',r.company_id,'Disclosure screen',id,verified?(hit?'triggered':'not_triggered'):'not_evaluable',verified?(hit?'Review indicator in supplied excerpt: '+r.excerpt:'No configured indicator in this supplied excerpt; other document content was not assessed.'):(hit?'Title screening candidate: '+r.title+'. Full-document verification required.':'Title only: '+r.title+'. Full-document assessment unavailable.'),[e]);\n}\nconst docs=input.documents;\nfor(const id of [...new Set(docs.map(r=>r.document_id))].sort()){\n const all=docs.filter(r=>r.document_id===id),rs=all.filter(eligible);\n const old=rs.filter(r=>r.snapshot==='previous'),now=rs.filter(r=>r.snapshot==='current');\n const fid='DOC:'+id;\n if(old.length!==1||now.length!==1){emit('document','Supplied rulebook','Version comparison',fid,'not_evaluable',old.length>1||now.length>1?'Ambiguous supplied snapshots; exactly one previous and current version required.':!now.length?'Current eligible snapshot missing: collection gap, not evidence of repeal.':'Previous eligible snapshot missing: comparison unavailable.',rs.map(r=>({...r,basis:'supplied document snapshot'})));continue;}\n const a=old[0],b=now[0];\n if(a.approved!==true||b.approved!==true||!a.text||!b.text||!a.version_id||!b.version_id||!a.title||!b.title||!a.authority||!b.authority||!a.jurisdiction||!b.jurisdiction||!date(a.effective_at)||!date(b.effective_at)||a.published_at>b.published_at){emit('document','Supplied rulebook','Version comparison',fid,'not_evaluable','Requires approved supplied text, version identifiers, title, authority, jurisdiction, valid effective dates and ordered publications.',[a,b].map(r=>({...r,basis:'supplied snapshot, incomplete validation'})));continue;}\n const textChanged=a.text!==b.text;\n const changes=['title','authority','jurisdiction','effective_at'].filter(k=>a[k]!==b[k]);\n emit('document','Supplied rulebook','Version comparison',fid,textChanged||changes.length?'triggered':'not_triggered','Supplied versions '+a.version_id+' → '+b.version_id+'. Text '+(textChanged?'changed':'unchanged')+'; metadata changes: '+(changes.join(', ')||'none')+'. Previous effective date '+a.effective_at+'; current '+b.effective_at+'. '+(textChanged?'Previous text: '+a.text+' | Current text: '+b.text+'. ':'')+'Review supplied changes; no current-law or repeal determination.',[a,b].map(r=>({...r,basis:'approved supplied snapshot'})));\n}\nconst rankByLane={financial:params.financial_priority,disclosure:params.disclosure_priority,document:params.document_priority};\nfor(const r of out){\n r.priority_category=r.status==='not_evaluable'?'evidence_gap':r.status==='triggered'?'review_indicator':'no_indicator';\n r.priority_rank=r.status==='triggered'?rankByLane[r.lane]:null;\n r.priority_reason=r.status==='not_evaluable'?'Evidence gap: not evaluable; no financial severity assigned.':r.status==='triggered'?'Illustrative configured '+r.lane+' review rank '+r.priority_rank+' (1 first). Trigger: '+r.explanation:'Configured check did not trigger; no review priority assigned.';\n r.missing_inputs=r.status==='not_evaluable'?r.explanation:'None required by this configured check.';\n r.value=r.finding_id;\n r.label=r.company+' | '+r.rule+' | '+r.status+' | '+r.review_status;\n r.record_id=r.finding_id;\n r.add_label='Mark reviewed';r.remove_label='Reopen review';\n r.detail='Records your local review only, not institutional approval. Reopen to return this finding to your review workflow.';\n r.selected_detail=false;\n}\nconst pending=out.filter(r=>r.status!=='not_triggered'&&r.review_status==='pending_review').sort((a,b)=>(a.priority_rank===null?10:a.priority_rank)-(b.priority_rank===null?10:b.priority_rank)||a.finding_id.localeCompare(b.finding_id));\nconst requested=params.selected_finding_id.trim();\nconst focused=requested?out.find(r=>r.finding_id===requested):pending[0]||out[0];\nif(focused)focused.selected_detail=true;\nout.push({\"lane\":\"picker_default\",\"company\":\"\",\"rule\":\"\",\"finding_id\":\"\",\"status\":\"\",\"review_status\":\"\",\"observed\":null,\"threshold\":null,\"explanation\":\"\",\"evidence_basis\":\"\",\"source_ref\":\"\",\"source_url\":\"\",\"available_at\":null,\"period\":\"\",\"priority_category\":\"\",\"priority_rank\":null,\"priority_reason\":\"\",\"missing_inputs\":\"\",\"evidence_values\":\"\",\"selected_detail\":false,\"value\":\"\",\"label\":\"First pending finding\",\"record_id\":\"\",\"add_label\":\"\",\"remove_label\":\"\",\"detail\":\"\"});\n\nconst monitorRows=[];\nconst monitorUrl=v=>typeof v==='string'&&/^https:\\/\\/[^\\s\\/@:]+(?:\\/[^\\s]*)?$/.test(v)?v:'';\nconst monitorId=parts=>JSON.stringify(parts);\nconst monitor=(id,title,status,value,detail,url='')=>monitorRows.push({lane:'monitor',event_id:id,title,status,value:String(value),detail:String(detail),source_url:monitorUrl(url)});\n\nfor(const r of out.filter(r=>r.lane!=='picker_default'))monitor(r.event_id,r.company+' | '+r.rule,({triggered:'active',not_triggered:'clear',not_evaluable:'unknown'})[r.status]||'unknown',r.observed===null?r.status:r.observed,r.explanation+' | '+r.evidence_values,(r.source_url||'').split(' | ').find(monitorUrl)||'');\nconst evaluated=monitorRows.filter(r=>r.status!=='unknown').length;\nmonitor('coverage','Monitoring coverage',evaluated?'clear':'unknown',evaluated+' evaluable findings',monitorRows.length+' findings; '+monitorRows.filter(r=>r.status==='unknown').length+' evidence gaps. Local review does not resolve findings.');\nout.push(...monitorRows);\nconst outputColumns=[\"lane\", \"company\", \"rule\", \"finding_id\", \"status\", \"review_status\", \"observed\", \"threshold\", \"explanation\", \"evidence_basis\", \"source_ref\", \"source_url\", \"available_at\", \"period\", \"priority_category\", \"priority_rank\", \"priority_reason\", \"missing_inputs\", \"evidence_values\", \"selected_detail\", \"value\", \"label\", \"record_id\", \"add_label\", \"remove_label\", \"detail\", \"event_id\", \"title\"];\nfor(const r of out)for(const k of outputColumns)if(r[k]===undefined)r[k]=null;\nconst unique=new Set();\nreturn {rows:out.filter(r=>{const id=r.finding_id;if(r.lane==='picker_default'||r.lane==='monitor')return true;if(typeof id!=='string'||!id.trim()||id!==id.trim()||/[\\u0000-\\u001f\\u007f]/.test(id)||unique.has(id))return false;unique.add(id);return true;})};\n"
+    },
+    {
+      "id": "finding_records_core",
+      "kind": "operation",
+      "op": "filter",
+      "input": "finding_records",
+      "params": {
+        "where": "lane != 'monitor'"
+      }
+    },
+    {
+      "id": "findings",
+      "kind": "operation",
+      "op": "filter",
+      "input": "finding_records_core",
+      "params": {
+        "where": "lane != 'picker_default' and lane != 'monitor'"
+      }
     },
     {
       "id": "financial_findings",
@@ -469,7 +585,8 @@
       "input": "findings",
       "params": {
         "where": "lane == 'financial'"
-      }
+      },
+      "key": true
     },
     {
       "id": "disclosure_findings",
@@ -478,7 +595,8 @@
       "input": "findings",
       "params": {
         "where": "lane == 'disclosure'"
-      }
+      },
+      "key": true
     },
     {
       "id": "document_findings",
@@ -487,7 +605,8 @@
       "input": "findings",
       "params": {
         "where": "lane == 'document'"
-      }
+      },
+      "key": true
     },
     {
       "id": "digest",
@@ -496,6 +615,52 @@
       "input": "findings",
       "params": {
         "where": "status != 'not_triggered' and review_status == 'pending_review'"
+      },
+      "key": true
+    },
+    {
+      "id": "pending_queue",
+      "kind": "operation",
+      "op": "sort_limit",
+      "input": "digest",
+      "params": {
+        "by": [
+          {
+            "col": "priority_rank",
+            "dir": "asc"
+          },
+          {
+            "col": "finding_id",
+            "dir": "asc"
+          }
+        ]
+      }
+    },
+    {
+      "id": "priority_summary",
+      "kind": "operation",
+      "op": "aggregate",
+      "input": "digest",
+      "params": {
+        "by": [
+          "priority_category",
+          "priority_rank"
+        ],
+        "metrics": [
+          {
+            "fn": "count",
+            "as": "count"
+          }
+        ]
+      }
+    },
+    {
+      "id": "selected_detail",
+      "kind": "operation",
+      "op": "filter",
+      "input": "findings",
+      "params": {
+        "where": "selected_detail == true"
       }
     },
     {
@@ -529,6 +694,35 @@
           }
         ]
       }
+    },
+    {
+      "id": "pick_selected_finding_id",
+      "kind": "operation",
+      "op": "filter",
+      "input": "finding_records_core",
+      "params": {
+        "where": "finding_id != '' or lane == 'picker_default'"
+      },
+      "key": true
+    },
+    {
+      "id": "act_reviewed_finding_ids",
+      "kind": "operation",
+      "op": "filter",
+      "input": "findings",
+      "params": {
+        "where": "selected_detail == true"
+      },
+      "key": true
+    },
+    {
+      "id": "monitor_events",
+      "kind": "sql",
+      "input": [
+        "finding_records"
+      ],
+      "sql": "SELECT event_id, title, status, value, detail, source_url FROM finding_records WHERE lane = 'monitor'",
+      "key": true
     }
   ],
   "triggers": [
@@ -558,17 +752,18 @@
           "intro",
           "controls",
           "summary",
-          "financial",
-          "evidence",
-          "versions",
-          "review",
-          "digest_table"
+          "priority_summary",
+          "digest_table",
+          "detail_controls",
+          "detail",
+          "detail_evidence",
+          "review"
         ]
       },
       "intro": {
         "type": "Callout",
         "title": "Research flags with traceable evidence",
-        "text": "Ratios and keyword indicators prioritize review. They are not fraud probabilities or legal conclusions. Financial checks require comparable nonfinancial annual records. Supplied document snapshots are not a current-law feed. Missing inputs remain not_evaluable. Scheduled runs refresh the pending digest when bound inputs change."
+        "text": "Ratios and keyword indicators prioritize review. They are not fraud probabilities or legal conclusions. Financial checks require comparable nonfinancial annual records. Supplied document snapshots are not a current-law feed. Missing inputs remain not_evaluable. Scheduled runs refresh the pending digest when bound inputs change. Review ranks are configurable illustrative workflow ordering, not financial severity, misconduct evidence, fraud probability or legal judgment. Evidence gaps have no risk rank and appear after evaluable indicators. Revenue decline compares consecutive annual revenue using (1 - current / prior) * 100, strictly above the configured positive percentage; prior revenue must be positive. Annual net loss checks latest net income strictly below zero, independently of cash flow. Thresholds are illustrative, not regulatory rules or fraud scores."
       },
       "controls": {
         "type": "Section",
@@ -580,7 +775,11 @@
           "cash",
           "growth",
           "liquidity",
-          "run"
+          "revenue_decline",
+          "run",
+          "financial_priority",
+          "disclosure_priority",
+          "document_priority"
         ]
       },
       "companies": {
@@ -648,7 +847,7 @@
       },
       "review_note": {
         "type": "Text",
-        "text": "Copy a finding ID into the reviewed list after checking its evidence. This records your review, not institutional approval. Reviewed flags remain in the evidence tables and leave the pending digest. Review records refer to the supplied reporting period or document version."
+        "text": "Mark the selected finding reviewed after checking its evidence, or reopen it for another review. This records your local review only, not institutional approval. Reviewed findings remain available to inspect. IDs expire when supplied evidence or check thresholds change. The reviewed ID list is also editable below."
       },
       "review_ids": {
         "type": "TextInput",
@@ -656,194 +855,105 @@
         "label": "Reviewed finding IDs",
         "list": true
       },
-      "financial": {
-        "type": "Table",
-        "title": "Company screening",
-        "from": "financial_findings",
-        "columns": [
-          {
-            "col": "company",
-            "label": "Company / collection"
-          },
-          {
-            "col": "rule",
-            "label": "Check"
-          },
-          {
-            "col": "status",
-            "label": "Evaluation"
-          },
-          {
-            "col": "review_status",
-            "label": "Your review"
-          },
-          {
-            "col": "observed",
-            "label": "Observed fraction"
-          },
-          {
-            "col": "threshold",
-            "label": "Threshold fraction"
-          },
-          {
-            "col": "explanation",
-            "label": "Calculation / evidence"
-          },
-          {
-            "col": "evidence_basis",
-            "label": "Evidence basis"
-          },
-          {
-            "col": "source_ref",
-            "label": "Source reference"
-          },
-          {
-            "col": "source_url",
-            "label": "Supplied URL"
-          },
-          {
-            "col": "available_at",
-            "label": "Available as of"
-          },
-          {
-            "col": "period",
-            "label": "Period / versions"
-          },
-          {
-            "col": "finding_id",
-            "label": "Finding ID"
-          }
-        ],
-        "emptyHint": "No supplied findings in this view. Missing collections require an upload or binding.",
-        "pageSize": 10
-      },
-      "evidence": {
-        "type": "Table",
-        "title": "Disclosure evidence",
-        "from": "disclosure_findings",
-        "columns": [
-          {
-            "col": "company",
-            "label": "Company / collection"
-          },
-          {
-            "col": "rule",
-            "label": "Check"
-          },
-          {
-            "col": "status",
-            "label": "Evaluation"
-          },
-          {
-            "col": "review_status",
-            "label": "Your review"
-          },
-          {
-            "col": "observed",
-            "label": "Observed fraction"
-          },
-          {
-            "col": "threshold",
-            "label": "Threshold fraction"
-          },
-          {
-            "col": "explanation",
-            "label": "Calculation / evidence"
-          },
-          {
-            "col": "evidence_basis",
-            "label": "Evidence basis"
-          },
-          {
-            "col": "source_ref",
-            "label": "Source reference"
-          },
-          {
-            "col": "source_url",
-            "label": "Supplied URL"
-          },
-          {
-            "col": "available_at",
-            "label": "Available as of"
-          },
-          {
-            "col": "period",
-            "label": "Period / versions"
-          },
-          {
-            "col": "finding_id",
-            "label": "Finding ID"
-          }
-        ],
-        "emptyHint": "No supplied findings in this view. Missing collections require an upload or binding.",
-        "pageSize": 10
-      },
-      "versions": {
-        "type": "Table",
-        "title": "Supplied regulatory versions",
-        "from": "document_findings",
-        "columns": [
-          {
-            "col": "company",
-            "label": "Company / collection"
-          },
-          {
-            "col": "rule",
-            "label": "Check"
-          },
-          {
-            "col": "status",
-            "label": "Evaluation"
-          },
-          {
-            "col": "review_status",
-            "label": "Your review"
-          },
-          {
-            "col": "observed",
-            "label": "Observed fraction"
-          },
-          {
-            "col": "threshold",
-            "label": "Threshold fraction"
-          },
-          {
-            "col": "explanation",
-            "label": "Calculation / evidence"
-          },
-          {
-            "col": "evidence_basis",
-            "label": "Evidence basis"
-          },
-          {
-            "col": "source_ref",
-            "label": "Source reference"
-          },
-          {
-            "col": "source_url",
-            "label": "Supplied URL"
-          },
-          {
-            "col": "available_at",
-            "label": "Available as of"
-          },
-          {
-            "col": "period",
-            "label": "Period / versions"
-          },
-          {
-            "col": "finding_id",
-            "label": "Finding ID"
-          }
-        ],
-        "emptyHint": "No supplied findings in this view. Missing collections require an upload or binding.",
-        "pageSize": 10
-      },
       "digest_table": {
         "type": "Table",
-        "title": "Scheduled pending digest",
-        "from": "digest",
+        "title": "Ordered pending review queue",
+        "from": "pending_queue",
         "columns": [
+          {
+            "col": "finding_id",
+            "label": "Finding ID"
+          },
+          {
+            "col": "company",
+            "label": "Company / collection"
+          },
+          {
+            "col": "rule",
+            "label": "Check"
+          },
+          {
+            "col": "status",
+            "label": "Evaluation"
+          },
+          {
+            "col": "priority_category",
+            "label": "Category"
+          },
+          {
+            "col": "priority_rank",
+            "label": "Illustrative rank"
+          },
+          {
+            "col": "priority_reason",
+            "label": "Why this priority"
+          }
+        ],
+        "emptyHint": "No pending findings.",
+        "pageSize": 10
+      },
+      "financial_priority": {
+        "type": "NumberInput",
+        "param": "financial_priority",
+        "label": "Triggered financial checks illustrative review rank"
+      },
+      "disclosure_priority": {
+        "type": "NumberInput",
+        "param": "disclosure_priority",
+        "label": "Verified disclosure indicators illustrative review rank"
+      },
+      "document_priority": {
+        "type": "NumberInput",
+        "param": "document_priority",
+        "label": "Supplied version changes illustrative review rank"
+      },
+      "priority_summary": {
+        "type": "Table",
+        "title": "Pending illustrative review priorities",
+        "from": "priority_summary",
+        "columns": [
+          {
+            "col": "priority_category",
+            "label": "Category"
+          },
+          {
+            "col": "priority_rank",
+            "label": "Configured rank (1 first)"
+          },
+          {
+            "col": "count",
+            "label": "Pending count"
+          }
+        ],
+        "emptyHint": "No pending findings.",
+        "pageSize": 10
+      },
+      "detail_controls": {
+        "type": "Section",
+        "title": "Inspect one finding",
+        "children": [
+          "selected_finding_id",
+          "detail_run"
+        ]
+      },
+      "selected_finding_id": {
+        "type": "TextInput",
+        "param": "selected_finding_id",
+        "label": "Finding to inspect"
+      },
+      "detail_run": {
+        "type": "RunButton",
+        "label": "Show finding detail"
+      },
+      "detail": {
+        "type": "Table",
+        "title": "Selected finding details",
+        "from": "selected_detail",
+        "columns": [
+          {
+            "col": "finding_id",
+            "label": "Finding ID"
+          },
           {
             "col": "company",
             "label": "Company / collection"
@@ -861,17 +971,42 @@
             "label": "Your review"
           },
           {
+            "col": "priority_reason",
+            "label": "Priority reason"
+          },
+          {
             "col": "observed",
-            "label": "Observed fraction"
+            "label": "Observed value (see calculation units)"
           },
           {
             "col": "threshold",
-            "label": "Threshold fraction"
+            "label": "Threshold (see calculation units)"
           },
           {
             "col": "explanation",
             "label": "Calculation / evidence"
           },
+          {
+            "col": "missing_inputs",
+            "label": "Missing or invalid inputs"
+          },
+          {
+            "col": "available_at",
+            "label": "Latest eligible publication"
+          },
+          {
+            "col": "period",
+            "label": "Reporting periods / versions"
+          }
+        ],
+        "emptyHint": "Unknown finding ID: choose an available finding or clear the selection to inspect the first pending finding.",
+        "pageSize": 10
+      },
+      "detail_evidence": {
+        "type": "Table",
+        "title": "Selected supplied evidence and source links",
+        "from": "selected_detail",
+        "columns": [
           {
             "col": "evidence_basis",
             "label": "Evidence basis"
@@ -882,23 +1017,20 @@
           },
           {
             "col": "source_url",
-            "label": "Supplied URL"
+            "label": "Supplied source URL"
           },
           {
-            "col": "available_at",
-            "label": "Available as of"
-          },
-          {
-            "col": "period",
-            "label": "Period / versions"
-          },
-          {
-            "col": "finding_id",
-            "label": "Finding ID"
+            "col": "evidence_values",
+            "label": "Supplied values, publication and effective dates"
           }
         ],
-        "emptyHint": "No supplied findings in this view. Missing collections require an upload or binding.",
+        "emptyHint": "Choose a finding to inspect its supplied evidence.",
         "pageSize": 10
+      },
+      "revenue_decline": {
+        "type": "NumberInput",
+        "param": "revenue_decline_pct",
+        "label": "Annual revenue decline above (%)"
       },
       "data_notice": {
         "type": "Text",

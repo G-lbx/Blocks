@@ -1,4 +1,5 @@
 import { isFlagshipDocument, localizeFlagshipDocument, localizeFlagshipDescription, localizeFlagshipResults, flagshipFieldLabel, flagshipText, flagshipValue } from "./flagship-i18n.js";
+import { createMonitorPanel } from "./monitor-panel.js";
 import { showExampleScreen } from "./screen-example.js";
 import { t, locale, statusText } from "./i18n.js";
 import { createTabs, filterApps } from "./workspace-ui.js";
@@ -8,6 +9,8 @@ import { mountWorkspaceMotion } from "./workspace-motion.js";
 import { expandingTool, magneticButton } from "./motion-elements.js";
 import { showTemplates } from "./templates.js";
 import { createListActionPanel } from "./list-actions.js";
+import { createRecordTools } from "./record-tools.js";
+import { sameSettings, settingsAfterListAction } from "./record-state.js";
 import { showChatScreen } from "./chat-screen.js";
 import { ScreenControls } from "./screen-controls.js";
 import { createComparePanel } from "./compare.js";
@@ -469,6 +472,7 @@ function showRunWorkspace(app) {
     const inspection = element('section', 'run-inspection');
     const comparison = element('section');
     const schedules = element('section');
+    const monitoringHost = element('section');
     const resultMeta = element('p', 'result-meta');
     const runNotices = element('div');
     const screenHost = element('div');
@@ -479,6 +483,7 @@ function showRunWorkspace(app) {
     const tabs = createTabs('app-workspace', t('Application views'), [
         { id: 'results', label: t('Results'), panel: output, activate: () => { if (runScreen)
                 mountScreenCharts(runScreen); } },
+        { id: 'monitor', label: t('Monitoring'), panel: monitoringHost },
         { id: 'history', label: t('Run history'), panel: history },
         { id: 'compare', label: t('Compare'), panel: comparison, activate: () => {
                 if (compared)
@@ -531,8 +536,8 @@ function showRunWorkspace(app) {
             input.value = raw;
             rememberDraft();
         } },
-        canEdit: () => settingsReady && !running && pending === undefined,
-        canRun: () => settingsReady && !running && pending === undefined && !connectionRequired && !connectionDirty,
+        canEdit: () => settingsReady && !running && pending === undefined && !actions?.isBusy(),
+        canRun: () => settingsReady && !running && pending === undefined && !connectionRequired && !connectionDirty && !actions?.isBusy(),
         reportValidity: () => controls.reportValidity(),
         onRun: () => { void submit(false); },
     });
@@ -660,7 +665,7 @@ function showRunWorkspace(app) {
         }
     }
     async function saveConnection(runAfter) {
-        if (running || pending || !settingsReady || !revision || !embeddedControls.valid())
+        if (running || pending || actions?.isBusy() || !settingsReady || !revision || !embeddedControls.valid())
             return;
         rememberDraft();
         setBusy(true);
@@ -696,8 +701,8 @@ function showRunWorkspace(app) {
             pending = JSON.parse(saved);
     }
     catch { /* The user can still inspect saved history when browser storage is unavailable. */ }
-    const setBusy = (busy) => {
-        running = busy;
+    const syncAvailability = () => {
+        const busy = running || Boolean(actions?.isBusy());
         runButton.disabled = busy || pending !== undefined || !settingsReady || connectionRequired || connectionDirty;
         retryButton.disabled = busy || !settingsReady;
         reloadButton.disabled = busy;
@@ -709,8 +714,14 @@ function showRunWorkspace(app) {
         saveConnectionButton.disabled = busy || pending !== undefined || !revision || !settingsReady;
         saveRunButton.disabled = saveConnectionButton.disabled;
         refreshConnectionButton.disabled = busy || pending !== undefined;
-        runButton.textContent = busy ? t('Running…') : t('Run application');
+        runButton.textContent = running ? t('Running…') : t('Run application');
         embeddedControls.sync();
+        recordTools.sync();
+        monitor.sync();
+    };
+    const setBusy = (busy) => {
+        running = busy;
+        syncAvailability();
         actions?.dispatchEvent(new Event('blocks:availability'));
     };
     const clearPending = () => {
@@ -734,6 +745,8 @@ function showRunWorkspace(app) {
     }
     let lastSuccessfulRun;
     const display = (run) => {
+        recordTools.clear();
+        recordOutputVersion = '';
         selectedRunId = run.id;
         const date = new Date(run.startedAt);
         resultMeta.textContent = t('Showing run from {date} · {status}', { date: Number.isNaN(date.getTime()) ? run.startedAt : date.toLocaleString(locale()), status: statusText(run.status) });
@@ -767,6 +780,10 @@ function showRunWorkspace(app) {
         }
         delete runScreen.dataset.stale;
         lastSuccessfulRun = run.result !== undefined && run.status !== 'failed' ? run : undefined;
+        if (run.result && run.status !== 'failed' && run.appVersion === app.version) {
+            recordOutputVersion = run.appVersion;
+            recordTools.show(run.result.outputs);
+        }
         mountScreenCharts(runScreen);
         inspectDisplayedRun(inspectRun(run, mappingLabel));
     };
@@ -880,14 +897,15 @@ function showRunWorkspace(app) {
             if (pending && response.runs.some((run) => run.id === pending.runId))
                 clearPending();
             setBusy(false);
+            void monitor.refresh();
         }
         catch (error) {
             if (workspace.isConnected)
                 showFailure(status, error);
         }
     }
-    async function submit(retry) {
-        if (running || !settingsReady)
+    async function submit(retry, afterAction = false) {
+        if (running || !settingsReady || (!afterAction && actions?.isBusy()))
             return;
         if (!retry && (pending !== undefined || connectionRequired || connectionDirty || !embeddedControls.valid()))
             return;
@@ -957,14 +975,56 @@ function showRunWorkspace(app) {
     results.append(status, tabs.root);
     history.append(element('h2', undefined, t('Recent runs')), reloadButton);
     const actions = app.doc.params.some((param) => param.list === true)
-        ? createListActionPanel(app.id, async () => {
+        ? createListActionPanel(app.id, async (snapshot, param) => {
+            if (!workspace.isConnected)
+                return;
+            const changed = snapshot.params.find((entry) => entry.key === param);
+            const input = paramInputs.get(param);
+            if (changed && input)
+                input.value = changed.values.join('\n');
+            rememberDraft();
+            embeddedControls.sync();
+            const expected = settingsAfterListAction(connectionSnapshot?.settings, snapshot, param);
             try {
-                window.sessionStorage.removeItem(draftKey);
+                const latest = await request(`/api/apps/${encodeURIComponent(app.id)}/connection`);
+                if (!workspace.isConnected)
+                    return;
+                if (!expected || !sameSettings(expected, latest.settings)) {
+                    revision = '';
+                    connectionFeedback.replaceChildren(element('p', 'notice', t('The action was saved, but other saved settings changed. Review latest saved settings before saving or rerunning your draft.')));
+                    connectionDirty = true;
+                    connection.open = true;
+                    rememberDraft();
+                    return;
+                }
+                connectionSnapshot = latest;
+                revision = latest.revision;
+                rememberDraft();
+                await submit(false, true);
             }
-            catch { /* The saved state remains authoritative. */ }
-            await render(false);
+            catch {
+                revision = '';
+                connectionDirty = true;
+                connectionFeedback.replaceChildren(element('p', 'notice', t('The action was saved. Refresh saved settings before saving again; your other entries are retained.')));
+                connection.open = true;
+                rememberDraft();
+            }
         }, () => settingsReady && !running && pending === undefined && !connectionDirty, displayText)
         : undefined;
+    let recordOutputVersion = '';
+    const recordTools = createRecordTools({
+        displayLabel: displayText,
+        params: app.doc.params,
+        getRaw: (key) => paramInputs.get(key)?.value ?? '',
+        setParam: (key, value) => embeddedControls.update(key, value),
+        run: () => submit(false),
+        canEdit: () => settingsReady && !running && pending === undefined && !connectionRequired && !connectionDirty && recordOutputVersion === app.version,
+        actions: actions ?? { snapshot: () => undefined, isBusy: () => false, saveRecordAction: async () => false },
+    });
+    const monitor = createMonitorPanel(app.id, () => settingsReady && !running && pending === undefined && !connectionDirty && !actions?.isBusy(), displayText);
+    monitoringHost.append(monitor.element);
+    output.insertBefore(recordTools.element, screenHost);
+    actions?.addEventListener('blocks:list-action-state', syncAvailability);
     if (actions)
         results.append(actions);
     workspace.append(setup, results);

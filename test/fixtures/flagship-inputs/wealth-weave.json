@@ -1,5 +1,5 @@
 {
-  "label": "Invented WealthWeave demo inputs",
+  "label": "Invented WealthWeave demo inputs; all lifecycle dates are invented",
   "requirements": {
     "clients": {
       "fields": [
@@ -67,6 +67,16 @@
           "name": "objective",
           "type": "text",
           "nullable": false
+        },
+        {
+          "name": "assessment_expires_on",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_reviewed_on",
+          "type": "text",
+          "nullable": true
         }
       ],
       "rows": [
@@ -83,7 +93,9 @@
           "portfolio_value": 20000,
           "exposure_issuer": "FAKE-ISSUER-A",
           "issuer_exposure_value": 2000,
-          "objective": "income"
+          "objective": "income",
+          "assessment_expires_on": "2026-11-14",
+          "last_reviewed_on": "2025-10-14"
         },
         {
           "client_id": "FAKE-C2",
@@ -98,7 +110,9 @@
           "portfolio_value": 10000,
           "exposure_issuer": "FAKE-ISSUER-A",
           "issuer_exposure_value": 1000,
-          "objective": "capital_preservation"
+          "objective": "capital_preservation",
+          "assessment_expires_on": null,
+          "last_reviewed_on": null
         }
       ]
     },
@@ -302,7 +316,7 @@
           "product_id": "FAKE-P1",
           "kind": "task",
           "title": "Contact client about approved source facts",
-          "due_date": "2026-10-15",
+          "due_date": "2026-10-14",
           "priority": 80,
           "stage": "follow_up",
           "disclosure_recorded": false,
@@ -342,6 +356,42 @@
           "priority": 95,
           "stage": "proposal",
           "disclosure_recorded": true,
+          "institutional_approval_recorded": false
+        },
+        {
+          "record_id": "FAKE-T2",
+          "client_id": "FAKE-C1",
+          "product_id": "FAKE-P1",
+          "kind": "task",
+          "title": "Invented client follow-up FAKE-T2",
+          "due_date": "2026-10-15",
+          "priority": 60,
+          "stage": "follow_up",
+          "disclosure_recorded": false,
+          "institutional_approval_recorded": false
+        },
+        {
+          "record_id": "FAKE-T3",
+          "client_id": "FAKE-C1",
+          "product_id": "FAKE-P1",
+          "kind": "task",
+          "title": "Invented client follow-up FAKE-T3",
+          "due_date": "2026-10-20",
+          "priority": 100,
+          "stage": "follow_up",
+          "disclosure_recorded": false,
+          "institutional_approval_recorded": false
+        },
+        {
+          "record_id": "FAKE-T4",
+          "client_id": "FAKE-C2",
+          "product_id": "FAKE-P1",
+          "kind": "task",
+          "title": "Invented client follow-up FAKE-T4",
+          "due_date": "2026-10-13",
+          "priority": 40,
+          "stage": "follow_up",
+          "disclosure_recorded": false,
           "institutional_approval_recorded": false
         }
       ]

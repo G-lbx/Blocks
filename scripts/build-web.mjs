@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import ts from 'typescript';
 
-const entries = ['markdown-tables', 'ui-icon', 'appearance', 'pointer-motion', 'workspace-ui', 'motion-runtime', 'motion-elements', 'workspace-motion', 'theme-transition', 'theme-init', 'app', 'screen-elements', 'screen-controls', 'upload-preview', 'screen-example', 'charts', 'compare', 'data-screen', 'i18n', 'preferences', 'chat-stream', 'chat-screen', 'chat-upload', 'templates', 'list-actions', 'flagship-i18n'];
+const entries = ['markdown-tables', 'ui-icon', 'appearance', 'pointer-motion', 'workspace-ui', 'motion-runtime', 'motion-elements', 'workspace-motion', 'theme-transition', 'theme-init', 'app', 'screen-elements', 'screen-controls', 'upload-preview', 'screen-example', 'charts', 'compare', 'data-screen', 'i18n', 'preferences', 'chat-stream', 'chat-screen', 'chat-upload', 'templates', 'list-actions', 'record-tools', 'record-state', 'monitor-panel', 'flagship-i18n'];
 const check = process.argv.includes('--check');
 
 try {
