@@ -128,3 +128,21 @@ test('invalid or duplicate prices suppress trend comparisons instead of skipping
   }
   const invalid=await run(undefined,{average_window:2.5}); assert.equal(invalid.result.status,'failed');
 });
+test('company choices follow the watchlist, remain independent of focus and exclude invalid or future IDs', async () => {
+  const result=await run(value=>{
+    const row=value.requirements.market!.rows[0]!;
+    for(const code of ['', ' ', ' bad ', 'bad\ncode'])value.requirements.market!.rows.push({...row,code});
+    value.requirements.market!.rows.push({...row,code:'FUTURE',date:'2026-10-20'});
+  },{watchlist:['FAKE-A'],focus_company:'FAKE-A'});
+  const choices=records(result,'pick_focus_company');
+  assert.equal(choices.find(r=>r.value==='')!.label,'First company in watchlist');
+  assert.deepEqual(choices.map(r=>r.value).sort(),['','FAKE-A']);
+  const allChoices=records(await run(undefined,{focus_company:'FAKE-A'}),'pick_focus_company');
+  assert.equal(new Set(choices.map(r=>r.value)).size,choices.length);
+  assert(choices.every(r=>typeof r.value==='string'&&typeof r.label==='string'&&String(r.label).includes(String(r.value))));
+  const switched=await run(undefined,{focus_company:String(allChoices.find(r=>r.value==='FAKE-B')!.value)});
+  assert.equal(records(switched,'focus_view')[0]!.code,'FAKE-B');
+  assert.equal(records(switched,'pick_focus_company').length,4);
+  const table=result.result.outputs.pick_focus_company!;
+  assert(table.schema.filter(f=>['value','label'].includes(f.name)).every(f=>f.type==='text'));
+});

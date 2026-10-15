@@ -2,7 +2,6 @@ import { t } from "./i18n.js";
 function node(tag, text, className) { const result = document.createElement(tag); if (text !== undefined)
     result.textContent = text; if (className)
     result.className = className; return result; }
-/** Saved list settings are workflow inputs, not institutional approval records. */
 export function createListActionPanel(appId, onSaved, canEdit = () => true) {
     const panel = node('section', undefined, 'screen-panel');
     panel.dataset.listActions = 'true';
@@ -40,7 +39,7 @@ export function createListActionPanel(appId, onSaved, canEdit = () => true) {
     panel.append(form, current, feedback, history);
     let snapshot, busy = false, pending;
     const controls = [setting, recordId, action, note];
-    function update() { controls.forEach((control) => { control.disabled = busy || !!pending || !canEdit(); }); save.disabled = busy || !snapshot?.params.length || !canEdit(); refresh.disabled = busy; save.textContent = t(pending ? 'Retry same action' : 'Save action'); current.textContent = `${t('Saved IDs')}: ${(snapshot?.params.find((param) => param.key === setting.value)?.values ?? []).join(', ') || t('None')}`; }
+    function update() { controls.forEach((control) => { control.disabled = busy || !!pending || !canEdit(); }); save.disabled = busy || !snapshot?.params.length || !canEdit(); refresh.disabled = busy; save.textContent = t(pending ? 'Retry same action' : 'Save action'); panel.dispatchEvent(new Event('blocks:list-action-state', { bubbles: true })); current.textContent = `${t('Saved IDs')}: ${(snapshot?.params.find((param) => param.key === setting.value)?.values ?? []).join(', ') || t('None')}`; }
     function show(value) {
         const previous = setting.value;
         snapshot = value;
@@ -88,39 +87,43 @@ export function createListActionPanel(appId, onSaved, canEdit = () => true) {
         busy = false;
         update();
     } }
-    form.addEventListener('submit', (event) => {
-        event.preventDefault();
-        if (busy || !snapshot || !canEdit() || (!pending && !form.reportValidity()))
-            return;
-        void (async () => {
-            pending ??= { param: setting.value, recordId: recordId.value, action: action.value, note: note.value, requestId: crypto.randomUUID(), revision: snapshot.revision };
-            busy = true;
-            update();
-            try {
-                const value = await request({ method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Blocks-Request': '1' }, body: JSON.stringify(pending) });
+    async function submit(input) {
+        if (busy || !snapshot || !canEdit() || (input && pending))
+            return false;
+        if (input && (!snapshot.params.some((param) => param.key === input.param) || !input.recordId.trim() || input.recordId.length > 200 || input.note.length > 1000 || !['add', 'remove'].includes(input.action)))
+            return false;
+        pending ??= { ...(input ?? { param: setting.value, recordId: recordId.value, action: action.value, note: note.value }), requestId: crypto.randomUUID(), revision: snapshot.revision };
+        const affected = pending.param;
+        busy = true;
+        update();
+        try {
+            const value = await request({ method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Blocks-Request': '1' }, body: JSON.stringify(pending) });
+            pending = undefined;
+            if (!panel.isConnected)
+                return false;
+            show(value.snapshot);
+            feedback.replaceChildren(node('p', t('Saved. Rerun to apply the changed list setting.')));
+            await onSaved(value.snapshot, affected);
+            return true;
+        }
+        catch (error) {
+            if (error && typeof error === 'object' && 'status' in error && [400, 404, 409, 413, 422].includes(error.status))
                 pending = undefined;
-                if (!panel.isConnected)
-                    return;
-                show(value.snapshot);
-                feedback.replaceChildren(node('p', t('Saved. Rerun to apply the changed list setting.')));
-                await onSaved();
-            }
-            catch (error) {
-                if (error && typeof error === 'object' && 'status' in error && [400, 404, 409, 413, 422].includes(error.status))
-                    pending = undefined;
-                if (panel.isConnected)
-                    feedback.replaceChildren(node('p', error instanceof Error ? t(error.message) : t('The action could not be confirmed.'), 'notice'));
-            }
-            finally {
-                busy = false;
-                update();
-            }
-        })();
-    });
+            if (panel.isConnected)
+                feedback.replaceChildren(node('p', error instanceof Error ? t(error.message) : t('The action could not be confirmed.'), 'notice'));
+            return false;
+        }
+        finally {
+            busy = false;
+            update();
+        }
+    }
+    form.addEventListener('submit', (event) => { event.preventDefault(); if (!pending && !form.reportValidity())
+        return; void submit(); });
     refresh.addEventListener('click', () => { void load(); });
     setting.addEventListener('change', update);
     panel.addEventListener('blocks:availability', update);
     queueMicrotask(() => { if (panel.isConnected)
         void load(); });
-    return panel;
+    return Object.assign(panel, { snapshot: () => snapshot, isBusy: () => busy || !!pending, refresh: load, saveRecordAction: (input) => submit(input) });
 }

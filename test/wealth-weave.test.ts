@@ -161,3 +161,51 @@ test('pipeline stage counts reflect a single effective snapshot and evidence-gua
   assert.equal(requested.reduce((n, r) => n + Number(r.records), 0), 3);
   assert.ok(rows(await run({ selected_client: 'FAKE-C2' }), 'pipeline_summary').every((r) => r.records === 0));
 });
+
+test('record choices remain available after selection and local actions retain completed tasks', async () => {
+  const result = await run({ selected_client: 'FAKE-C1', selected_product: 'FAKE-P1', completed_task_ids: ['FAKE-T1'] });
+  for (const [relation, requirement, key] of [['pick_selected_client', 'clients', 'client_id'], ['pick_selected_product', 'products', 'product_id']] as const) {
+    const choices = rows(result, relation);
+    assert.deepEqual(choices.map((r) => r.value), ['', ...fixture.requirements[requirement]!.rows.map((r) => r[key])]);
+    assert.equal(choices[0]!.label, requirement === 'clients' ? 'All clients' : 'All products');
+    assert.ok(choices.every((r) => String(r.label).includes(String(r.value))));
+  }
+  const tasks = rows(result, 'act_completed_task_ids');
+  assert.deepEqual(tasks.map((r) => r.record_id), ['FAKE-T1', 'FAKE-T2', 'FAKE-T3']);
+  assert.ok(tasks.every((r) => r.add_label === 'Complete task' && r.remove_label === 'Reopen task'));
+  assert.equal(tasks[0]!.detail, 'Due 2026-10-14');
+  assert.ok(String(tasks[0]!.label).includes('FAKE-T1'));
+  const reviews = rows(result, 'act_reviewed_case_ids');
+  assert.deepEqual(reviews.map((r) => r.record_id), ['FAKE-C1:FAKE-P1']);
+  assert.equal(reviews[0]!.add_label, 'Note review'); assert.equal(reviews[0]!.remove_label, 'Reopen review');
+  assert.match(String(reviews[0]!.detail), /not institutional approval/);
+  const unknown = await run({ selected_client: 'UNKNOWN-CLIENT', selected_product: 'UNKNOWN-PRODUCT' });
+  assert.equal(rows(unknown, 'act_completed_task_ids').length, 0);
+  assert.equal(rows(unknown, 'act_reviewed_case_ids').length, 0);
+  assert.equal(rows(unknown, 'pick_selected_client').length, 3);
+});
+
+test('choices and action IDs exclude invalid records, deduplicate and reject ambiguous task ownership', async () => {
+  const value = structuredClone(fixture);
+  const clients = value.requirements.clients!.rows; const products = value.requirements.products!.rows; const activities = value.requirements.activities!.rows;
+  clients.push({ ...clients[0]! }, { ...clients[0]!, client_id: '' }, { ...clients[0]!, client_id: null });
+  products.push({ ...products[0]! }, { ...products[0]!, product_id: ' ' });
+  activities.push({ ...activities[0]! }, { ...activities[0]!, record_id: '' }, { ...activities[0]!, record_id: null });
+  const execution = await runForScreen(doc, { slices: slices(value), params: { selected_client: 'FAKE-C1', selected_product: 'FAKE-P1' } });
+  assert.ok(execution.result.status === 'ok' || execution.result.status === 'partial');
+  const result = execution.result;
+  for (const relation of ['pick_selected_client', 'pick_selected_product']) {
+    const choices = rows(result, relation);
+    assert.equal(choices[0]!.value, '');
+    assert.ok(choices.slice(1).every((r) => typeof r.value === 'string' && r.value.trim().length > 0));
+    assert.equal(choices.length, new Set(choices.map((r) => r.value)).size);
+  }
+  const tasks = rows(result, 'act_completed_task_ids');
+  assert.deepEqual(tasks.map((r) => r.record_id), ['FAKE-T1', 'FAKE-T2', 'FAKE-T3']);
+  assert.deepEqual(rows(result, 'act_reviewed_case_ids').map((r) => r.record_id), ['FAKE-C1:FAKE-P1']);
+  activities.push({ ...activities[0]!, client_id: 'FAKE-C2' });
+  const ambiguous = await runForScreen(doc, { slices: slices(value), params: { selected_client: 'FAKE-C1' } });
+  assert.ok(rows(ambiguous.result, 'act_completed_task_ids').every((r) => r.record_id !== 'FAKE-T1'));
+  const all = await runForScreen(doc, { slices: slices(value), params: {} });
+  assert.ok(rows(all.result, 'act_reviewed_case_ids').every((r) => !String(r.record_id).startsWith(':') && !String(r.record_id).endsWith(': ') && !String(r.record_id).startsWith('null:')));
+});

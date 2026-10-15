@@ -7,6 +7,8 @@ import { mountWorkspaceMotion } from './workspace-motion.ts';
 import { expandingTool, magneticButton } from './motion-elements.ts';
 import { showTemplates } from './templates.ts';
 import { createListActionPanel } from './list-actions.ts';
+import { createRecordTools } from './record-tools.ts';
+import { sameSettings, settingsAfterListAction } from './record-state.ts';
 import { showChatScreen } from './chat-screen.ts';
 import { ScreenControls } from './screen-controls.ts';
 import { createComparePanel } from './compare.ts';
@@ -442,8 +444,8 @@ function showRunWorkspace(app: LibraryApp): void {
     params: app.doc.params,
     getRaw: (key) => paramInputs.get(key)?.value ?? '',
     setRaw: (key, raw) => { const input = paramInputs.get(key); if (input) { input.value = raw; rememberDraft(); } },
-    canEdit: () => settingsReady && !running && pending === undefined,
-    canRun: () => settingsReady && !running && pending === undefined && !connectionRequired && !connectionDirty,
+    canEdit: () => settingsReady && !running && pending === undefined && !actions?.isBusy(),
+    canRun: () => settingsReady && !running && pending === undefined && !connectionRequired && !connectionDirty && !actions?.isBusy(),
     reportValidity: () => controls.reportValidity(),
     onRun: () => { void submit(false); },
   });
@@ -523,7 +525,7 @@ function showRunWorkspace(app: LibraryApp): void {
     } catch (error) { if (workspace.isConnected) { showFailure(connectionFeedback, error); connection.open = true; } }
   }
   async function saveConnection(runAfter: boolean): Promise<void> {
-    if (running || pending || !settingsReady || !revision || !embeddedControls.valid()) return;
+    if (running || pending || actions?.isBusy() || !settingsReady || !revision || !embeddedControls.valid()) return;
     rememberDraft(); setBusy(true);
     try {
       const settings: ConnectionSettings = { params: Object.fromEntries([...readers].map(([key, read]) => [key, read()])), ...connectionValues() };
@@ -543,8 +545,8 @@ function showRunWorkspace(app: LibraryApp): void {
     const saved = sessionStorage.getItem(pendingKey);
     if (saved) pending = JSON.parse(saved);
   } catch { /* The user can still inspect saved history when browser storage is unavailable. */ }
-  const setBusy = (busy: boolean): void => {
-    running = busy;
+  const syncAvailability = (): void => {
+    const busy = running || Boolean(actions?.isBusy());
     runButton.disabled = busy || pending !== undefined || !settingsReady || connectionRequired || connectionDirty;
     retryButton.disabled = busy || !settingsReady;
     reloadButton.disabled = busy;
@@ -554,8 +556,13 @@ function showRunWorkspace(app: LibraryApp): void {
     saveConnectionButton.disabled = busy || pending !== undefined || !revision || !settingsReady;
     saveRunButton.disabled = saveConnectionButton.disabled;
     refreshConnectionButton.disabled = busy || pending !== undefined;
-    runButton.textContent = busy ? t('Running…') : t('Run application');
+    runButton.textContent = running ? t('Running…') : t('Run application');
     embeddedControls.sync();
+    recordTools.sync();
+  };
+  const setBusy = (busy: boolean): void => {
+    running = busy;
+    syncAvailability();
     actions?.dispatchEvent(new Event('blocks:availability'));
   };
   const clearPending = (): void => {
@@ -572,6 +579,8 @@ function showRunWorkspace(app: LibraryApp): void {
   }
   let lastSuccessfulRun: RunRecord | undefined;
   const display = (run: RunRecord): void => {
+    recordTools.clear();
+    recordOutputVersion = '';
     selectedRunId = run.id;
     const date = new Date(run.startedAt);
     resultMeta.textContent = t('Showing run from {date} · {status}', { date: Number.isNaN(date.getTime()) ? run.startedAt : date.toLocaleString(locale()), status: statusText(run.status) });
@@ -596,6 +605,10 @@ function showRunWorkspace(app: LibraryApp): void {
     else { runScreen = renderScreen(app.doc.ui, results, embeddedControls); screenHost.append(runScreen); }
     delete runScreen.dataset.stale;
     lastSuccessfulRun = run.result !== undefined && run.status !== 'failed' ? run : undefined;
+    if (run.result && run.status !== 'failed' && run.appVersion === app.version) {
+      recordOutputVersion = run.appVersion;
+      recordTools.show(run.result.outputs);
+    }
     mountScreenCharts(runScreen);
     inspectDisplayedRun(inspectRun(run));
   };
@@ -664,8 +677,8 @@ function showRunWorkspace(app: LibraryApp): void {
       setBusy(false);
     } catch (error) { if (workspace.isConnected) showFailure(status, error); }
   }
-  async function submit(retry: boolean): Promise<void> {
-    if (running || !settingsReady) return;
+  async function submit(retry: boolean, afterAction = false): Promise<void> {
+    if (running || !settingsReady || (!afterAction && actions?.isBusy())) return;
     if (!retry && (pending !== undefined || connectionRequired || connectionDirty || !embeddedControls.valid())) return;
     activeAppRuns++;
     try {
@@ -706,11 +719,42 @@ function showRunWorkspace(app: LibraryApp): void {
   const results = element('div', 'run-main'); results.append(status, tabs.root);
   history.append(element('h2', undefined, t('Recent runs')), reloadButton);
   const actions = app.doc.params.some((param) => param.list === true)
-    ? createListActionPanel(app.id, async () => {
-      try { window.sessionStorage.removeItem(draftKey); } catch { /* The saved state remains authoritative. */ }
-      await render(false);
+    ? createListActionPanel(app.id, async (snapshot, param) => {
+      if (!workspace.isConnected) return;
+      const changed = snapshot.params.find((entry) => entry.key === param);
+      const input = paramInputs.get(param);
+      if (changed && input) input.value = changed.values.join('\n');
+      rememberDraft(); embeddedControls.sync();
+      const expected = settingsAfterListAction(connectionSnapshot?.settings, snapshot, param);
+      try {
+        const latest = await request<ConnectionSnapshot>(`/api/apps/${encodeURIComponent(app.id)}/connection`);
+        if (!workspace.isConnected) return;
+        if (!expected || !sameSettings(expected, latest.settings)) {
+          revision = '';
+          connectionFeedback.replaceChildren(element('p', 'notice', t('The action was saved, but other saved settings changed. Review latest saved settings before saving or rerunning your draft.')));
+          connectionDirty = true; connection.open = true; rememberDraft(); return;
+        }
+        connectionSnapshot = latest; revision = latest.revision; rememberDraft();
+        await submit(false, true);
+      } catch {
+        revision = '';
+        connectionDirty = true;
+        connectionFeedback.replaceChildren(element('p', 'notice', t('The action was saved. Refresh saved settings before saving again; your other entries are retained.')));
+        connection.open = true; rememberDraft();
+      }
     }, () => settingsReady && !running && pending === undefined && !connectionDirty)
     : undefined;
+  let recordOutputVersion = '';
+  const recordTools = createRecordTools({
+    params: app.doc.params,
+    getRaw: (key) => paramInputs.get(key)?.value ?? '',
+    setParam: (key, value) => embeddedControls.update(key, value),
+    run: () => submit(false),
+    canEdit: () => settingsReady && !running && pending === undefined && !connectionRequired && !connectionDirty && recordOutputVersion === app.version,
+    actions: actions ?? { snapshot: () => undefined, isBusy: () => false, saveRecordAction: async () => false },
+  });
+  output.insertBefore(recordTools.element, screenHost);
+  actions?.addEventListener('blocks:list-action-state', syncAvailability);
   if (actions) results.append(actions);
   workspace.append(setup, results); view.append(workspace);
   void loadHistory(true);

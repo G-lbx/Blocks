@@ -20,7 +20,7 @@ async function execute(change?: (data: typeof fixture) => void, params: Record<s
   const { result } = await runForScreen(checked.ok ? checked.document : neverDoc(), { slices, params });
   assert.equal(result.status, 'ok', result.failure?.message);
   const objects = (name: string) => result.outputs[name]!.rows.map(row => Object.fromEntries(result.outputs[name]!.schema.map((c, i) => [c.name, row[i]])));
-  return { rows: objects('financial_findings'), disclosures: objects('disclosure_findings'), documents: objects('document_findings'), digest: objects('digest'), counts: objects('status_counts'), queue: objects('pending_queue'), priorities: objects('priority_summary'), detail: objects('selected_detail') };
+  return { picks: objects('pick_selected_finding_id'), actions: objects('act_reviewed_finding_ids'), conventionSchemas: { picks: result.outputs.pick_selected_finding_id!.schema, actions: result.outputs.act_reviewed_finding_ids!.schema }, rows: objects('financial_findings'), disclosures: objects('disclosure_findings'), documents: objects('document_findings'), digest: objects('digest'), counts: objects('status_counts'), queue: objects('pending_queue'), priorities: objects('priority_summary'), detail: objects('selected_detail') };
 }
 function neverDoc(): never { throw new Error('Invalid app'); }
 const find = (rows: Record<string, unknown>[], company: string, rule: string) => rows.find(r => r.company === company && r.rule === rule)!;
@@ -168,4 +168,31 @@ test('unknown selected ID has explicit empty detail and never silently selects a
   assert.equal(r.detail.length, 0);
   assert.ok(r.queue.length > 0);
   assert.match(raw.ui.elements.detail.emptyHint, /Unknown finding ID/);
+});
+test('finding choices and local review actions preserve fingerprints and include reviewed findings', async () => {
+  const initial=await execute();
+  assert.equal(initial.picks.find(r=>r.value==='')!.label,'First pending finding');
+  const id=String(initial.detail[0]!.finding_id);
+  const reviewed=await execute(undefined,{reviewed_finding_ids:[id],selected_finding_id:id});
+  assert.equal(reviewed.detail[0]!.review_status,'reviewed_by_user');
+  assert(reviewed.picks.some(r=>r.value===id&&String(r.label).includes('reviewed_by_user')));
+  assert.deepEqual(reviewed.actions.map(r=>r.record_id),[id]);
+  assert.equal(reviewed.actions[0]!.add_label,'Mark reviewed');
+  assert.equal(reviewed.actions[0]!.remove_label,'Reopen review');
+  assert(String(reviewed.actions[0]!.detail).includes('not institutional approval'));
+  assert.equal(reviewed.picks.length,initial.picks.length);
+  assert.equal(new Set(reviewed.picks.map(r=>r.value)).size,reviewed.picks.length);
+  for(const name of ['value','label'])assert.equal(reviewed.conventionSchemas.picks.find(f=>f.name===name)!.type,'text');
+  for(const name of ['record_id','label','add_label','remove_label','detail'])assert.equal(reviewed.conventionSchemas.actions.find(f=>f.name===name)!.type,'text');
+  const next=String(reviewed.picks.find(r=>r.value!==''&&r.value!==id)!.value);
+  const switched=await execute(undefined,{selected_finding_id:next,reviewed_finding_ids:[id]});
+  assert.equal(switched.detail[0]!.finding_id,next);
+  assert.deepEqual(switched.actions.map(r=>r.record_id),[next]);
+  const reopened=await execute(undefined,{selected_finding_id:id,reviewed_finding_ids:[]});
+  assert.equal(reopened.detail[0]!.review_status,'pending_review');
+  for(const unknown of ['UNKNOWN',' bad ', 'bad\nID']){
+    const missing=await execute(undefined,{selected_finding_id:unknown,reviewed_finding_ids:[unknown]});
+    assert.equal(missing.detail.length,0);assert.equal(missing.actions.length,0);
+  }
+  assert.equal((await execute(undefined,{selected_finding_id:''})).actions.length,1);
 });

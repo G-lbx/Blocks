@@ -83,7 +83,7 @@ function main(): void {
     response.sendFile(fileURLToPath(new URL('../web/src/screen-elements.css', import.meta.url)));
   });
 
-  for (const name of ['markdown-tables', 'ui-icon', 'appearance', 'pointer-motion', 'SplitText.min', 'workspace-ui', 'motion-runtime', 'motion-elements', 'workspace-motion', 'theme-transition', 'gsap.min', 'theme-init', 'screen-elements', 'screen-controls', 'upload-preview', 'screen-example', 'charts', 'echarts.esm.min', 'compare', 'data-screen', 'i18n', 'preferences', 'chat-stream', 'chat-screen', 'chat-upload', 'templates', 'list-actions']) {
+  for (const name of ['markdown-tables', 'ui-icon', 'appearance', 'pointer-motion', 'SplitText.min', 'workspace-ui', 'motion-runtime', 'motion-elements', 'workspace-motion', 'theme-transition', 'gsap.min', 'theme-init', 'screen-elements', 'screen-controls', 'upload-preview', 'screen-example', 'charts', 'echarts.esm.min', 'compare', 'data-screen', 'i18n', 'preferences', 'chat-stream', 'chat-screen', 'chat-upload', 'templates', 'list-actions', 'record-tools', 'record-state']) {
     app.get(`/assets/${name}.js`, (_request, response) => {
       response.set('Cache-Control', 'no-cache');
       response.sendFile(fileURLToPath(new URL(`../web/assets/${name}.js`, import.meta.url)));
