@@ -1,3 +1,4 @@
+import { createMonitorPanel } from './monitor-panel.ts';
 import { showExampleScreen } from './screen-example.ts';
 import { t, locale, statusText } from './i18n.ts';
 import { createTabs, filterApps, type LibrarySort } from './workspace-ui.ts';
@@ -399,6 +400,7 @@ function showRunWorkspace(app: LibraryApp): void {
   const inspection = element('section', 'run-inspection');
   const comparison = element('section');
   const schedules = element('section');
+  const monitoringHost = element('section');
   const resultMeta = element('p', 'result-meta');
   const runNotices = element('div');
   const screenHost = element('div');
@@ -407,6 +409,7 @@ function showRunWorkspace(app: LibraryApp): void {
   let compared = false; let scheduled = false;
   const tabs = createTabs('app-workspace', t('Application views'), [
     { id: 'results', label: t('Results'), panel: output, activate: () => { if (runScreen) mountScreenCharts(runScreen); } },
+    { id: 'monitor', label: 'Monitoring', panel: monitoringHost },
     { id: 'history', label: t('Run history'), panel: history },
     { id: 'compare', label: t('Compare'), panel: comparison, activate: () => {
       if (compared) return; compared = true; comparison.append(createComparePanel(app.id, request, {
@@ -559,6 +562,7 @@ function showRunWorkspace(app: LibraryApp): void {
     runButton.textContent = running ? t('Running…') : t('Run application');
     embeddedControls.sync();
     recordTools.sync();
+    monitor.sync();
   };
   const setBusy = (busy: boolean): void => {
     running = busy;
@@ -675,6 +679,7 @@ function showRunWorkspace(app: LibraryApp): void {
       }
       if (pending && response.runs.some((run) => run.id === pending!.runId)) clearPending();
       setBusy(false);
+      void monitor.refresh();
     } catch (error) { if (workspace.isConnected) showFailure(status, error); }
   }
   async function submit(retry: boolean, afterAction = false): Promise<void> {
@@ -753,6 +758,8 @@ function showRunWorkspace(app: LibraryApp): void {
     canEdit: () => settingsReady && !running && pending === undefined && !connectionRequired && !connectionDirty && recordOutputVersion === app.version,
     actions: actions ?? { snapshot: () => undefined, isBusy: () => false, saveRecordAction: async () => false },
   });
+  const monitor = createMonitorPanel(app.id, () => settingsReady && !running && pending === undefined && !connectionDirty && !actions?.isBusy());
+  monitoringHost.append(monitor.element);
   output.insertBefore(recordTools.element, screenHost);
   actions?.addEventListener('blocks:list-action-state', syncAvailability);
   if (actions) results.append(actions);

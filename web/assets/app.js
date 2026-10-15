@@ -1,3 +1,4 @@
+import { createMonitorPanel } from "./monitor-panel.js";
 import { showExampleScreen } from "./screen-example.js";
 import { t, locale, statusText } from "./i18n.js";
 import { createTabs, filterApps } from "./workspace-ui.js";
@@ -457,6 +458,7 @@ function showRunWorkspace(app) {
     const inspection = element('section', 'run-inspection');
     const comparison = element('section');
     const schedules = element('section');
+    const monitoringHost = element('section');
     const resultMeta = element('p', 'result-meta');
     const runNotices = element('div');
     const screenHost = element('div');
@@ -467,6 +469,7 @@ function showRunWorkspace(app) {
     const tabs = createTabs('app-workspace', t('Application views'), [
         { id: 'results', label: t('Results'), panel: output, activate: () => { if (runScreen)
                 mountScreenCharts(runScreen); } },
+        { id: 'monitor', label: 'Monitoring', panel: monitoringHost },
         { id: 'history', label: t('Run history'), panel: history },
         { id: 'compare', label: t('Compare'), panel: comparison, activate: () => {
                 if (compared)
@@ -699,6 +702,7 @@ function showRunWorkspace(app) {
         runButton.textContent = running ? t('Running…') : t('Run application');
         embeddedControls.sync();
         recordTools.sync();
+        monitor.sync();
     };
     const setBusy = (busy) => {
         running = busy;
@@ -878,6 +882,7 @@ function showRunWorkspace(app) {
             if (pending && response.runs.some((run) => run.id === pending.runId))
                 clearPending();
             setBusy(false);
+            void monitor.refresh();
         }
         catch (error) {
             if (workspace.isConnected)
@@ -1000,6 +1005,8 @@ function showRunWorkspace(app) {
         canEdit: () => settingsReady && !running && pending === undefined && !connectionRequired && !connectionDirty && recordOutputVersion === app.version,
         actions: actions ?? { snapshot: () => undefined, isBusy: () => false, saveRecordAction: async () => false },
     });
+    const monitor = createMonitorPanel(app.id, () => settingsReady && !running && pending === undefined && !connectionDirty && !actions?.isBusy());
+    monitoringHost.append(monitor.element);
     output.insertBefore(recordTools.element, screenHost);
     actions?.addEventListener('blocks:list-action-state', syncAvailability);
     if (actions)

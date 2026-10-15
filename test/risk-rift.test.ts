@@ -19,8 +19,9 @@ async function execute(change?: (data: typeof fixture) => void, params: Record<s
   }])) as Record<string, Slice>;
   const { result } = await runForScreen(checked.ok ? checked.document : neverDoc(), { slices, params });
   assert.equal(result.status, 'ok', result.failure?.message);
+  assert.deepEqual(result.outputs.monitor_events!.schema.map(c=>[c.name,c.type]),['event_id','title','status','value','detail','source_url'].map(n=>[n,'text']));
   const objects = (name: string) => result.outputs[name]!.rows.map(row => Object.fromEntries(result.outputs[name]!.schema.map((c, i) => [c.name, row[i]])));
-  return { picks: objects('pick_selected_finding_id'), actions: objects('act_reviewed_finding_ids'), conventionSchemas: { picks: result.outputs.pick_selected_finding_id!.schema, actions: result.outputs.act_reviewed_finding_ids!.schema }, rows: objects('financial_findings'), disclosures: objects('disclosure_findings'), documents: objects('document_findings'), digest: objects('digest'), counts: objects('status_counts'), queue: objects('pending_queue'), priorities: objects('priority_summary'), detail: objects('selected_detail') };
+  return { events: objects('monitor_events'), picks: objects('pick_selected_finding_id'), actions: objects('act_reviewed_finding_ids'), conventionSchemas: { picks: result.outputs.pick_selected_finding_id!.schema, actions: result.outputs.act_reviewed_finding_ids!.schema }, rows: objects('financial_findings'), disclosures: objects('disclosure_findings'), documents: objects('document_findings'), digest: objects('digest'), counts: objects('status_counts'), queue: objects('pending_queue'), priorities: objects('priority_summary'), detail: objects('selected_detail') };
 }
 function neverDoc(): never { throw new Error('Invalid app'); }
 const find = (rows: Record<string, unknown>[], company: string, rule: string) => rows.find(r => r.company === company && r.rule === rule)!;
@@ -195,4 +196,16 @@ test('finding choices and local review actions preserve fingerprints and include
     assert.equal(missing.detail.length,0);assert.equal(missing.actions.length,0);
   }
   assert.equal((await execute(undefined,{selected_finding_id:''})).actions.length,1);
+});
+test('monitor identity survives changed evidence and local review never resolves a finding', async () => {
+ const original=await execute();const finding=original.rows.find(r=>r.status==='triggered')!;assert(finding);
+ const event=original.events.find(r=>r.event_id===finding.event_id)!;
+ assert.equal(event.status,'active');assert(original.events.some(r=>r.status==='clear'));assert(original.events.some(r=>r.status==='unknown'));
+ const reviewed=await execute(undefined,{reviewed_finding_ids:[String(finding.finding_id)]});assert.deepEqual(reviewed.events,original.events);
+ const changed=await execute(v=>{for(const r of v.requirements.financials!.rows)if(r.company_id===finding.company)r.cfo=999999;});
+ assert(changed.events.some(r=>r.event_id===event.event_id));
+ const missing=await execute(v=>{for(const r of v.requirements.financials!.rows)r.cfo=null;});
+ assert.equal(missing.events.find(r=>r.event_id===event.event_id)!.status,'unknown');
+ assert.equal(original.counts.reduce((n,r)=>n+Number(r.count),0),original.rows.length+original.disclosures.length+original.documents.length);
+ for(const r of original.events)for(const k of ['event_id','title','status','value','detail','source_url'])assert.equal(typeof r[k],'string');
 });

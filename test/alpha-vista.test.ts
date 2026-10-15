@@ -146,3 +146,14 @@ test('company choices follow the watchlist, remain independent of focus and excl
   const table=result.result.outputs.pick_focus_company!;
   assert(table.schema.filter(f=>['value','label'].includes(f.name)).every(f=>f.type==='text'));
 });
+test('monitor conditions keep identity across values and distinguish clear from missing evidence', async () => {
+ const first=await run(); assert.deepEqual(first.result.outputs.monitor_events!.schema.map(c=>[c.name,c.type]),['event_id','title','status','value','detail','source_url'].map(n=>[n,'text'])); const events=records(first,'monitor_events'); const price=events.find(r=>String(r.event_id).includes('price_move'))!;
+ assert(price); assert.equal(events.filter(r=>r.event_id==='coverage').length,1);
+ const changed=records(await run(undefined,{move_threshold:0}),'monitor_events').find(r=>r.event_id===price.event_id)!;
+ assert.equal(changed.status,'active');
+ const clear=records(await run(undefined,{move_threshold:1000}),'monitor_events').find(r=>r.event_id===price.event_id)!; assert.equal(clear.status,'clear');
+ const missing=records(await run(v=>{for(const r of v.requirements.market!.rows)r.close=null;}),'monitor_events').find(r=>r.event_id===price.event_id)!;assert.equal(missing.status,'unknown');
+ for(const r of events)for(const k of ['event_id','title','status','value','detail','source_url'])assert.equal(typeof r[k],'string');
+ assert.equal(records(first,'company_view').length,3);
+ const empty=records(await run(v=>{for(const t of Object.values(v.requirements))t.rows=[];}),'monitor_events');assert.equal(empty.find(r=>r.event_id==='coverage')!.status,'unknown');
+});

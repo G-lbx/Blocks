@@ -209,3 +209,14 @@ test('choices and action IDs exclude invalid records, deduplicate and reject amb
   const all = await runForScreen(doc, { slices: slices(value), params: {} });
   assert.ok(rows(all.result, 'act_reviewed_case_ids').every((r) => !String(r.record_id).startsWith(':') && !String(r.record_id).endsWith(': ') && !String(r.record_id).startsWith('null:')));
 });
+test('monitor overdue task identity persists through completion and missing dates stay unknown', async () => {
+ const original=await run();assert.deepEqual(original.outputs.monitor_events!.schema.map(c=>[c.name,c.type]),['event_id','title','status','value','detail','source_url'].map(n=>[n,'text']));const events=rows(original,'monitor_events');const active=events.find(r=>r.status==='active'&&String(r.event_id).includes('followup'))!;assert(active);
+ const id=JSON.parse(String(active.event_id))[2];
+ const completed=rows(await run({completed_task_ids:[id]}),'monitor_events').find(r=>r.event_id===active.event_id)!;assert.equal(completed.status,'clear');
+ const missing=structuredClone(fixture);missing.requirements.activities!.rows.find(r=>r.record_id===id)!.due_date=null;
+ assert.equal(rows(await run({},missing),'monitor_events').find(r=>r.event_id===active.event_id)!.status,'unknown');
+ const empty=structuredClone(fixture);for(const t of Object.values(empty.requirements))t.rows=[];
+ assert.equal(rows(await run({},empty),'monitor_events').find(r=>r.event_id==='coverage')!.status,'unknown');
+ for(const r of events)for(const k of ['event_id','title','status','value','detail','source_url'])assert.equal(typeof r[k],'string');
+ assert.equal(rows(original,'ordered_work').length,fixture.requirements.activities!.rows.length);
+});
