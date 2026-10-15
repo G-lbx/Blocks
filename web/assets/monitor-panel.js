@@ -1,12 +1,13 @@
+import { t } from "./i18n.js";
 function node(tag, text, className) {
     const element = document.createElement(tag);
     if (text !== undefined)
-        element.textContent = text;
+        element.textContent = t(text);
     if (className)
         element.className = className;
     return element;
 }
-export function createMonitorPanel(appId, canEdit) {
+export function createMonitorPanel(appId, canEdit, displayLabel = (value) => value) {
     const element = node('section', undefined, 'screen-panel');
     element.dataset.monitorPanel = 'true';
     const refreshButton = node('button', 'Refresh', 'button button-secondary');
@@ -39,16 +40,16 @@ export function createMonitorPanel(appId, canEdit) {
         const value = snapshot;
         actions = [];
         content.replaceChildren();
-        content.append(node('p', value.notice, 'notice'));
+        content.append(node('p', t(value.notice), 'notice'));
         if (!value.enabled) {
             content.append(node('p', 'No monitoring events are configured for this application.', 'field-help'));
             return;
         }
-        content.append(node('p', value.lastRunId ? `Latest data record: ${value.lastRunId}${value.lastRunAt ? ` · ${value.lastRunAt}` : ''}` : 'No completed monitored update yet.', 'field-help'));
+        content.append(node('p', value.lastRunId ? t('Latest data record: {id}{date}', { id: value.lastRunId, date: value.lastRunAt ? ` · ${value.lastRunAt}` : '' }) : 'No completed monitored update yet.', 'field-help'));
         if (value.lastRunId && !value.previousRunId)
             content.append(node('p', 'Baseline recorded. Changes will be compared with the next completed monitored update.', 'field-help'));
         const counts = value.counts;
-        content.append(node('p', `${counts.active} active · ${counts.unacknowledged} unacknowledged · ${counts.acknowledged} acknowledged · ${counts.unknown} unknown`));
+        content.append(node('p', t('{active} active · {unacknowledged} unacknowledged · {acknowledged} acknowledged · {unknown} unknown', counts)));
         if (counts.unknown)
             content.append(node('p', 'Some monitoring results are unknown. Unknown results do not mean all clear.', 'notice'));
         content.append(node('h3', 'Change summary'));
@@ -56,19 +57,19 @@ export function createMonitorPanel(appId, canEdit) {
             content.append(node('p', 'No recorded changes in the latest monitored update.', 'field-help'));
         for (const change of value.changes.slice(0, 50)) {
             const item = node('details');
-            item.append(node('summary', `${change.title} · ${change.kind}`), node('p', change.detail), node('p', `Before: ${change.before ?? 'Unavailable'} → After: ${change.after ?? 'Unavailable'}`, 'field-help'));
+            item.append(node('summary', `${displayLabel(change.title)} · ${t(change.kind)}`), node('p', displayLabel(change.detail)), node('p', t('Before: {before} → After: {after}', { before: change.before ?? t('Unavailable'), after: change.after ?? t('Unavailable') }), 'field-help'));
             content.append(item);
         }
         if (value.changes.length > 50)
-            content.append(node('p', `Showing 50 of ${value.changes.length} changes.`, 'field-help'));
+            content.append(node('p', t('Showing 50 of {count} changes.', { count: value.changes.length }), 'field-help'));
         content.append(node('h3', 'Alerts'));
         if (!value.alerts.length)
             content.append(node('p', 'No recorded alerts.', 'field-help'));
         for (const alert of value.alerts.slice(0, 50)) {
             const card = node('article', undefined, 'screen-panel');
-            card.append(node('h4', `${alert.title} · ${alert.status}`), node('p', alert.detail), node('p', `Value: ${alert.value}`), node('p', `First seen: ${alert.firstSeenAt} · Last seen: ${alert.lastSeenAt} · Data record: ${alert.runId}`, 'field-help'));
+            card.append(node('h4', `${displayLabel(alert.title)} · ${t(alert.status)}`), node('p', displayLabel(alert.detail)), node('p', t('Value: {value}', { value: alert.value })), node('p', t('First seen: {first} · Last seen: {last} · Data record: {id}', { first: alert.firstSeenAt, last: alert.lastSeenAt, id: alert.runId }), 'field-help'));
             if (alert.acknowledgedAt)
-                card.append(node('p', `Acknowledged: ${alert.acknowledgedAt}`, 'field-help'));
+                card.append(node('p', t('Acknowledged: {date}', { date: alert.acknowledgedAt }), 'field-help'));
             if (alert.sourceUrl) {
                 try {
                     const url = new URL(alert.sourceUrl);
@@ -92,7 +93,7 @@ export function createMonitorPanel(appId, canEdit) {
             content.append(card);
         }
         if (value.alerts.length > 50)
-            content.append(node('p', `Showing 50 of ${value.alerts.length} alerts. Counts include all alerts.`, 'field-help'));
+            content.append(node('p', t('Showing 50 of {count} alerts. Counts include all alerts.', { count: value.alerts.length }), 'field-help'));
         sync();
     }
     async function finishRequest() {
@@ -124,7 +125,7 @@ export function createMonitorPanel(appId, canEdit) {
         catch {
             refreshRequired = true;
             if (element.isConnected)
-                feedback.textContent = 'Monitoring could not be loaded. Refresh to try again.';
+                feedback.textContent = t('Monitoring could not be loaded. Refresh to try again.');
         }
         finally {
             await finishRequest();
@@ -143,7 +144,7 @@ export function createMonitorPanel(appId, canEdit) {
             snapshot = await request('');
             if (!element.isConnected)
                 return;
-            feedback.textContent = acknowledged ? 'Acknowledgment saved.' : 'Alert reopened.';
+            feedback.textContent = t(acknowledged ? 'Acknowledgment saved.' : 'Alert reopened.');
             render();
         }
         catch (error) {
@@ -151,8 +152,8 @@ export function createMonitorPanel(appId, canEdit) {
                 return;
             refreshRequired = true;
             feedback.textContent = error && typeof error === 'object' && 'status' in error && error.status === 409
-                ? 'This alert changed. Refresh before acknowledging its latest revision.'
-                : 'Acknowledgment is unconfirmed. Refresh to check the saved state.';
+                ? t('This alert changed. Refresh before acknowledging its latest revision.')
+                : t('Acknowledgment is unconfirmed. Refresh to check the saved state.');
         }
         finally {
             await finishRequest();

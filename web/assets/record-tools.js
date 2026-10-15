@@ -1,5 +1,6 @@
+import { t } from "./i18n.js";
 function node(tag, text, className) { const result = document.createElement(tag); if (text !== undefined)
-    result.textContent = text; if (className)
+    result.textContent = t(text); if (className)
     result.className = className; return result; }
 /** Reserved output names bind only to declared text settings. */
 export function createRecordTools(options) {
@@ -35,7 +36,7 @@ export function createRecordTools(options) {
                     continue;
                 const detail = row[index('detail')];
                 seen.add(id);
-                rows.push({ id, label, add, remove, detail: typeof detail === 'string' ? detail.slice(0, 2000) : '' });
+                rows.push({ id, label: options.displayLabel?.(label) ?? label, add: options.displayLabel?.(add) ?? add, remove: options.displayLabel?.(remove) ?? remove, detail: typeof detail === 'string' ? (options.displayLabel?.(detail) ?? detail).slice(0, 2000) : '' });
                 if (rows.length >= (param.list ? 50 : 500))
                     break;
             }
@@ -55,7 +56,7 @@ export function createRecordTools(options) {
                 const button = node('button', 'Show selection', 'button button-secondary');
                 button.type = 'button';
                 const update = () => { const raw = options.getRaw(param.key); const previous = select.value; select.replaceChildren(); const current = typeof raw === 'string' ? raw : ''; if (!rows.some((row) => row.id === current)) {
-                    const missing = node('option', `${current || 'Current selection'} (not in latest results)`);
+                    const missing = node('option', t('{selection} (not in latest results)', { selection: current || t('Current selection') }));
                     missing.value = current;
                     select.append(missing);
                 } for (const row of rows) {

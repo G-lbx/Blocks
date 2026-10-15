@@ -19,6 +19,13 @@ export class TestElement extends EventTarget {
   append(...items: TestElement[]) { for (const item of items) { item.remove(); item.parentElement = this; this.children.push(item); } }
   replaceChildren(...items: TestElement[]) { for (const child of this.children) child.parentElement = undefined; this.children = []; this.text = ''; this.append(...items); }
   remove() { if (this.parentElement) this.parentElement.children = this.parentElement.children.filter((child) => child !== this); this.parentElement = undefined; }
+  replaceWith(item: TestElement) {
+    const parent = this.parentElement;
+    if (!parent || item === this) return;
+    item.remove();
+    parent.children.splice(parent.children.indexOf(this), 1, item);
+    item.parentElement = parent; this.parentElement = undefined;
+  }
   setAttribute(key: string, value: string) { this.attributes.set(key, value); }
   getAttribute(key: string) { return this.attributes.get(key) ?? null; }
   contains(target: TestElement): boolean { return target === this || this.children.some((child) => child.contains(target)); }

@@ -1,3 +1,4 @@
+import { flagshipLogicDocument } from './flagship-test-helpers.ts';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,11 +7,11 @@ import { runForScreen } from '../src/compute/result.ts';
 import type { Slice } from '../src/compute/run.ts';
 type Fixture = { label: string; requirements: Record<string, { fields: { name: string; type: 'text' | 'number' | 'date' | 'boolean'; nullable?: boolean }[]; rows: Record<string, string | number | boolean | null>[] }> };
 const raw = JSON.parse(readFileSync(new URL('../examples/alpha-vista.fin.json', import.meta.url), 'utf8'));
-const validation = validateApplication(raw);
+const validation = validateApplication(flagshipLogicDocument('alpha-vista', raw));
 assert.equal(validation.ok, true, validation.ok ? undefined : JSON.stringify(validation.errors));
 if (!validation.ok) throw new Error('AlphaVista must validate before execution');
 const doc = validation.document;
-function fixture(): Fixture { return JSON.parse(readFileSync(new URL('../examples/fixtures/alpha-vista.json', import.meta.url), 'utf8')); }
+function fixture(): Fixture { return JSON.parse(readFileSync(new URL('./fixtures/flagship-inputs/alpha-vista.json', import.meta.url), 'utf8')); }
 async function run(change?: (value: Fixture) => void, params: Record<string, unknown> = {}) {
   const input = fixture(); change?.(input);
   const slices: Record<string, Slice> = Object.fromEntries(Object.entries(input.requirements).map(([key, table]) => [key, { columns: table.fields.map((field) => ({ name: field.name, type: field.type === 'text' ? 'string' : field.type })), rows: table.rows }]));

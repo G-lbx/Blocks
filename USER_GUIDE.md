@@ -23,8 +23,9 @@ Installation is in [INSTALL.md](INSTALL.md). Everything below assumes Blocks is 
 5. Choose **Run application**. Change a setting, for example the watchlist or the threshold, and run again.
 6. To share it, choose **Export app**. Send the file. The other person chooses **Import app**.
 
-No key? Open **Flagship applications** and choose **Explore demo** on any app instead of step 2. It
-installs a finished application with invented demo inputs that runs immediately.
+To use a flagship, open **Flagship applications** and choose **Connect my data**. Configure the
+server Tushare token and connect your own business records. Missing data requires a connection;
+no invented demonstration inputs are installed.
 
 ---
 
@@ -100,7 +101,7 @@ There is no separate deployment step. An application is live as soon as it is in
 happens when:
 
 - the chat builds it (section 3),
-- you choose **Explore demo** or **Connect my data** on a flagship application, or
+- you choose **Connect my data** on a flagship application, or
 - you choose **Import app** with an application file (section 8).
 
 Apps are stored in the platform's database and survive restarts. Each browser has its own local
@@ -150,8 +151,11 @@ Open **Flagship applications** in the side bar.
 | **RiskRift** | Explainable financial checks, disclosure evidence and recorded review |
 | **WealthWeave** | Client constraints, product suitability, pipeline and follow-up work |
 
-- **Explore demo** installs the app with invented demo inputs. Outputs are calculated by the platform.
-- **Connect my data** installs the same app and asks you to connect your own authorised data.
+- **Connect my data** installs a portable definition with Tushare hints and asks for your authorised records.
+- AlphaVista uses Tushare prices, adjustment factors, company metadata, valuations and annual statements, plus your holdings and disclosure evidence.
+- RiskRift aligns Tushare income, cash-flow and balance-sheet periods; disclosure excerpts and regulatory snapshots must come from you.
+- WealthWeave uses your clients, approved products and activities. Its Tushare fund NAV panel is a separate public reference and does not establish product approval or suitability.
+- All required inputs must be connected before running. Tushare errors and missing data never trigger invented fallback values. Old saved demo copies are retired; install a new copy from this page.
 
 They are ordinary Blocks applications: they open, run, export and import like any other app, and
 their documents are in [`examples/`](examples/).

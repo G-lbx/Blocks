@@ -1,3 +1,4 @@
+import { flagshipLogicDocument } from './flagship-test-helpers.ts';
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -13,11 +14,11 @@ import { getListActions, saveListAction } from '../src/platform/list-actions.ts'
 import { runSavedApplication } from '../src/platform/execute.ts';
 import type { InventedDataAdapter } from '../src/platform/execution-data.ts';
 const source = readFileSync(new URL('../examples/wealth-weave.fin.json', import.meta.url), 'utf8');
-const validation = validateApplication(source);
+const validation = validateApplication(flagshipLogicDocument('wealth-weave', JSON.parse(source)));
 assert.ok(validation.ok); if (!validation.ok) throw new Error('Invalid WealthWeave document');
 const doc = validation.document;
 type Fixture = { label: string; requirements: Record<string, { fields: { name: string; type: 'text' | 'number' | 'date' | 'boolean'; nullable?: boolean }[]; rows: Record<string, string | number | boolean | null>[] }> };
-const fixture = JSON.parse(readFileSync(new URL('../examples/fixtures/wealth-weave.json', import.meta.url), 'utf8')) as Fixture;
+const fixture = JSON.parse(readFileSync(new URL('./fixtures/flagship-inputs/wealth-weave.json', import.meta.url), 'utf8')) as Fixture;
 function slices(value: Fixture = fixture): Record<string, Slice> { return Object.fromEntries(Object.entries(value.requirements).map(([key, requirement]) => [key, { columns: requirement.fields.map((field) => ({ name: field.name, type: field.type === 'text' ? 'string' : field.type })), rows: requirement.rows }])); }
 function rows(result: Pick<RunResult, 'outputs'>, relation: string): Record<string, unknown>[] { const table = result.outputs[relation]!; return table.rows.map((row) => Object.fromEntries(table.schema.map((column, index) => [column.name, row[index]]))); }
 async function run(params: Record<string, unknown> = {}, value: Fixture = fixture) { const out = await runForScreen(doc, { slices: slices(value), params }); assert.equal(out.result.status, 'ok', out.result.failure?.message); return out.result; }

@@ -4,7 +4,7 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, clas
 /** Saved list settings are workflow inputs, not institutional approval records. */
 export type RecordAction = Pick<ListActionRequest, 'param' | 'recordId' | 'action' | 'note'>;
 export type ListActionPanel = HTMLElement & { snapshot(): ListActionSnapshot | undefined; isBusy(): boolean; refresh(): Promise<void>; saveRecordAction(input: RecordAction): Promise<boolean> };
-export function createListActionPanel(appId: string, onSaved: (snapshot: ListActionSnapshot, param: string) => void | Promise<void>, canEdit: () => boolean = () => true): ListActionPanel {
+export function createListActionPanel(appId: string, onSaved: (snapshot: ListActionSnapshot, param: string) => void | Promise<void>, canEdit: () => boolean = () => true, displayLabel: (value: string) => string = (value) => value): ListActionPanel {
   const panel = node('section', undefined, 'screen-panel'); panel.dataset.listActions = 'true'; panel.append(node('h2', t('Saved list actions')), node('p', t('Add or remove a record ID from a saved list setting, then rerun the application. These are local workflow settings, not institutional approvals.'), 'field-help'));
   const form = node('form'); const settingLabel = node('label', t('Setting'), 'run-setting'); const setting = node('select'); settingLabel.append(setting);
   const idLabel = node('label', t('Record ID'), 'run-setting'); const recordId = node('input'); recordId.required = true; recordId.maxLength = 200; idLabel.append(recordId);
@@ -18,11 +18,11 @@ export function createListActionPanel(appId: string, onSaved: (snapshot: ListAct
   function update(): void { controls.forEach((control) => { control.disabled = busy || !!pending || !canEdit(); }); save.disabled = busy || !snapshot?.params.length || !canEdit(); refresh.disabled = busy; save.textContent = t(pending ? 'Retry same action' : 'Save action'); panel.dispatchEvent(new Event('blocks:list-action-state', { bubbles: true })); current.textContent = `${t('Saved IDs')}: ${(snapshot?.params.find((param) => param.key === setting.value)?.values ?? []).join(', ') || t('None')}`; }
   function show(value: ListActionSnapshot): void {
     const previous = setting.value; snapshot = value; setting.replaceChildren();
-    for (const param of value.params) { const option = node('option', param.label); option.value = param.key; setting.append(option); }
+    for (const param of value.params) { const option = node('option', displayLabel(param.label)); option.value = param.key; setting.append(option); }
     if (value.params.some((param) => param.key === previous)) setting.value = previous;
     history.replaceChildren(node('h3', t('Local action history')));
     if (!value.history.length) history.append(node('p', t('No saved actions yet.'), 'field-help'));
-    for (const event of [...value.history].reverse()) { const item = node('details'); item.append(node('summary', `${event.time} · ${value.params.find((param) => param.key === event.param)?.label ?? event.param} · ${event.action} · ${event.recordId}`), node('p', event.note), node('p', `${t('Before')}: ${event.before.join(', ') || t('None')} → ${t('After')}: ${event.after.join(', ') || t('None')}`, 'field-help')); history.append(item); }
+    for (const event of [...value.history].reverse()) { const item = node('details'); item.append(node('summary', `${event.time} · ${displayLabel(value.params.find((param) => param.key === event.param)?.label ?? event.param)} · ${t(event.action === 'add' ? 'Add' : 'Remove')} · ${event.recordId}`), node('p', event.note), node('p', `${t('Before')}: ${event.before.join(', ') || t('None')} → ${t('After')}: ${event.after.join(', ') || t('None')}`, 'field-help')); history.append(item); }
     update();
   }
   async function request<T>(init?: RequestInit): Promise<T> { const controller = new AbortController(); const timeout = window.setTimeout(() => controller.abort(), 30_000); try { const response = await fetch(`/api/apps/${encodeURIComponent(appId)}/list-actions`, { credentials: 'same-origin', ...init, signal: controller.signal }); const body = await response.json(); if (!response.ok) throw Object.assign(new Error(body.error?.message ?? t('The action could not be confirmed.')), { status: response.status }); return body as T; } finally { window.clearTimeout(timeout); } }

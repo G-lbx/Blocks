@@ -12,7 +12,7 @@ It is written for someone who has never seen the project.
 | A modern browser | Chrome, Edge, Safari or Firefox. |
 | Network access to the npm registry | Only the first time, to install dependencies. |
 | *Optional:* a Gitee AI key | Needed only to **build apps from chat**. Everything else works without it. |
-| *Optional:* a Tushare token | Needed only to run apps on live market data. Uploaded files and the demo inputs need no token. |
+| *Optional:* a Tushare token | Needed only to run apps on live market data. Uploaded files need no token. Flagships do not install invented inputs. |
 
 Nothing else is required: no database server, no Python, no Docker. The database is a single
 SQLite file that Blocks creates by itself.
@@ -67,9 +67,11 @@ After the first install you can also start with `npm start`. It never installs a
 
 1. Open `http://127.0.0.1:3000/health`. It shows `{"status":"ok", ...}`.
 2. Open the home page and choose **Start building**. The workspace opens.
-3. Open **Flagship applications** in the side bar, pick one, and choose **Explore demo**.
-   The app is added to **My Apps** with invented demo inputs. Open it and choose **Run application**.
-   Results appear within a few seconds. This needs no key and no network.
+3. Open **Flagship applications**, pick one, and choose **Connect my data**. The app is added to
+   **My Apps** with Tushare catalogue hints. Configure `TUSHARE_TOKEN` on the server and ensure the
+   account has access to the requested APIs. Connect your own required business records before
+   choosing **Run application**. Without them the app reports missing data; it does not create
+   sample holdings, clients, approvals or documents.
 4. *(With a Gitee AI key)* open **Create app** and type, for example,
    "Show me the 10 biggest daily price moves in my uploaded file". A build takes one to four minutes;
    progress lines appear while it works.

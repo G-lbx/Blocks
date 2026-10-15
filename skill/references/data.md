@@ -62,7 +62,9 @@ Coverage: 2020-01-01 to 2026-06-30.
 | --- | --- |
 | accounts_receiv | number |
 | ann_date | date |
+| comp_type | number |
 | end_date | date |
+| f_ann_date | date |
 | fix_assets | number |
 | goodwill | number |
 | intan_assets | number |
@@ -85,8 +87,11 @@ Coverage: 2020-01-01 to 2026-06-30.
 
 | Name | Type |
 | --- | --- |
+| ann_date | date |
 | c_cash_equ_end_period | number |
+| comp_type | number |
 | end_date | date |
+| f_ann_date | date |
 | free_cashflow | number |
 | n_cash_flows_fnc_act | number |
 | n_cashflow_act | number |
@@ -437,10 +442,12 @@ Coverage: 2020-01-01 to 2026-06-30.
 | admin_exp | number |
 | ann_date | date |
 | basic_eps | number |
+| comp_type | number |
 | diluted_eps | number |
 | ebit | number |
 | ebitda | number |
 | end_date | date |
+| f_ann_date | date |
 | fin_exp | number |
 | invest_income | number |
 | n_income | number |

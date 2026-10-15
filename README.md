@@ -21,10 +21,11 @@ npm run go
 ```
 
 Open **http://127.0.0.1:3000**. To build apps from chat, add a Gitee AI key to `.env` first; everything
-else works without a key. Full instructions and troubleshooting: **[INSTALL.md](INSTALL.md)**.
+else can be opened without a key; live market runs need a Tushare token and API permissions. Full instructions and troubleshooting: **[INSTALL.md](INSTALL.md)**.
 
-No key at hand? Open **Flagship applications** and choose **Explore demo**: a finished application
-with invented demo inputs runs immediately.
+Open **Flagship applications** and choose **Connect my data**. Public market inputs use Tushare;
+holdings, clients, approved products and evidence must come from your authorised records. Missing
+inputs are never replaced with invented values.
 
 ## Documentation
 

@@ -10,8 +10,8 @@ templateRouter.get('/api/examples', (_request, response) => { response.json({ te
 templateRouter.post('/api/examples/:id/import', json({ limit: '4kb' }), async (request, response) => {
   const id = browserProfileId(request);
   if (!id || request.get('X-Blocks-Request') !== '1') { response.status(403).json({ error: { code: 'PROFILE_REQUIRED', message: 'Open My Apps before importing a template.' } }); return; }
-  const parsed = z.strictObject({ mode: z.enum(['demo', 'connect']) }).safeParse(request.body);
-  if (!parsed.success) { response.status(400).json({ error: { code: 'BAD_MODE', message: 'Choose demo inputs or connect your own data.' } }); return; }
+  const parsed = z.strictObject({ mode: z.literal('connect') }).safeParse(request.body);
+  if (!parsed.success) { response.status(400).json({ error: { code: 'BAD_MODE', message: 'Connect Tushare and your own data. Invented flagship inputs are no longer available.' } }); return; }
   try {
     const result = await importTemplate(request.params.id as string, `browser:${id}`, id, parsed.data.mode);
     if (result.kind === 'missing') { response.status(404).json({ error: { code: 'TEMPLATE_NOT_FOUND', message: 'This template is not available.' } }); return; }
@@ -20,6 +20,6 @@ templateRouter.post('/api/examples/:id/import', json({ limit: '4kb' }), async (r
 });
 templateRouter.use(((error, _request, response, next) => {
   if (error?.type === 'entity.too.large') { response.status(413).json({ error: { code: 'BODY_TOO_LARGE', message: 'The request is too large.' } }); return; }
-  if (error?.type === 'entity.parse.failed') { response.status(400).json({ error: { code: 'BAD_JSON', message: 'Choose demo inputs or connect your own data.' } }); return; }
+  if (error?.type === 'entity.parse.failed') { response.status(400).json({ error: { code: 'BAD_JSON', message: 'Connect Tushare and your own data. Invented flagship inputs are no longer available.' } }); return; }
   next(error);
 }) satisfies ErrorRequestHandler);
