@@ -7,7 +7,7 @@ It is written for someone who has never seen the project.
 
 | Requirement | Notes |
 |---|---|
-| macOS, Linux or Windows with a terminal | Tested on macOS with Node.js 24 and 25. |
+| **macOS** with a terminal | Supported and tested on macOS (the venue Mac mini setup) with Node.js 24 and 25. Linux should work the same way but has not been tested. |
 | **Node.js 24.11 or newer**, with npm | Check with `node -v`. The venue Mac mini already has Node.js 24 LTS. |
 | A modern browser | Chrome, Edge, Safari or Firefox. |
 | Network access to the npm registry | Only the first time, to install dependencies. |
