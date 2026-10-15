@@ -157,6 +157,12 @@ export async function runSavedApplication(options: RunSavedApplicationOptions): 
     const checked = validateApplication(claim.app.doc);
     if (!checked.ok) throw new Error('The saved application is invalid.');
     const state = object(claim.state);
+    if (['AlphaVista', 'RiskRift', 'WealthWeave'].includes(checked.document.meta.name)
+      && ((state.demo as { invented?: unknown } | undefined)?.invented === true
+        || checked.document.meta.description.startsWith('Demo inputs — invented.'))) {
+      failure = { code: 'E_LEGACY_DEMO', message: 'This saved flagship uses retired invented inputs. Open Flagship applications and connect Tushare and your own data in a new copy.' };
+      throw new Error(failure.message);
+    }
     params = settings(checked.document, state.params === undefined ? {} : object(state.params), overrides);
     const carry = state.carry === undefined ? undefined : object(state.carry);
     const bindings = state.bindings === undefined ? {} : object(state.bindings);

@@ -385,6 +385,8 @@ async function checkSqlInIsolation(
  * rather than being trusted.
  */
 function safeTypeName(type: string): string {
+  if (type === 'number') return 'DOUBLE';
+  if (type === 'string') return 'VARCHAR';
   return /^[A-Za-z][A-Za-z0-9 _]*(\(\d+(,\s*\d+)?\))?$/.test(type) ? type : 'VARCHAR';
 }
 

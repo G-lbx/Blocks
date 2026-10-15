@@ -255,7 +255,7 @@ function list(definition, results, headingLevel) {
     return target;
 }
 /** Render a validated document using named relations returned by the run engine. */
-export function renderScreen(ui, results, controls) {
+export function renderScreen(ui, results, controls, displayLabel = (value) => value) {
     const definitions = ui.elements;
     let remaining = 120;
     function render(id, ancestors, headingLevel) {
@@ -303,7 +303,7 @@ export function renderScreen(ui, results, controls) {
                 target = list(definition, results, headingLevel);
                 break;
             case 'Chart':
-                target = renderChart(definition, resultFor(definition, results), headingLevel);
+                target = renderChart(definition, resultFor(definition, results), headingLevel, displayLabel);
                 break;
             default: target = unavailable(t('This part of the app is not available yet.'));
         }
@@ -317,8 +317,8 @@ export function renderScreen(ui, results, controls) {
     return root;
 }
 /** Refresh result leaves while retaining parameter inputs, focus and section layout. */
-export function refreshScreenResults(root, ui, results) {
-    const fresh = renderScreen(ui, results);
+export function refreshScreenResults(root, ui, results, displayLabel = (value) => value) {
+    const fresh = renderScreen(ui, results, undefined, displayLabel);
     const replacements = new Map(Array.from(fresh.querySelectorAll('[data-element-id]')).map((element) => [element.dataset.elementId, element]));
     for (const existing of Array.from(root.querySelectorAll('[data-element-id]'))) {
         if (!['Metric', 'Table', 'List', 'Chart'].includes(existing.dataset.elementType ?? ''))

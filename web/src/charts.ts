@@ -125,7 +125,7 @@ function prepare(definition: Definition, result: Result): ChartData {
   return data;
 }
 
-function options(definition: Definition, data: ChartData, host: HTMLElement): EChartsOption {
+function options(definition: Definition, data: ChartData, host: HTMLElement, displayLabel: (value: string) => string): EChartsOption {
   const style = getComputedStyle(host);
   const css = (name: string): string => style.getPropertyValue(name).trim();
   const size = parseFloat(style.fontSize);
@@ -155,7 +155,7 @@ function options(definition: Definition, data: ChartData, host: HTMLElement): EC
   if (data.kind === 'line' || data.kind === 'bar') {
     const kind = data.kind;
     option.series = (data.groupNames ?? data.fields.slice(1)).map((name, index) => ({
-      type: kind, name, data: data.values.map((values) => values[index]!),
+      type: kind, name: displayLabel(name), data: data.values.map((values) => values[index]!),
       ...(definition.stacked === true ? { stack: 'total' } : {}),
       ...(kind === 'line' ? { connectNulls: false, symbolSize: size / 2 } : {}),
       emphasis: { focus: 'series' as const },
@@ -179,7 +179,7 @@ function options(definition: Definition, data: ChartData, host: HTMLElement): EC
       inRange: { color: minimum < 0 && maximum > 0 ? [css('--down'), css('--surface'), css('--up')]
         : minimum < 0 ? [css('--down'), css('--surface')] : [css('--surface'), css('--up')] },
     };
-    option.series = [{ type: 'heatmap', name: data.fields[2], data: data.heat,
+    option.series = [{ type: 'heatmap', name: displayLabel(data.fields[2]!), data: data.heat,
       itemStyle: { borderColor: border, borderWidth: 1 },
       label: { show: data.heat.length <= 100, color: fg, formatter: (item) => formatNumber((item.value as number[])[2]!) },
     }];
@@ -191,7 +191,7 @@ function options(definition: Definition, data: ChartData, host: HTMLElement): EC
   return option;
 }
 
-function dataTable(data: ChartData): HTMLElement {
+function dataTable(data: ChartData, displayLabel: (value: string) => string): HTMLElement {
   const details = node('details', 'screen-chart-data');
   details.append(node('summary', undefined, t('View chart data')));
   const scroll = node('div', 'screen-table-scroll');
@@ -200,7 +200,7 @@ function dataTable(data: ChartData): HTMLElement {
   table.append(node('caption', 'screen-visually-hidden', t('Chart source values')));
   const header = node('tr');
   for (const field of data.fields) {
-    const cell = node('th', undefined, field); cell.scope = 'col'; header.append(cell);
+    const cell = node('th', undefined, displayLabel(field)); cell.scope = 'col'; header.append(cell);
   }
   const head = node('thead'); head.append(header);
   const body = node('tbody');
@@ -219,7 +219,7 @@ function dataTable(data: ChartData): HTMLElement {
 }
 
 /** Prepare a chart while detached. Call mountScreenCharts after inserting the screen. */
-export function renderChart(definition: Definition, result: Result | undefined, headingLevel: number): HTMLElement {
+export function renderChart(definition: Definition, result: Result | undefined, headingLevel: number, displayLabel: (value: string) => string = (value) => value): HTMLElement {
   const panel = node('section', 'screen-panel screen-chart');
   const title = typeof definition.title === 'string' ? definition.title : t('Chart');
   panel.append(node(`h${Math.min(6, Math.max(2, headingLevel))}` as 'h2', 'screen-heading', title));
@@ -240,7 +240,7 @@ export function renderChart(definition: Definition, result: Result | undefined, 
   if (data.hiddenGroups.length) panel.append(node('p', 'screen-caption',
     t('Showing the first 20 series in result order. Hidden series: {names}.', { names: data.hiddenGroups.join(', ') })));
   if (data.omitted) panel.append(node('p', 'screen-caption', t('Missing, invalid or precision-sensitive values are left blank. See source values below.')));
-  panel.append(dataTable(data));
+  panel.append(dataTable(data, displayLabel));
   panel.dataset.chart = data.kind;
   let instance: ECharts | undefined;
   let resize: ResizeObserver | undefined;
@@ -263,7 +263,7 @@ export function renderChart(definition: Definition, result: Result | undefined, 
       const draw = (): void => {
         if (host.clientWidth === 0 || host.clientHeight === 0) return;
         instance ??= echarts.init(host, undefined, { renderer: 'canvas' });
-        instance.setOption(options(definition, data, host), { notMerge: true });
+        instance.setOption(options(definition, data, host, displayLabel), { notMerge: true });
         instance.resize();
         status.hidden = true;
       };

@@ -261,7 +261,7 @@ function list(definition: Definition, results: ScreenResults, headingLevel: numb
 }
 
 /** Render a validated document using named relations returned by the run engine. */
-export function renderScreen(ui: UiSpec, results: ScreenResults, controls?: ScreenControls): HTMLElement {
+export function renderScreen(ui: UiSpec, results: ScreenResults, controls?: ScreenControls, displayLabel: (value: string) => string = (value) => value): HTMLElement {
   const definitions = ui.elements as Record<string, Definition>;
   let remaining = 120;
   function render(id: string, ancestors: Set<string>, headingLevel: number): HTMLElement {
@@ -295,7 +295,7 @@ export function renderScreen(ui: UiSpec, results: ScreenResults, controls?: Scre
       case 'Metric': target = metric(definition, results); break;
       case 'Table': target = table(definition, results, headingLevel); break;
       case 'List': target = list(definition, results, headingLevel); break;
-      case 'Chart': target = renderChart(definition, resultFor(definition, results), headingLevel); break;
+      case 'Chart': target = renderChart(definition, resultFor(definition, results), headingLevel, displayLabel); break;
       default: target = unavailable(t('This part of the app is not available yet.'));
     }
     target.dataset.elementId = id;
@@ -309,8 +309,8 @@ export function renderScreen(ui: UiSpec, results: ScreenResults, controls?: Scre
 }
 
 /** Refresh result leaves while retaining parameter inputs, focus and section layout. */
-export function refreshScreenResults(root: HTMLElement, ui: UiSpec, results: ScreenResults): void {
-  const fresh = renderScreen(ui, results);
+export function refreshScreenResults(root: HTMLElement, ui: UiSpec, results: ScreenResults, displayLabel: (value: string) => string = (value) => value): void {
+  const fresh = renderScreen(ui, results, undefined, displayLabel);
   const replacements = new Map(Array.from(fresh.querySelectorAll<HTMLElement>('[data-element-id]')).map((element) => [element.dataset.elementId, element]));
   for (const existing of Array.from(root.querySelectorAll<HTMLElement>('[data-element-id]'))) {
     if (!['Metric', 'Table', 'List', 'Chart'].includes(existing.dataset.elementType ?? '')) continue;

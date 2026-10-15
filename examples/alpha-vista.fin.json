@@ -1,16 +1,18 @@
 {
   "meta": {
     "name": "AlphaVista",
-    "description": "A sourced watchlist research workspace: company and peer fundamentals, historical holding risk, curated disclosure evidence and configurable end-of-day observations. Connect authorised data; included demo inputs are explicitly invented.",
+    "description": "Watchlist research using Tushare prices, adjustment factors, company information and financial statements, plus your own holdings and disclosure evidence. No invented inputs are installed.",
     "spec_version": "1.0"
   },
   "params": [
     {
       "key": "watchlist",
-      "label": "Watchlist codes (empty = all connected companies)",
+      "label": "Tushare stock codes",
       "type": "text",
       "list": true,
-      "default": []
+      "default": [
+        "600519.SH"
+      ]
     },
     {
       "key": "focus_company",
@@ -75,27 +77,18 @@
   ],
   "data": [
     {
-      "key": "market",
-      "purpose": "Dated adjusted closes, volumes, company sectors and supplied holding weights.",
+      "key": "raw_prices",
+      "purpose": "Tushare unadjusted closing prices and trading volumes.",
       "grain": "daily",
+      "datasetHint": "tushare:daily",
       "fields": [
         {
-          "name": "code",
+          "name": "ts_code",
           "type": "text",
           "required": true
         },
         {
-          "name": "company",
-          "type": "text",
-          "required": true
-        },
-        {
-          "name": "sector",
-          "type": "text",
-          "required": true
-        },
-        {
-          "name": "date",
+          "name": "trade_date",
           "type": "date",
           "required": true
         },
@@ -105,45 +98,133 @@
           "required": true
         },
         {
-          "name": "volume",
+          "name": "vol",
           "type": "number",
           "required": true
+        }
+      ],
+      "filters": [
+        {
+          "field": "ts_code",
+          "op": "in",
+          "param": "watchlist"
         },
         {
-          "name": "weight",
-          "type": "number",
-          "required": true
+          "field": "trade_date",
+          "op": "gte",
+          "param": "start_date"
         },
         {
-          "name": "price_basis",
-          "type": "text",
-          "required": true
+          "field": "trade_date",
+          "op": "lte",
+          "param": "end_date"
         }
       ]
     },
     {
-      "key": "fundamentals",
-      "purpose": "Dated consolidated annual CNY statements, comparable prior-year figures and valuation snapshots.",
-      "grain": "snapshot",
+      "key": "adjustments",
+      "purpose": "Tushare adjustment factors matched by stock code and trading date.",
+      "grain": "daily",
+      "datasetHint": "tushare:adj_factor",
       "fields": [
         {
-          "name": "code",
+          "name": "ts_code",
           "type": "text",
           "required": true
         },
         {
-          "name": "report_period",
+          "name": "trade_date",
           "type": "date",
           "required": true
         },
         {
-          "name": "published_at",
-          "type": "date",
+          "name": "adj_factor",
+          "type": "number",
           "required": true
+        }
+      ],
+      "filters": [
+        {
+          "field": "ts_code",
+          "op": "in",
+          "param": "watchlist"
         },
         {
-          "name": "basis",
+          "field": "trade_date",
+          "op": "gte",
+          "param": "start_date"
+        },
+        {
+          "field": "trade_date",
+          "op": "lte",
+          "param": "end_date"
+        }
+      ]
+    },
+    {
+      "key": "companies",
+      "purpose": "Tushare company names and current industry classifications.",
+      "grain": "snapshot",
+      "datasetHint": "tushare:stock_basic",
+      "fields": [
+        {
+          "name": "ts_code",
           "type": "text",
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "industry",
+          "type": "text",
+          "required": true
+        }
+      ],
+      "filters": [
+        {
+          "field": "ts_code",
+          "op": "in",
+          "param": "watchlist"
+        }
+      ]
+    },
+    {
+      "key": "income",
+      "purpose": "Tushare income: consolidated statements published by the selected cutoff.",
+      "grain": "daily",
+      "datasetHint": "tushare:income",
+      "fields": [
+        {
+          "name": "ts_code",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "ann_date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "f_ann_date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "end_date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "report_type",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "comp_type",
+          "type": "number",
           "required": true
         },
         {
@@ -152,23 +233,113 @@
           "required": true
         },
         {
-          "name": "prior_revenue",
+          "name": "n_income",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "filters": [
+        {
+          "field": "ts_code",
+          "op": "in",
+          "param": "watchlist"
+        },
+        {
+          "field": "ann_date",
+          "op": "lte",
+          "param": "end_date"
+        },
+        {
+          "field": "f_ann_date",
+          "op": "lte",
+          "param": "end_date"
+        },
+        {
+          "field": "end_date",
+          "op": "lte",
+          "param": "end_date"
+        }
+      ]
+    },
+    {
+      "key": "cashflow",
+      "purpose": "Tushare cashflow: consolidated statements published by the selected cutoff.",
+      "grain": "daily",
+      "datasetHint": "tushare:cashflow",
+      "fields": [
+        {
+          "name": "ts_code",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "ann_date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "f_ann_date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "end_date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "report_type",
           "type": "number",
           "required": true
         },
         {
-          "name": "profit",
+          "name": "comp_type",
           "type": "number",
           "required": true
         },
         {
-          "name": "prior_profit",
+          "name": "n_cashflow_act",
           "type": "number",
+          "required": true
+        }
+      ],
+      "filters": [
+        {
+          "field": "ts_code",
+          "op": "in",
+          "param": "watchlist"
+        },
+        {
+          "field": "ann_date",
+          "op": "lte",
+          "param": "end_date"
+        },
+        {
+          "field": "f_ann_date",
+          "op": "lte",
+          "param": "end_date"
+        },
+        {
+          "field": "end_date",
+          "op": "lte",
+          "param": "end_date"
+        }
+      ]
+    },
+    {
+      "key": "valuations",
+      "purpose": "Tushare dated valuation multiples, never filled with example values.",
+      "grain": "daily",
+      "datasetHint": "tushare:daily_basic",
+      "fields": [
+        {
+          "name": "ts_code",
+          "type": "text",
           "required": true
         },
         {
-          "name": "operating_cashflow",
-          "type": "number",
+          "name": "trade_date",
+          "type": "date",
           "required": true
         },
         {
@@ -180,20 +351,39 @@
           "name": "pb",
           "type": "number",
           "required": true
+        }
+      ],
+      "filters": [
+        {
+          "field": "ts_code",
+          "op": "in",
+          "param": "watchlist"
         },
         {
-          "name": "valuation_date",
-          "type": "date",
-          "required": true
+          "field": "trade_date",
+          "op": "gte",
+          "param": "start_date"
         },
         {
-          "name": "valuation_source_url",
+          "field": "trade_date",
+          "op": "lte",
+          "param": "end_date"
+        }
+      ]
+    },
+    {
+      "key": "holdings",
+      "purpose": "Upload your own stock codes and nonnegative holding weights; no portfolio is assumed.",
+      "grain": "snapshot",
+      "fields": [
+        {
+          "name": "code",
           "type": "text",
           "required": true
         },
         {
-          "name": "source_url",
-          "type": "text",
+          "name": "weight",
+          "type": "number",
           "required": true
         }
       ]
@@ -242,6 +432,27 @@
     }
   ],
   "compute": [
+    {
+      "id": "market",
+      "kind": "sql",
+      "input": [
+        "raw_prices",
+        "adjustments",
+        "companies",
+        "holdings"
+      ],
+      "sql": "SELECT p.ts_code AS code, c.name AS company, c.industry AS sector, p.trade_date AS date, CASE WHEN a.adj_factor > 0 THEN p.close * a.adj_factor ELSE NULL END AS close, p.vol AS volume, h.weight, 'adjusted_close' AS price_basis FROM raw_prices p LEFT JOIN adjustments a ON p.ts_code = a.ts_code AND p.trade_date = a.trade_date LEFT JOIN companies c ON p.ts_code = c.ts_code LEFT JOIN holdings h ON p.ts_code = h.code"
+    },
+    {
+      "id": "fundamentals",
+      "kind": "sql",
+      "input": [
+        "income",
+        "cashflow",
+        "valuations"
+      ],
+      "sql": "WITH i AS (SELECT ts_code, end_date, max(greatest(ann_date, f_ann_date)) AS published_at, count(*) AS versions, CASE WHEN count(*) = 1 THEN max(revenue) ELSE NULL END AS revenue, CASE WHEN count(*) = 1 THEN max(n_income) ELSE NULL END AS n_income FROM (SELECT DISTINCT * FROM income WHERE report_type IN (1, 4)) GROUP BY ts_code, end_date), c AS (SELECT ts_code, end_date, max(greatest(ann_date, f_ann_date)) AS published_at, count(*) AS versions, CASE WHEN count(*) = 1 THEN max(n_cashflow_act) ELSE NULL END AS n_cashflow_act FROM (SELECT DISTINCT * FROM cashflow WHERE report_type IN (1, 4)) GROUP BY ts_code, end_date), v AS (SELECT DISTINCT * FROM valuations), annual AS (SELECT * FROM i WHERE substr(CAST(end_date AS VARCHAR), 6, 5) = '12-31') SELECT i.ts_code AS code, i.end_date AS report_period, greatest(i.published_at, c.published_at, p.published_at) AS published_at, 'consolidated_annual_CNY' AS basis, i.revenue, p.revenue AS prior_revenue, i.n_income AS profit, p.n_income AS prior_profit, c.n_cashflow_act AS operating_cashflow, v.pe, v.pb, v.trade_date AS valuation_date, 'https://tushare.pro/document/2?doc_id=32' AS valuation_source_url, 'https://tushare.pro/document/2?doc_id=33' AS source_url FROM annual i LEFT JOIN annual p ON i.ts_code = p.ts_code AND CAST(p.end_date AS DATE) = CAST(i.end_date AS DATE) - INTERVAL '1 year' LEFT JOIN c ON i.ts_code = c.ts_code AND i.end_date = c.end_date LEFT JOIN v ON i.ts_code = v.ts_code AND v.trade_date = (SELECT max(v2.trade_date) FROM valuations v2 WHERE v2.ts_code = i.ts_code)"
+    },
     {
       "id": "research",
       "kind": "code",
@@ -494,6 +705,7 @@
         "type": "Section",
         "title": "AlphaVista | Your research, connected",
         "children": [
+          "data_notice",
           "intro",
           "settings",
           "risk_overview",
@@ -506,7 +718,7 @@
       "intro": {
         "type": "Callout",
         "title": "Evidence first. Decisions stay with you.",
-        "text": "Connect your watchlist, holding weights and dated research sources. Change settings and rerun without rebuilding. The separate demo fixture contains invented companies and prices. Scheduled runs refresh this workspace; observation tables do not send automatic notifications.",
+        "text": "Connect Tushare market and financial data, your own holding weights and dated research evidence. Change settings and rerun without rebuilding. Scheduled runs refresh this workspace; observation tables do not send automatic notifications.",
         "tone": "muted"
       },
       "settings": {
@@ -528,7 +740,7 @@
       "watchlist": {
         "type": "TextInput",
         "param": "watchlist",
-        "label": "Watchlist codes (empty = all connected companies)",
+        "label": "Tushare stock codes",
         "list": true
       },
       "focus_company": {
@@ -939,8 +1151,12 @@
       },
       "guide": {
         "type": "Text",
-        "text": "Research guide: an adjusted price removes specified corporate-action effects; confirm the upstream adjustment basis. Volatility measures past return variation and uses the chosen annualisation assumption. Drawdown is the largest observed fall from prior capital or a later peak. Holding concentration sums squared weights; it is not a probability. P/E compares price with earnings; P/B compares price with book value. Compare annual consolidated statements in CNY, with the same fiscal period and source publication cutoff. Negative or missing denominators are not ranked or replaced with zero. P/E and P/B have a separate dated valuation source; do not confuse its date with the financial publication date. Risk annualisation assumes regular consecutive trading-session observations: review missing sessions before interpreting it. Small selected groups are descriptive comparisons, not whole-industry percentiles. This is a daily rebalanced historical model, excluding cash, taxes, transaction costs and slippage; it does not represent realised investment performance. Supplied curated excerpts are not independent full-document review, and events do not establish why prices moved. No forecasts, trade execution or automatic notification delivery. For a real review, replace the separate invented demo datasets through normal authorised bindings.",
+        "text": "Research guide: an adjusted price removes specified corporate-action effects; confirm the upstream adjustment basis. Volatility measures past return variation and uses the chosen annualisation assumption. Drawdown is the largest observed fall from prior capital or a later peak. Holding concentration sums squared weights; it is not a probability. P/E compares price with earnings; P/B compares price with book value. Compare annual consolidated statements in CNY, with the same fiscal period and source publication cutoff. Negative or missing denominators are not ranked or replaced with zero. P/E and P/B have a separate dated valuation source; do not confuse its date with the financial publication date. Risk annualisation assumes regular consecutive trading-session observations: review missing sessions before interpreting it. Small selected groups are descriptive comparisons, not whole-industry percentiles. This is a daily rebalanced historical model, excluding cash, taxes, transaction costs and slippage; it does not represent realised investment performance. Supplied curated excerpts are not independent full-document review, and events do not establish why prices moved. No forecasts, trade execution or automatic notification delivery. Tushare prices are multiplied by same-day adjustment factors. Supply your own holdings and curated evidence through authorised bindings.",
         "emphasis": "body"
+      },
+      "data_notice": {
+        "type": "Text",
+        "text": "Data sources: Tushare market and financial APIs; your uploaded holdings and disclosure evidence. Connect every required dataset before running. Missing inputs and API permission errors are never replaced with invented values."
       }
     }
   }

@@ -3,7 +3,7 @@ function node(tag, text, className) { const result = document.createElement(tag)
     result.textContent = text; if (className)
     result.className = className; return result; }
 /** Saved list settings are workflow inputs, not institutional approval records. */
-export function createListActionPanel(appId, onSaved, canEdit = () => true) {
+export function createListActionPanel(appId, onSaved, canEdit = () => true, displayLabel = (value) => value) {
     const panel = node('section', undefined, 'screen-panel');
     panel.dataset.listActions = 'true';
     panel.append(node('h2', t('Saved list actions')), node('p', t('Add or remove a record ID from a saved list setting, then rerun the application. These are local workflow settings, not institutional approvals.'), 'field-help'));
@@ -46,7 +46,7 @@ export function createListActionPanel(appId, onSaved, canEdit = () => true) {
         snapshot = value;
         setting.replaceChildren();
         for (const param of value.params) {
-            const option = node('option', param.label);
+            const option = node('option', displayLabel(param.label));
             option.value = param.key;
             setting.append(option);
         }
@@ -57,7 +57,7 @@ export function createListActionPanel(appId, onSaved, canEdit = () => true) {
             history.append(node('p', t('No saved actions yet.'), 'field-help'));
         for (const event of [...value.history].reverse()) {
             const item = node('details');
-            item.append(node('summary', `${event.time} · ${value.params.find((param) => param.key === event.param)?.label ?? event.param} · ${event.action} · ${event.recordId}`), node('p', event.note), node('p', `${t('Before')}: ${event.before.join(', ') || t('None')} → ${t('After')}: ${event.after.join(', ') || t('None')}`, 'field-help'));
+            item.append(node('summary', `${event.time} · ${displayLabel(value.params.find((param) => param.key === event.param)?.label ?? event.param)} · ${t(event.action === 'add' ? 'Add' : 'Remove')} · ${event.recordId}`), node('p', event.note), node('p', `${t('Before')}: ${event.before.join(', ') || t('None')} → ${t('After')}: ${event.after.join(', ') || t('None')}`, 'field-help'));
             history.append(item);
         }
         update();

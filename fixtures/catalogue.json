@@ -302,12 +302,14 @@
       { "name": "fin_exp", "label": "Finance Expenses", "type": "number", "unit": "CNY", "nullable": true },
       { "name": "invest_income", "label": "Investment Income", "type": "number", "unit": "CNY", "nullable": true },
       { "name": "ebit", "label": "EBIT", "type": "number", "unit": "CNY", "nullable": true },
-      { "name": "ebitda", "label": "EBITDA", "type": "number", "unit": "CNY", "nullable": true }
+      { "name": "ebitda", "label": "EBITDA", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "f_ann_date", "label": "Actual Announcement Date", "type": "date", "nullable": true },
+      { "name": "comp_type", "label": "Company Type", "type": "number", "nullable": true }
     ],
     "coverageStart": "2020-01-01",
     "coverageEnd": "2026-06-30",
     "rowCount": 143200,
-    "notes": "Quarterly income statements. report_type: 1=Q1, 2=semi-annual, 4=annual."
+    "notes": "Consolidated financial statements in CNY. report_type describes consolidation/revision basis (1=current consolidated, 4=adjusted consolidated); end_date identifies the reporting period."
   },
   {
     "id": "tushare:balancesheet",
@@ -330,7 +332,9 @@
       { "name": "total_liab", "label": "Total Liabilities", "type": "number", "unit": "CNY", "nullable": true },
       { "name": "total_cur_liab", "label": "Total Current Liabilities", "type": "number", "unit": "CNY", "nullable": true },
       { "name": "total_ncl", "label": "Total Non-Current Liabilities", "type": "number", "unit": "CNY", "nullable": true },
-      { "name": "total_hldr_eqy_exc_min_int", "label": "Total Equity (excl. minority)", "type": "number", "unit": "CNY", "nullable": true }
+      { "name": "total_hldr_eqy_exc_min_int", "label": "Total Equity (excl. minority)", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "f_ann_date", "label": "Actual Announcement Date", "type": "date", "nullable": true },
+      { "name": "comp_type", "label": "Company Type", "type": "number", "nullable": true }
     ],
     "coverageStart": "2020-01-01",
     "coverageEnd": "2026-06-30",
@@ -349,7 +353,10 @@
       { "name": "n_cashflow_inv_act", "label": "Net Cash from Investing", "type": "number", "unit": "CNY", "nullable": true },
       { "name": "n_cash_flows_fnc_act", "label": "Net Cash from Financing", "type": "number", "unit": "CNY", "nullable": true },
       { "name": "c_cash_equ_end_period", "label": "Cash at Period End", "type": "number", "unit": "CNY", "nullable": true },
-      { "name": "free_cashflow", "label": "Free Cash Flow", "type": "number", "unit": "CNY", "nullable": true }
+      { "name": "free_cashflow", "label": "Free Cash Flow", "type": "number", "unit": "CNY", "nullable": true },
+      { "name": "ann_date", "label": "Announcement Date", "type": "date", "nullable": true },
+      { "name": "f_ann_date", "label": "Actual Announcement Date", "type": "date", "nullable": true },
+      { "name": "comp_type", "label": "Company Type", "type": "number", "nullable": true }
     ],
     "coverageStart": "2020-01-01",
     "coverageEnd": "2026-06-30",

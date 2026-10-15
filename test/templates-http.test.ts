@@ -43,7 +43,7 @@ test('template HTTP routes enforce browser ownership, origin, headers and bounde
     const reply = await post(undefined, headers); assert.equal(reply.status, 403);
     assert.ok((await reply.json()).error.code);
   }
-  for (const body of [JSON.stringify({ mode: 'invalid' }), JSON.stringify({ mode: 'connect', private: true }), '{}']) {
+  for (const body of [JSON.stringify({ mode: 'demo' }), JSON.stringify({ mode: 'invalid' }), JSON.stringify({ mode: 'connect', private: true }), '{}']) {
     assert.equal((await post(body)).status, 400);
   }
   const unknown = await post(undefined, {}, 'unknown'); assert.equal(unknown.status, 404);

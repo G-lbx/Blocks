@@ -1,3 +1,4 @@
+import { flagshipLogicDocument } from './flagship-test-helpers.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,9 +7,9 @@ import { runForScreen } from '../src/compute/result.ts';
 import type { Slice } from '../src/compute/run.ts';
 
 const raw = JSON.parse(readFileSync(new URL('../examples/risk-rift.fin.json', import.meta.url), 'utf8'));
-const checked = validateApplication(raw);
+const checked = validateApplication(flagshipLogicDocument('risk-rift', raw));
 if (!checked.ok) throw new Error(JSON.stringify(checked.errors));
-const fixture = JSON.parse(readFileSync(new URL('../examples/fixtures/risk-rift.json', import.meta.url), 'utf8')) as {
+const fixture = JSON.parse(readFileSync(new URL('./fixtures/flagship-inputs/risk-rift.json', import.meta.url), 'utf8')) as {
   label: string; requirements: Record<string, { fields: { name: string; type: string }[]; rows: Record<string, string | number | boolean | null>[] }>;
 };
 async function execute(change?: (data: typeof fixture) => void, params: Record<string, string | number | string[]> = {}) {

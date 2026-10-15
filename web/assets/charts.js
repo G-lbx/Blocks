@@ -143,7 +143,7 @@ function prepare(definition, result) {
         throw new Error(t('There are no plottable numeric values. Missing and non-numeric values are not treated as zero.'));
     return data;
 }
-function options(definition, data, host) {
+function options(definition, data, host, displayLabel) {
     const style = getComputedStyle(host);
     const css = (name) => style.getPropertyValue(name).trim();
     const size = parseFloat(style.fontSize);
@@ -173,7 +173,7 @@ function options(definition, data, host) {
     if (data.kind === 'line' || data.kind === 'bar') {
         const kind = data.kind;
         option.series = (data.groupNames ?? data.fields.slice(1)).map((name, index) => ({
-            type: kind, name, data: data.values.map((values) => values[index]),
+            type: kind, name: displayLabel(name), data: data.values.map((values) => values[index]),
             ...(definition.stacked === true ? { stack: 'total' } : {}),
             ...(kind === 'line' ? { connectNulls: false, symbolSize: size / 2 } : {}),
             emphasis: { focus: 'series' },
@@ -199,7 +199,7 @@ function options(definition, data, host) {
             inRange: { color: minimum < 0 && maximum > 0 ? [css('--down'), css('--surface'), css('--up')]
                     : minimum < 0 ? [css('--down'), css('--surface')] : [css('--surface'), css('--up')] },
         };
-        option.series = [{ type: 'heatmap', name: data.fields[2], data: data.heat,
+        option.series = [{ type: 'heatmap', name: displayLabel(data.fields[2]), data: data.heat,
                 itemStyle: { borderColor: border, borderWidth: 1 },
                 label: { show: data.heat.length <= 100, color: fg, formatter: (item) => formatNumber(item.value[2]) },
             }];
@@ -210,7 +210,7 @@ function options(definition, data, host) {
     }
     return option;
 }
-function dataTable(data) {
+function dataTable(data, displayLabel) {
     const details = node('details', 'screen-chart-data');
     details.append(node('summary', undefined, t('View chart data')));
     const scroll = node('div', 'screen-table-scroll');
@@ -219,7 +219,7 @@ function dataTable(data) {
     table.append(node('caption', 'screen-visually-hidden', t('Chart source values')));
     const header = node('tr');
     for (const field of data.fields) {
-        const cell = node('th', undefined, field);
+        const cell = node('th', undefined, displayLabel(field));
         cell.scope = 'col';
         header.append(cell);
     }
@@ -243,7 +243,7 @@ function dataTable(data) {
     return details;
 }
 /** Prepare a chart while detached. Call mountScreenCharts after inserting the screen. */
-export function renderChart(definition, result, headingLevel) {
+export function renderChart(definition, result, headingLevel, displayLabel = (value) => value) {
     const panel = node('section', 'screen-panel screen-chart');
     const title = typeof definition.title === 'string' ? definition.title : t('Chart');
     panel.append(node(`h${Math.min(6, Math.max(2, headingLevel))}`, 'screen-heading', title));
@@ -267,7 +267,7 @@ export function renderChart(definition, result, headingLevel) {
         panel.append(node('p', 'screen-caption', t('Showing the first 20 series in result order. Hidden series: {names}.', { names: data.hiddenGroups.join(', ') })));
     if (data.omitted)
         panel.append(node('p', 'screen-caption', t('Missing, invalid or precision-sensitive values are left blank. See source values below.')));
-    panel.append(dataTable(data));
+    panel.append(dataTable(data, displayLabel));
     panel.dataset.chart = data.kind;
     let instance;
     let resize;
@@ -298,7 +298,7 @@ export function renderChart(definition, result, headingLevel) {
                 if (host.clientWidth === 0 || host.clientHeight === 0)
                     return;
                 instance ??= echarts.init(host, undefined, { renderer: 'canvas' });
-                instance.setOption(options(definition, data, host), { notMerge: true });
+                instance.setOption(options(definition, data, host, displayLabel), { notMerge: true });
                 instance.resize();
                 status.hidden = true;
             };

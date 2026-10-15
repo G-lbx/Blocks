@@ -15,7 +15,7 @@ function difference(label, left, right) {
     const numeric = left.present && right.present && typeof left.value === 'number' && typeof right.value === 'number';
     return { label, left, right, changed, ...(numeric ? { delta: right.value - left.value } : {}) };
 }
-export function compareRuns(left, right) {
+export function compareRuns(left, right, columnLabel = (value) => value) {
     const settings = [...new Set([...Object.keys(left.params), ...Object.keys(right.params)])].map((key) => difference(key, valueAt(left.params, key), valueAt(right.params, key)));
     const compatible = left.appId === right.appId && left.appVersion === right.appVersion;
     if (!compatible)
@@ -26,7 +26,7 @@ export function compareRuns(left, right) {
         const names = [...new Set([...(l?.schema.map((column) => column.name) ?? []), ...(r?.schema.map((column) => column.name) ?? [])])];
         const columns = names.map((column) => {
             const lc = l?.schema.find((item) => item.name === column), rc = r?.schema.find((item) => item.name === column);
-            return difference(column, lc ? { present: true, value: { type: lc.type, unit: lc.unit ?? null } } : absent, rc ? { present: true, value: { type: rc.type, unit: rc.unit ?? null } } : absent);
+            return difference(columnLabel(column), lc ? { present: true, value: { type: lc.type, unit: lc.unit ?? null } } : absent, rc ? { present: true, value: { type: rc.type, unit: rc.unit ?? null } } : absent);
         });
         const leftIndices = new Map(l?.schema.map((column, index) => [column.name, index]) ?? []);
         const rightIndices = new Map(r?.schema.map((column, index) => [column.name, index]) ?? []);
@@ -37,7 +37,8 @@ export function compareRuns(left, right) {
                 const li = leftIndices.get(column) ?? -1, ri = rightIndices.get(column) ?? -1;
                 const lv = li >= 0 && l?.rows[row] ? { present: true, value: l.rows[row][li] } : absent;
                 const rv = ri >= 0 && r?.rows[row] ? { present: true, value: r.rows[row][ri] } : absent;
-                const cell = difference(t('Row {number} · {column}', { number: row + 1, column }), lv, rv);
+                const cell = difference(t('Row {number} · {column}', { number: row + 1, column: columnLabel(column) }), lv, rv);
+                cell.column = column;
                 if (cell.changed)
                     changedCells++;
                 if (row < 100)
@@ -56,8 +57,8 @@ function node(tag, text, className) {
         el.className = className;
     return el;
 }
-function shown(value) { return value.present ? stable(value.value) : t('Missing'); }
-function diffTable(rows, caption) {
+function shown(value, displayLabel, column) { return value.present ? typeof value.value === 'string' ? JSON.stringify(displayLabel(value.value, column)) : stable(value.value) : t('Missing'); }
+function diffTable(rows, caption, displayLabel = (value) => value) {
     const scroll = node('div', undefined, 'screen-table-scroll');
     scroll.tabIndex = 0;
     scroll.setAttribute('aria-label', caption);
@@ -77,7 +78,7 @@ function diffTable(rows, caption) {
         tr.dataset.changed = String(row.changed);
         const th = node('th', row.label);
         th.scope = 'row';
-        tr.append(th, node('td', shown(row.left)), node('td', shown(row.right)), node('td', row.changed ? row.delta === undefined ? t('Changed') : String(row.delta) : t('Unchanged')));
+        tr.append(th, node('td', shown(row.left, displayLabel, row.column)), node('td', shown(row.right, displayLabel, row.column)), node('td', row.changed ? row.delta === undefined ? t('Changed') : String(row.delta) : t('Unchanged')));
         body.append(tr);
     }
     table.append(head, body);
@@ -128,7 +129,7 @@ export function createComparePanel(appId, request, labels = {}) {
             output.append(node('p', t('Choose two different runs.'), 'notice'));
             return;
         }
-        const comparison = compareRuns(left, right);
+        const comparison = compareRuns(left, right, labels.columnLabel);
         const metadata = node('div', undefined, 'compare-summary');
         for (const [label, run] of [['A', left], ['B', right]]) {
             const card = node('section', undefined, 'compare-run-card');
@@ -161,7 +162,7 @@ export function createComparePanel(appId, request, labels = {}) {
             if (Math.max(table.leftRows, table.rightRows) > 100)
                 section.append(node('p', t('Showing the first 100 rows. Changed cell count includes every row.'), 'field-help'));
             if (table.cells.length)
-                section.append(diffTable(table.cells, t('Saved values side by side')));
+                section.append(diffTable(table.cells, t('Saved values side by side'), labels.valueLabel));
             output.append(section);
         }
     }

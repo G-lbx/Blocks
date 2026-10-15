@@ -1,3 +1,4 @@
+import { isFlagshipDocument, localizeFlagshipDocument, localizeFlagshipDescription, localizeFlagshipResults, flagshipFieldLabel, flagshipText, flagshipValue } from "./flagship-i18n.js";
 import { showExampleScreen } from "./screen-example.js";
 import { t, locale, statusText } from "./i18n.js";
 import { createTabs, filterApps } from "./workspace-ui.js";
@@ -181,6 +182,7 @@ function focusPage(preferredId) {
     }
 }
 function showLibrary(apps, drafts) {
+    apps = apps.map((app) => ({ ...app, description: localizeFlagshipDescription(app.name, app.description) }));
     view.replaceChildren(listHeading());
     if (apps.length === 0 && drafts.length === 0) {
         const empty = element('section', 'empty-state');
@@ -305,6 +307,9 @@ function showLibrary(apps, drafts) {
     }
 }
 function showApp(app) {
+    const legacyDemo = ['AlphaVista', 'RiskRift', 'WealthWeave'].includes(app.doc.meta.name)
+        && app.doc.meta.description.startsWith('Demo inputs — invented.');
+    app = { ...app, doc: localizeFlagshipDocument(app.doc) };
     const back = routeLink(t('← Back to My Apps'), '/apps', 'text-button detail-back');
     const header = element('header', 'detail-header');
     const copy = element('div', 'detail-title');
@@ -320,9 +325,14 @@ function showApp(app) {
     tools.append(expandingTool(exportLink, '↥'), expandingTool(inspect, '⌕'));
     header.append(copy, tools);
     view.replaceChildren(back, header);
+    if (legacyDemo) {
+        tools.replaceChildren();
+        view.append(element('p', 'notice', t('This saved flagship uses retired invented inputs. Open Flagship applications and connect Tushare and your own data in a new copy.')), routeLink(t('Flagship applications'), '/examples', 'button button-primary'));
+        return;
+    }
     showRunWorkspace(app);
 }
-function inspectRun(run) {
+function inspectRun(run, displayField = (value) => value) {
     const inspect = element('details', 'screen-panel run-inspect');
     inspect.append(element('summary', undefined, t('Inspect · Where the data came from')));
     inspect.append(element('p', 'field-help', t('Run {id} · {date} · {status}', { id: run.id, date: run.startedAt, status: statusText(run.status) })));
@@ -331,11 +341,11 @@ function inspectRun(run) {
         inspect.append(element('p', undefined, t('No source records were saved for this run.')));
     for (const source of run.sources ?? []) {
         const section = element('section');
-        section.append(element('h3', undefined, source.key));
+        section.append(element('h3', undefined, displayField(source.key)));
         const details = element('dl');
         const values = [
             [t('Dataset'), source.datasetId], [t('Source'), source.datasetSource],
-            [t('Field mapping'), source.fields.map((field) => `${field.app} ← ${field.dataset}`).join(', ')],
+            [t('Field mapping'), source.fields.map((field) => `${displayField(field.app)} ← ${field.dataset}`).join(', ')],
             [t('Requested dates'), `${source.dateFrom ?? t('Not specified')} → ${source.dateTo ?? t('Not specified')}`],
             [t('Data as of'), source.asOfDate ?? t('Not supplied')], [t('Rows after filtering'), String(source.rows)],
             [t('Dataset version'), source.datasetVersion], [t('Fetch duration'), `${source.durationMs} ms`],
@@ -447,6 +457,10 @@ function schedulePanel(app) {
     return section;
 }
 function showRunWorkspace(app) {
+    const builtin = isFlagshipDocument(app.doc);
+    const displayText = (value) => builtin ? flagshipText(value) : value;
+    const displayField = (value) => builtin ? flagshipFieldLabel(value) : value;
+    const mappingLabel = (value) => displayField(value) === value ? value : `${displayField(value)} (${value})`;
     const workspace = element('section', 'run-workspace');
     const status = element('div');
     status.setAttribute('role', 'status');
@@ -471,6 +485,7 @@ function showRunWorkspace(app) {
                     return;
                 compared = true;
                 comparison.append(createComparePanel(app.id, request, {
+                    columnLabel: displayField, valueLabel: (value, column) => builtin && column ? String(flagshipValue(column, value)) : value,
                     settingsLabels: Object.fromEntries(app.doc.params.map((param) => [param.key, param.label])),
                     outputLabels: Object.fromEntries(Object.values(app.doc.ui.elements).flatMap((item) => 'from' in item && typeof item.from === 'string' && (('label' in item && typeof item.label === 'string') || ('title' in item && typeof item.title === 'string'))
                         ? [[item.from, 'label' in item ? String(item.label) : String(item.title)]] : [])),
@@ -558,13 +573,13 @@ function showRunWorkspace(app) {
         const dataset = datasets.find((item) => item.id === bindingInputs.get(key).value);
         const requirement = app.doc.data.find((item) => item.key === key);
         for (const field of requirement.fields) {
-            const label = element('label', 'run-setting', t('{name} · {type}{required}', { name: field.name, type: statusText(field.type), required: field.required ? t(' · required') : '' }));
+            const label = element('label', 'run-setting', t('{name} · {type}{required}', { name: mappingLabel(field.name), type: statusText(field.type), required: field.required ? t(' · required') : '' }));
             const select = element('select');
             const automatic = element('option', undefined, t('Automatic matching'));
             automatic.value = '';
             select.append(automatic);
             for (const column of dataset?.fields ?? []) {
-                const option = element('option', undefined, `${column.name} · ${statusText(column.type)}`);
+                const option = element('option', undefined, `${mappingLabel(column.name)} · ${statusText(column.type)}`);
                 option.value = column.name;
                 select.append(option);
             }
@@ -602,14 +617,14 @@ function showRunWorkspace(app) {
             mappingInputs.clear();
             for (const requirement of app.doc.data) {
                 const group = element('fieldset');
-                group.append(element('legend', undefined, requirement.key));
+                group.append(element('legend', undefined, mappingLabel(requirement.key)));
                 const label = element('label', 'run-setting', t('Dataset'));
                 const select = element('select');
                 const empty = element('option', undefined, t('Choose a dataset'));
                 empty.value = '';
                 select.append(empty);
                 for (const dataset of datasets) {
-                    const option = element('option', undefined, `${dataset.name} (${dataset.id})`);
+                    const option = element('option', undefined, `${displayText(dataset.name)} (${dataset.id})`);
                     option.value = dataset.id;
                     select.append(option);
                 }
@@ -729,31 +744,31 @@ function showRunWorkspace(app) {
         if (run.failure)
             runNotices.append(element('p', 'notice', t(run.failure.message)));
         for (const warning of run.result?.warnings ?? [])
-            runNotices.append(element('p', 'notice', warning));
+            runNotices.append(element('p', 'notice', displayText(warning)));
         if (run.status === 'failed' && lastSuccessfulRun && runScreen) {
             runScreen.dataset.stale = 'true';
             runNotices.append(element('p', 'notice', t('This run failed. The dimmed values below are from the last displayed successful run ({date}). Your settings are retained.', { date: lastSuccessfulRun.startedAt })));
-            const failedInspect = inspectRun(run);
+            const failedInspect = inspectRun(run, mappingLabel);
             failedInspect.querySelector('summary').textContent = t('Inspect · Failed run attempt');
-            inspectDisplayedRun(inspectRun(lastSuccessfulRun), failedInspect);
+            inspectDisplayedRun(inspectRun(lastSuccessfulRun, mappingLabel), failedInspect);
             return;
         }
         if (runScreen)
             disposeScreenCharts(runScreen);
-        const results = new Map(Object.entries(run.status === 'failed' ? {} : run.result?.outputs ?? {}).map(([key, table]) => [key, {
+        const results = localizeFlagshipResults(app.doc, new Map(Object.entries(run.status === 'failed' ? {} : run.result?.outputs ?? {}).map(([key, table]) => [key, {
                 columns: table.schema.map((column) => ({ name: column.name, type: column.type })),
                 rows: table.rows.map((row) => Object.fromEntries(table.schema.map((column, index) => [column.name, row[index]]))),
-            }]));
+            }])));
         if (runScreen)
-            refreshScreenResults(runScreen, app.doc.ui, results);
+            refreshScreenResults(runScreen, app.doc.ui, results, displayField);
         else {
-            runScreen = renderScreen(app.doc.ui, results, embeddedControls);
+            runScreen = renderScreen(app.doc.ui, results, embeddedControls, displayField);
             screenHost.append(runScreen);
         }
         delete runScreen.dataset.stale;
         lastSuccessfulRun = run.result !== undefined && run.status !== 'failed' ? run : undefined;
         mountScreenCharts(runScreen);
-        inspectDisplayedRun(inspectRun(run));
+        inspectDisplayedRun(inspectRun(run, mappingLabel));
     };
     async function loadHistory(initial) {
         try {
@@ -831,7 +846,7 @@ function showRunWorkspace(app) {
             }
             settingsReady = true;
             if (!runScreen) {
-                runScreen = renderScreen(app.doc.ui, new Map(), embeddedControls);
+                runScreen = renderScreen(app.doc.ui, new Map(), embeddedControls, displayField);
                 screenHost.append(runScreen);
             }
             history.replaceChildren(element('h2', undefined, t('Recent runs')), element('p', 'field-help', t('Times are shown in your browser time zone.')), reloadButton);
@@ -948,7 +963,7 @@ function showRunWorkspace(app) {
             }
             catch { /* The saved state remains authoritative. */ }
             await render(false);
-        }, () => settingsReady && !running && pending === undefined && !connectionDirty)
+        }, () => settingsReady && !running && pending === undefined && !connectionDirty, displayText)
         : undefined;
     if (actions)
         results.append(actions);

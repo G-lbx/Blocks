@@ -110,6 +110,9 @@ export async function fetchSlicesFor(
     for (const spec of req.filters ?? []) {
       const value = params.get(spec.param);
       if (value === undefined || value === null || (Array.isArray(value) && value.length === 0)) {
+        if (spec.field === 'ts_code' && ['tushare:income', 'tushare:cashflow', 'tushare:balancesheet'].includes(match.dataset.id)) {
+          throw new Error(`${req.key}: enter at least one Tushare stock code`);
+        }
         descriptions.push(`skipped: ${spec.field} has no value`);
         continue;
       }
@@ -123,15 +126,31 @@ export async function fetchSlicesFor(
         if (!values.every((v) => typeof v === 'string' && /^[0-9A-Za-z.]{1,20}$/.test(v))) {
           throw new Error(`${req.key}: ${spec.field} contains an invalid security code`);
         }
+        if (values.length > 20 && ['tushare:income', 'tushare:cashflow', 'tushare:balancesheet'].includes(match.dataset.id)) throw new Error(`${req.key}: choose at most 20 security codes`);
         if (!Object.hasOwn(filter, 'ts_code')) {
           filter.ts_code = values.join(',');
           continue;
         }
       }
+      // Tushare's statement bounds refer to publication dates, not period ends.
+      // Keep the local predicate as well, including when a provider ignores a bound.
+      const providerDate: Record<string, string> = {
+        'tushare:daily': 'trade_date', 'tushare:adj_factor': 'trade_date',
+        'tushare:daily_basic': 'trade_date', 'tushare:fund_nav': 'nav_date',
+        'tushare:income': 'ann_date', 'tushare:cashflow': 'ann_date', 'tushare:balancesheet': 'ann_date',
+      };
+      if (field.app.type === 'date' && field.field?.name === providerDate[match.dataset.id]
+        && (spec.op === 'gte' || spec.op === 'lte')) {
+        const date = typeof value === 'string' ? dateValue(value) : null;
+        if (!date) throw new Error(`${req.key}: ${spec.field} needs a valid date`);
+        if (spec.op === 'gte' && (!dates.dateFrom || date > dates.dateFrom)) dates.dateFrom = date;
+        if (spec.op === 'lte' && (!dates.dateTo || date < dates.dateTo)) dates.dateTo = date;
+      }
       after.push({ spec, value, type: field.app.type });
       const op = { eq: '=', neq: '!=', gt: '>', gte: '>=', lt: '<', lte: '<=' };
       descriptions.push(`${spec.field} ${op[spec.op as keyof typeof op] ?? spec.op} ${Array.isArray(value) ? JSON.stringify(value) : String(value)}`);
     }
+    if (dates.dateFrom && dates.dateTo && dates.dateFrom > dates.dateTo) throw new Error(`${req.key}: the start date must not follow the end date`);
     plans.push({ ...match, dates, filter, after, descriptions });
   }
 
@@ -141,11 +160,29 @@ export async function fetchSlicesFor(
     const started = Date.now();
     let fetched;
     try {
-      fetched = await resolve({
+      const request = {
         datasetId: dataset.id,
         fields: [...new Set(fields.flatMap((f) => f.field ? [f.field.name] : []))],
         ...dates, ...(dataset.source === 'tushare' ? { filter } : {}),
-      });
+      };
+      // Statement and reference endpoints accept one code per request.
+      const singleCode = ['tushare:income', 'tushare:cashflow', 'tushare:balancesheet',
+        'tushare:stock_basic', 'tushare:adj_factor', 'tushare:daily_basic', 'tushare:fund_nav'].includes(dataset.id);
+      const codes = String(filter.ts_code ?? '').split(',');
+      if (singleCode && codes.length > 1) {
+        if (codes.length > 20) throw new Error('Choose at most 20 security codes.');
+        for (const code of codes) {
+          const part = await resolve({ ...request, filter: { ...filter, ts_code: code } });
+          if (!fetched) fetched = { ...part, rows: [...part.rows] };
+          else {
+            if (JSON.stringify(fetched.schema) !== JSON.stringify(part.schema)) throw new Error('Provider columns changed between security codes.');
+            if (fetched.rows.length + part.rows.length > 200000) throw new Error('Too many rows; narrow the security codes or dates.');
+            fetched.rows.push(...part.rows);
+            if (part.asOfDate && (!fetched.asOfDate || part.asOfDate > fetched.asOfDate)) fetched.asOfDate = part.asOfDate;
+          }
+        }
+      } else fetched = await resolve(request);
+      if (!fetched) throw new Error('No data request could be made.');
     } catch (e) {
       throw new Error(`${req.key}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
     }

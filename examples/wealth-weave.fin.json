@@ -1,11 +1,29 @@
 {
   "meta": {
     "name": "WealthWeave",
-    "description": "Evidence-linked client/product suitability, service tasks and local review history. Connect authorised records; invented demo inputs are supplied separately. Local decisions do not establish institutional authority.",
+    "description": "Client suitability and follow-up using your own client, approved-product and activity records, with Tushare fund NAV references. Public NAV data never supplies client consent, product approval or suitability facts.",
     "spec_version": "1.0",
     "icon": "users"
   },
   "params": [
+    {
+      "key": "fund_code",
+      "label": "Tushare fund code",
+      "type": "text",
+      "default": "000001.OF"
+    },
+    {
+      "key": "nav_start",
+      "label": "Fund NAV window start",
+      "type": "date",
+      "default": "2025-09-15"
+    },
+    {
+      "key": "nav_end",
+      "label": "Fund NAV window end",
+      "type": "date",
+      "default": "2025-09-19"
+    },
     {
       "key": "selected_client",
       "label": "Client ID",
@@ -51,7 +69,7 @@
   "data": [
     {
       "key": "clients",
-      "purpose": "Authorised clients records; invented demonstration fixture available separately",
+      "purpose": "Your authorised clients records; connect your own data before running.",
       "fields": [
         {
           "name": "client_id",
@@ -122,7 +140,7 @@
     },
     {
       "key": "products",
-      "purpose": "Authorised products records; invented demonstration fixture available separately",
+      "purpose": "Your authorised products records; connect your own data before running.",
       "fields": [
         {
           "name": "product_id",
@@ -208,7 +226,7 @@
     },
     {
       "key": "activities",
-      "purpose": "Authorised activities records; invented demonstration fixture available separately",
+      "purpose": "Your authorised activities records; connect your own data before running.",
       "fields": [
         {
           "name": "record_id",
@@ -259,6 +277,61 @@
           "name": "institutional_approval_recorded",
           "type": "boolean",
           "required": true
+        }
+      ]
+    },
+    {
+      "key": "fund_nav",
+      "purpose": "Tushare public fund NAV reference; not approval or suitability evidence.",
+      "grain": "daily",
+      "datasetHint": "tushare:fund_nav",
+      "fields": [
+        {
+          "name": "ts_code",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "nav_date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "ann_date",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "unit_nav",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "accum_nav",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "filters": [
+        {
+          "field": "ts_code",
+          "op": "eq",
+          "param": "fund_code"
+        },
+        {
+          "field": "nav_date",
+          "op": "gte",
+          "param": "nav_start"
+        },
+        {
+          "field": "nav_date",
+          "op": "lte",
+          "param": "nav_end"
+        },
+        {
+          "field": "ann_date",
+          "op": "lte",
+          "param": "nav_end"
         }
       ]
     }
@@ -487,8 +560,11 @@
     "elements": {
       "page": {
         "type": "Section",
-        "title": "WealthWeave \u00b7 Client servicing and suitability",
+        "title": "WealthWeave · Client servicing and suitability",
         "children": [
+          "data_notice",
+          "nav_settings",
+          "nav_reference",
           "context",
           "settings",
           "candidates",
@@ -501,7 +577,7 @@
       },
       "context": {
         "type": "Text",
-        "text": "A client-to-product review workspace. Connect clients, products and activities. Mathematics and eligibility are deterministic. Demo rules and ranking weights are examples, not regulatory requirements. Missing mandatory evidence blocks eligibility."
+        "text": "A client-to-product review workspace. Connect your own clients, approved products and activities. Eligibility is deterministic. Review rules and ranking weights are configurable research assumptions, not regulatory requirements. Missing mandatory evidence blocks eligibility."
       },
       "settings": {
         "type": "Section",
@@ -556,7 +632,7 @@
           },
           {
             "col": "score",
-            "label": "Demo fit score (0\u2013100)"
+            "label": "Fit score (0–100)"
           },
           {
             "col": "local_review_note",
@@ -571,7 +647,7 @@
       },
       "gates": {
         "type": "Table",
-        "title": "S01\u2013S10 reasons, including blocked and unknown checks",
+        "title": "S01–S10 reasons, including blocked and unknown checks",
         "from": "suitability",
         "columns": [
           {
@@ -627,7 +703,7 @@
       },
       "work": {
         "type": "Table",
-        "title": "Tasks and opportunity requests \u00b7 saved list actions affect reruns",
+        "title": "Tasks and opportunity requests · saved list actions affect reruns",
         "from": "ordered_work",
         "columns": [
           {
@@ -686,6 +762,62 @@
         "tone": "warning",
         "title": "Local workflow scope",
         "text": "Use Saved list actions to add/remove task IDs in Completed task IDs, case IDs in Reviewed case IDs, or opportunity IDs in Requested stage IDs, then rerun. Saved actions survive restart and change derived workflow status; they do not edit imported source files. Reviewed means locally noted, never institutionally approved. Requested stages advance at most one step from supplied source stage when evidence gates hold; no automatic approval or sale. Action history is bounded, not tamper-proof. Empty selections display all bound records."
+      },
+      "data_notice": {
+        "type": "Text",
+        "text": "Upload your own client, approved-product and activity records. Tushare fund NAV is a separate public reference and is not used to invent risk grades, client consent or institutional approval. All required data must be connected before running."
+      },
+      "nav_settings": {
+        "type": "Section",
+        "title": "Public fund data",
+        "children": [
+          "fund_code",
+          "nav_start"
+        ]
+      },
+      "fund_code": {
+        "type": "TextInput",
+        "param": "fund_code",
+        "label": "Tushare fund code"
+      },
+      "nav_start": {
+        "type": "DateRangeInput",
+        "fromParam": "nav_start",
+        "toParam": "nav_end",
+        "label": "Fund NAV date range"
+      },
+      "nav_reference": {
+        "type": "Table",
+        "title": "Tushare fund NAV reference",
+        "from": "fund_nav",
+        "columns": [
+          {
+            "col": "ts_code",
+            "label": "Fund code"
+          },
+          {
+            "col": "nav_date",
+            "label": "NAV date",
+            "format": "date"
+          },
+          {
+            "col": "ann_date",
+            "label": "Publication date",
+            "format": "date"
+          },
+          {
+            "col": "unit_nav",
+            "label": "Unit NAV",
+            "format": "number"
+          },
+          {
+            "col": "accum_nav",
+            "label": "Accumulated NAV",
+            "format": "number"
+          }
+        ],
+        "emptyHint": "No published fund NAV for this selection. Check the fund code, date window and Tushare permissions.",
+        "pageSize": 10
       }
     }
   }
