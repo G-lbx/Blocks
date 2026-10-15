@@ -6,7 +6,7 @@ var __rewriteRelativeImportExtension = (this && this.__rewriteRelativeImportExte
     }
     return path;
 };
-import { t, locale, statusText } from "./i18n.js";
+import { t, locale, formatNumber, statusText } from "./i18n.js";
 const lifecycles = new WeakMap();
 const vendorModule = './echarts.esm.min.js';
 let library;
@@ -53,7 +53,8 @@ function prepare(definition, result) {
         throw new Error(t('There are no values to chart.'));
     if (result.rows.length > 5000)
         throw new Error(t('This chart has too many rows. Limit the result to 5,000 rows or fewer.'));
-    const data = { kind, x: [], y: [], values: [], heat: [], fields: fields, rows: result.rows, omitted: 0, hiddenGroups: [] };
+    const valueFields = kind === 'candlestick' ? fields.slice(1) : kind === 'heatmap' ? [heat.value] : series;
+    const data = { kind, x: [], y: [], values: [], heat: [], fields: fields, valueFields, rows: result.rows, omitted: 0, hiddenGroups: [] };
     const groups = new Map();
     const xs = new Map();
     const ys = new Map();
@@ -163,10 +164,11 @@ function options(definition, data, host) {
         aria: { enabled: true, decal: { show: true } },
         grid: { left: size, right: size * 2, top: size * 4, bottom: size * 4, containLabel: true },
         tooltip: { trigger: data.kind === 'heatmap' ? 'item' : 'axis', renderMode: 'richText', confine: true,
+            valueFormatter: (value) => (Array.isArray(value) ? value : [value]).map((item) => typeof item === 'number' ? formatNumber(item) : String(item ?? '—')).join(', '),
             backgroundColor: css('--surface'), borderColor: border, textStyle: { color: fg, fontFamily: style.fontFamily } },
         legend: { type: 'scroll', top: 0, textStyle: { color: fg, fontFamily: style.fontFamily, fontSize: size } },
         xAxis: { ...axis, type: 'category', data: data.x, boundaryGap: data.kind !== 'line' },
-        yAxis: { ...axis, type: 'value', scale: data.kind === 'candlestick' },
+        yAxis: { ...axis, type: 'value', scale: data.kind === 'candlestick', axisLabel: { ...axis.axisLabel, formatter: (value) => formatNumber(value) } },
     };
     if (data.kind === 'line' || data.kind === 'bar') {
         const kind = data.kind;
@@ -191,6 +193,7 @@ function options(definition, data, host) {
         const minimum = Math.min(...values) < 0 ? -extent : 0;
         const maximum = Math.max(...values) > 0 ? extent : minimum < 0 ? 0 : 1;
         option.visualMap = { type: 'continuous', min: minimum, max: maximum, dimension: 2,
+            formatter: (value) => typeof value === 'number' ? formatNumber(value) : String(value ?? '—'),
             orient: 'horizontal', left: 'center', bottom: 0, calculable: false,
             textStyle: { color: fg },
             inRange: { color: minimum < 0 && maximum > 0 ? [css('--down'), css('--surface'), css('--up')]
@@ -198,7 +201,7 @@ function options(definition, data, host) {
         };
         option.series = [{ type: 'heatmap', name: data.fields[2], data: data.heat,
                 itemStyle: { borderColor: border, borderWidth: 1 },
-                label: { show: data.heat.length <= 100, color: fg, formatter: (item) => String(item.value[2]) },
+                label: { show: data.heat.length <= 100, color: fg, formatter: (item) => formatNumber(item.value[2]) },
             }];
     }
     if (data.kind !== 'heatmap' && data.x.length > 20) {
@@ -225,8 +228,11 @@ function dataTable(data) {
     const body = node('tbody');
     for (const row of data.rows.slice(0, 100)) {
         const line = node('tr');
-        for (const field of data.fields)
-            line.append(node('td', undefined, label(row[field]) ?? '—'));
+        for (const field of data.fields) {
+            const value = row[field];
+            const numeric = typeof value === 'number' || typeof value === 'bigint' || typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value);
+            line.append(node('td', undefined, data.valueFields.includes(field) && numeric ? formatNumber(value) : label(value) ?? '—'));
+        }
         body.append(line);
     }
     table.append(head, body);

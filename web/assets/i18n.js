@@ -363,6 +363,38 @@ export function syncThemePreference(value) {
 export function getLanguage() { return language; }
 export function getTheme() { return theme; }
 export function locale() { return language === 'zh' ? 'zh-CN' : 'en'; }
+const numberFormats = new Map();
+/** Fixed display precision only; exact decimal strings never pass through Number. */
+export function formatNumber(value, digits = 2) {
+    if (typeof value === 'number' && !Number.isFinite(value))
+        return '—';
+    const key = `${locale()}:${digits}`;
+    let formatter = numberFormats.get(key);
+    if (!formatter) {
+        formatter = new Intl.NumberFormat(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
+        numberFormats.set(key, formatter);
+    }
+    let numeric;
+    let fraction;
+    if (typeof value === 'string') {
+        if (!/^-?\d+(?:\.\d+)?$/.test(value))
+            return value;
+        const negative = value.startsWith('-');
+        const [whole = '0', decimal = ''] = value.replace(/^-/, '').split('.');
+        const scale = 10n ** BigInt(digits);
+        let rounded = BigInt(whole) * scale + BigInt(decimal.padEnd(digits, '0').slice(0, digits) || '0');
+        if ((decimal[digits] ?? '0') >= '5')
+            rounded++;
+        const integer = rounded / scale;
+        numeric = negative && rounded !== 0n ? integer === 0n ? -0 : -integer : integer;
+        fraction = (rounded % scale).toString().padStart(digits, '0');
+    }
+    else
+        numeric = value;
+    const parts = formatter.formatToParts(numeric).map((part) => part.type === 'fraction' && fraction !== undefined ? { ...part, value: fraction } : part);
+    const zero = parts.filter((part) => part.type === 'integer' || part.type === 'fraction').every((part) => /^0+$/.test(part.value));
+    return parts.filter((part) => !(zero && part.type === 'minusSign')).map((part) => part.value).join('');
+}
 export function t(key, values = {}) {
     if (language === 'zh') {
         for (const [prefix, pattern] of [['Choose a dataset for: ', 'Choose a dataset for: {details}'], ['Match required fields: ', 'Match required fields: {details}']]) {

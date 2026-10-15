@@ -1,4 +1,4 @@
-import { t, locale, statusText } from "./i18n.js";
+import { t, formatNumber, statusText } from "./i18n.js";
 import { renderScreenControl } from "./screen-controls.js";
 import { renderChart } from "./charts.js";
 export { mountScreenCharts, disposeScreenCharts } from "./charts.js";
@@ -41,17 +41,12 @@ export function formatScreenValue(value, format = 'text') {
     }
     if (format === 'text')
         return scalar(value);
-    if (typeof value !== 'number' || !Number.isFinite(value)) {
-        // Keep exact integer strings from the runtime; never round them through Number.
-        if (typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value)) {
-            return `${value}${format === 'percent' ? '%' : ''}`;
-        }
+    const numeric = typeof value === 'number' && Number.isFinite(value) || typeof value === 'bigint'
+        || typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value);
+    if (!numeric) {
         return scalar(value);
     }
-    const result = new Intl.NumberFormat(locale(), {
-        minimumFractionDigits: format === 'money' ? 2 : 0,
-        maximumFractionDigits: format === 'integer' ? 0 : 2,
-    }).format(value);
+    const result = formatNumber(value, format === 'integer' ? 0 : 2);
     return format === 'percent' ? `${result}%` : result;
 }
 function format(value) {

@@ -908,8 +908,7 @@ for (const link of Array.from(document.querySelectorAll<HTMLAnchorElement>('.bra
 }
 window.addEventListener('pagehide', () => { if (runScreen) disposeScreenCharts(runScreen); });
 window.addEventListener('pageshow', () => { if (runScreen) mountScreenCharts(runScreen); });
-// A full document load starts at home; subsequent navigation uses the History API.
-window.history.replaceState(null, '', '/');
+// Preserve the requested route on a full load, including saved-app detail URLs.
 mountPreferences();
 mountAppearance();
 mountWorkspaceMotion(document.body);
