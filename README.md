@@ -8,6 +8,10 @@
 
 **Team HKU · Chengdu 80 Fintech Challenge 2026**
 
+**代码成绩第一，总成绩第二（含商业路演）**。参赛团队来自清华大学、苏黎世联邦理工学院、新加坡国立大学、中国科学技术大学、电子科技大学、西南财经大学、加拿大女王大学和香港大学。
+
+**Ranked 1st in technical score and 2nd overall (including business pitch)** among teams from Tsinghua University, ETH Zurich, NUS, USTC, UESTC, SWUFE, Queen's University and HKU.
+
 这是 Team HKU 的团队项目。本仓库由 **Li Bingxuan（G-lbx，项目协作名 Cilian）**维护，用于保存团队源码并说明我的个人贡献；保留团队署名和原始提交历史。
 
 This is a Team HKU project. This repository is maintained by **Li Bingxuan (G-lbx, known as Cilian in project collaboration)** to preserve the team's source and document my contributions. Team attribution and the original commit history are retained.
